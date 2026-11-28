@@ -59,7 +59,10 @@ export function occupiedMap(map: MapData, state: GameState, catalog: readonly Ca
     current.tiles[building.cell.y * map.width + building.cell.x] = 'building';
   }
   if (includeItems) for (const item of state.items) {
-    const size = catalog.find(entry => entry.id === item.itemId)?.size ?? {width: 1, height: 1};
+    const entry = catalog.find(candidate => candidate.id === item.itemId);
+    // Task 037: furniture on a sidewalk and traffic lights stand on a street; they never block drawing streets.
+    if (entry?.placement === 'sidewalk' || entry?.placement === 'junction') continue;
+    const size = entry?.size ?? {width: 1, height: 1};
     for (let y = 0; y < size.height; y++) for (let x = 0; x < size.width; x++) {
       const cell = { x: item.cell.x + x, y: item.cell.y + y };
       if (inBounds(map, cell)) current.tiles[cell.y * map.width + cell.x] = 'building';

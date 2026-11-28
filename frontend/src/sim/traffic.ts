@@ -3,6 +3,8 @@ import { COLECTIVOS, type AgentKind, type BusLine, type Cell, type ColectivoId, 
 import { RESIDENT_SHARES } from '../engine/population';
 import { usableBusLines } from './bus';
 import { cellKey, createRoadNetwork, distance, findPath, type RoadNetwork } from './routes';
+import { CarRouter } from './carRoutes';
+import { ROAD_INFO, congestionFactor, junctionDelay, junctionKeys, lightKeys } from './roads';
 
 export const TRAVEL_SPEED: Readonly<Record<AgentKind, number>> = { pedestrian: 0.8, bike: 1.8, car: 2.2, bus: 1.6 };
 export const TRAFFIC_WEIGHT: Readonly<Record<AgentKind, number>> = { pedestrian: 0.15, bike: 0.25, car: 1.4, bus: 3 };
@@ -14,7 +16,11 @@ export interface TrafficTrip {
 export interface TrafficGrid {
   width: number; height: number; period: Franja; values: Float32Array;
   byMode: Record<AgentKind, Float32Array>; trips: TrafficTrip[]; busLines: BusLine[];
-  stats: { totalTrips: number; modeTrips: Record<AgentKind, number>; modePercent: Record<AgentKind, number>; averageTripSeconds: number };
+  /** Task 037: car volume / street capacity per cell (0 = empty, 1 = full, > 1 = jammed). */
+  congestion: Float32Array;
+  stats: { totalTrips: number; modeTrips: Record<AgentKind, number>; modePercent: Record<AgentKind, number>; averageTripSeconds: number;
+    /** Task 037: street cells above capacity, and the average seconds a car loses to congestion and junctions. */
+    jammedCells: number; carDelaySeconds: number };
 }
 export interface TransportChoice { mode: AgentKind; route: Cell[]; seconds: number; busLineId?: string }
 const modeRecord = <T>(make: () => T): Record<AgentKind, T> => ({ pedestrian: make(), bike: make(), car: make(), bus: make() });
@@ -67,7 +73,9 @@ export function computeTraffic(map: MapData, state: GameState, period: Franja = 
   const lines = usableBusLines(state, network);
   const result: TrafficGrid = { width: map.width, height: map.height, period, values: new Float32Array(map.width * map.height),
     byMode: modeRecord(() => new Float32Array(map.width * map.height)), trips: [], busLines: lines,
-    stats: { totalTrips: 0, modeTrips: modeRecord(() => 0), modePercent: modeRecord(() => 0), averageTripSeconds: 0 } };
+    congestion: new Float32Array(map.width * map.height),
+    stats: { totalTrips: 0, modeTrips: modeRecord(() => 0), modePercent: modeRecord(() => 0), averageTripSeconds: 0, jammedCells: 0, carDelaySeconds: 0 } };
+  const carTrips: Array<{ trip: TrafficTrip; from: Cell; to: Cell; freeSeconds: number }> = [];
   const jobs = state.buildings.filter(building => building.jobs * building.occupancy > 0).map(building => building.cell);
   const shops = state.buildings.filter(building => building.zone === 'commercial' && building.occupancy > 0).map(building => building.cell);
   const parks = map.tiles.flatMap((tile, index) => tile === 'park' ? [{ x: index % map.width, y: Math.floor(index / map.width) }] : []);
@@ -84,12 +92,15 @@ export function computeTraffic(map: MapData, state: GameState, period: Franja = 
     if (people <= 0) return;
     const choice = chooseTransport(network, from, to, lines);
     if (!choice) return;
-    result.trips.push({ ...choice, id: `trip-${result.trips.length}`, people, groupId, purpose });
+    const trip: TrafficTrip = { ...choice, id: `trip-${result.trips.length}`, people, groupId, purpose };
+    result.trips.push(trip);
     result.stats.totalTrips += people; result.stats.modeTrips[choice.mode] += people;
+    // Task 037: car routes and times come from the congestion-aware assignment below.
+    if (choice.mode === 'car') { carTrips.push({ trip, from, to, freeSeconds: choice.seconds }); return; }
     result.stats.averageTripSeconds += choice.seconds * people;
     // Bus passengers share the physical fleet below; they never each emit a bus's traffic.
     if (choice.mode !== 'bus') for (const cell of choice.route) {
-      if (validIndex(cell)) result.byMode[choice.mode][cell.y * map.width + cell.x] += people / (choice.mode === 'car' ? 1.5 : 1);
+      if (validIndex(cell)) result.byMode[choice.mode][cell.y * map.width + cell.x] += people;
     }
   }
   const homes = state.buildings.filter(building => building.residents > 0);
@@ -118,6 +129,7 @@ export function computeTraffic(map: MapData, state: GameState, period: Franja = 
       for (let leg = 0; leg < chain.length - 1; leg++) addTrip(chain[leg], chain[leg + 1], home.residents * CARE_SHARE, null, 'care');
     }
   }
+  assignCars(network, state, map, carTrips, result);
   for (const line of lines) for (const cell of line.path.slice(0, -1)) {
     if (validIndex(cell)) result.byMode.bus[cell.y * map.width + cell.x] += 1;
   }
@@ -132,6 +144,68 @@ export function computeTraffic(map: MapData, state: GameState, period: Franja = 
     for (const mode of Object.keys(result.stats.modePercent) as AgentKind[]) result.stats.modePercent[mode] = 100 * result.stats.modeTrips[mode] / result.stats.totalTrips;
   }
   return result;
+}
+
+/**
+ * Task 037: two-pass traffic assignment. Cars first take the fastest route at free flow; then the load of each
+ * street (volume / capacity) slows it down (BPR) and makes junctions wait (yield, or the light cycle), and cars
+ * re-route; the final volume is the average of both passes (method of successive averages), so busy streets
+ * spread their traffic instead of all cars flipping to the same alternative.
+ */
+function assignCars(network: RoadNetwork, state: GameState, map: MapData,
+  trips: Array<{ trip: TrafficTrip; from: Cell; to: Cell; freeSeconds: number }>, result: TrafficGrid): void {
+  const { nodes } = network.graph();
+  const n = nodes.length;
+  if (!n) return;
+  const junctions = junctionKeys(state.roads), lights = lightKeys(state);
+  const isJunction = nodes.map(node => junctions.has(cellKey(node.cell)));
+  const hasLight = nodes.map(node => lights.has(cellKey(node.cell)));
+  const capacity = nodes.map(node => ROAD_INFO[node.type].capacity || 1);
+  const costs = (load: Float64Array | null): Float64Array => {
+    const cost = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const info = ROAD_INFO[nodes[i].type];
+      if (!info.carSpeed) { cost[i] = Infinity; continue; }
+      const l = load ? load[i] : 0;
+      cost[i] = congestionFactor(l) / info.carSpeed + (isJunction[i] ? junctionDelay(hasLight[i], l) : 0);
+    }
+    return cost;
+  };
+  const assign = (cost: Float64Array): Float64Array => {
+    const router = new CarRouter(network, cost);
+    const volume = new Float64Array(n);
+    const { indices } = network.graph();
+    for (const entry of trips) {
+      const found = router.route(entry.from, entry.to);
+      if (found) { entry.trip.route = found.route; entry.trip.seconds = found.seconds; }
+      for (const cell of entry.trip.route) { const i = indices.get(cellKey(cell)); if (i !== undefined) volume[i] += entry.trip.people / 1.5; }
+    }
+    return volume;
+  };
+  const loadOf = (volume: Float64Array) => Float64Array.from(volume, (v, i) => v / capacity[i]);
+  const first = assign(costs(null));
+  const second = assign(costs(loadOf(first)));
+  const volume = Float64Array.from(first, (v, i) => (v + second[i]) / 2);
+  const load = loadOf(volume);
+  const finalCost = costs(load);
+  // Final car times with the averaged load; delay = time lost against free flow.
+  const { indices } = network.graph();
+  let delay = 0, cars = 0;
+  for (const entry of trips) {
+    let seconds = 0;
+    for (const cell of entry.trip.route) { const i = indices.get(cellKey(cell)); if (i !== undefined && Number.isFinite(finalCost[i])) seconds += finalCost[i]; }
+    entry.trip.seconds = seconds || entry.trip.seconds;
+    result.stats.averageTripSeconds += entry.trip.seconds * entry.trip.people;
+    delay += Math.max(0, entry.trip.seconds - entry.freeSeconds) * entry.trip.people; cars += entry.trip.people;
+  }
+  result.stats.carDelaySeconds = cars ? delay / cars : 0;
+  for (let i = 0; i < n; i++) {
+    const { x, y } = nodes[i].cell;
+    if (x < 0 || y < 0 || x >= map.width || y >= map.height) continue;
+    result.byMode.car[y * map.width + x] += volume[i];
+    result.congestion[y * map.width + x] = Math.min(3, load[i]);
+    if (load[i] > 1) result.stats.jammedCells++;
+  }
 }
 
 export function createTrafficSimulation(map: MapData) {

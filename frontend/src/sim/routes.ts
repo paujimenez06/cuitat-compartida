@@ -74,6 +74,10 @@ export class RoadNetwork {
     this.paths.set(key, best);
     return this.copy(best);
   }
+  /** Task 037: read-only graph for weighted routing (car routes by travel time). */
+  graph(): { nodes: readonly Road[]; indices: ReadonlyMap<string, number>; neighbours: readonly (readonly number[])[] } {
+    return { nodes: this.nodes, indices: this.indices, neighbours: this.neighbours };
+  }
   private copy(path: Cell[] | null): Cell[] | null { return path?.map(cell => ({ ...cell })) ?? null; }
 }
 export const createRoadNetwork = (roads: readonly Road[]): RoadNetwork => new RoadNetwork(roads);

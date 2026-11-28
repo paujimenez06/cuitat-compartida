@@ -663,6 +663,50 @@
     "placement": "sidewalk"
   },
   {
+    "id": "semafor",
+    "name": "Semàfor",
+    "category": "transport",
+    "cost": 180,
+    "maintenancePerSecond": 0.12,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "accessibility",
+        "delta": 16,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 4,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "placement": "junction",
+    "description": "Ordena un encreuament: més fàcil i segur de creuar a peu (gent gran, mobilitat reduïda, famílies), però els cotxes esperen i s'atura i arrenca més trànsit."
+  },
+  {
     "id": "ramp",
     "name": "Rampa",
     "category": "services",
