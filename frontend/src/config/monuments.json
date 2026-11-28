@@ -1,0 +1,188 @@
+[
+  {
+    "id": "pont_vell",
+    "name": "Pont Vell",
+    "category": "services",
+    "cost": 2500,
+    "maintenancePerSecond": 0.5,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 10,
+        "radius": 3,
+        "periods": ["mati", "tarda", "nit", "matinada"]
+      },
+      {
+        "layer": "accessibility",
+        "delta": 10,
+        "radius": 2,
+        "periods": ["mati", "tarda", "nit", "matinada"]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "placement": "land",
+    "landmark": true,
+    "description": "Pas històric sobre el riu Segre que connecta les dues ribes de la ciutat. Facilita el trànsit a peu i dona vida als passeigs i carrers propers."
+  },
+  {
+    "id": "paeria",
+    "name": "La Paeria",
+    "category": "services",
+    "cost": 3200,
+    "maintenancePerSecond": 0.8,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 2,
+      "height": 2
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 12,
+        "radius": 3,
+        "periods": ["mati", "tarda"]
+      },
+      {
+        "layer": "cleanliness",
+        "delta": 5,
+        "radius": 3,
+        "periods": ["mati", "tarda", "nit", "matinada"]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "placement": "land",
+    "landmark": true,
+    "description": "Seu històrica del govern municipal i punt de referència del centre. Aporta dinamisme diürn al barri i ajuda a mantenir l'entorn cuidat."
+  },
+  {
+    "id": "mercat_del_pla",
+    "name": "Mercat del Pla",
+    "category": "services",
+    "cost": 3800,
+    "maintenancePerSecond": 1.0,
+    "incomePerSecond": 3,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 2,
+      "height": 2
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 20,
+        "radius": 3,
+        "periods": ["mati"]
+      },
+      {
+        "layer": "noise",
+        "delta": 8,
+        "radius": 2,
+        "periods": ["mati"]
+      },
+      {
+        "layer": "cleanliness",
+        "delta": -6,
+        "radius": 2,
+        "periods": ["mati", "tarda", "nit", "matinada"]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "placement": "land",
+    "landmark": true,
+    "description": "Mercat tradicional que omple el barri d'activitat comercial i trobades al matí. Genera ingressos per a la ciutat, tot i que el moviment constant també embruta una mica l'entorn."
+  },
+  {
+    "id": "castell_gardeny",
+    "name": "Castell de Gardeny",
+    "category": "services",
+    "cost": 4800,
+    "maintenancePerSecond": 1.2,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat",
+    "size": {
+      "width": 2,
+      "height": 2
+    },
+    "radius": 4,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 15,
+        "radius": 4,
+        "periods": ["mati", "tarda"]
+      },
+      {
+        "layer": "light",
+        "delta": 15,
+        "radius": 3,
+        "periods": ["nit"]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "placement": "land",
+    "landmark": true,
+    "description": "Conjunt monumental situat en un turó amb vistes sobre Lleida. Atrau visitants durant el dia i il·lumina el seu entorn quan cau la nit."
+  },
+  {
+    "id": "auditori",
+    "name": "Auditori Enric Granados",
+    "category": "services",
+    "cost": 5500,
+    "maintenancePerSecond": 1.4,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat",
+    "size": {
+      "width": 3,
+      "height": 2
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 18,
+        "radius": 3,
+        "periods": ["tarda", "nit"]
+      },
+      {
+        "layer": "noise",
+        "delta": 10,
+        "radius": 3,
+        "periods": ["nit"]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "placement": "land",
+    "landmark": true,
+    "description": "Equipament cultural dedicat a la música i les arts escèniques. Dona molta vida al barri a la tarda i al vespre, però la sortida dels concerts afegeix soroll nocturn."
+  }
+]

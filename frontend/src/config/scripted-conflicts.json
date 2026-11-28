@@ -2,7 +2,7 @@
   {
     "id": "night_noise",
     "title": "Soroll a la plaça de nit",
-    "description": "La terrassa dona vida a la plaça, però el soroll arriba als habitatges quan el veïnat vol descansar.",
+    "description": "La terrassa dona vida a la plaça al vespre i anima els comerços de l’entorn. Tot i això, el soroll s’allarga fins tard i dificulta el descans del veïnat que hi viu a sobre.",
     "cell": {
       "x": 20,
       "y": 14
@@ -48,7 +48,7 @@
   {
     "id": "blocked_sidewalk",
     "title": "La vorera ha quedat estreta",
-    "description": "Les taules i els patinets deixen poc espai per passar. Cal combinar l’activitat del carrer amb itineraris accessibles.",
+    "description": "Les taules de la terrassa i els patinets estacionats dinamitzen el carrer i faciliten l’activitat comercial. Però l’espai útil de la vorera s’ha reduït tant que dificulta el pas a persones amb mobilitat reduïda i cotxets.",
     "cell": {
       "x": 21,
       "y": 14
@@ -94,7 +94,7 @@
   {
     "id": "dark_park",
     "title": "Un camí fosc al parc",
-    "description": "Al vespre el camí queda fosc i buit. Posar-hi llum pot ajudar a tornar a casa, però cal evitar que entri a les finestres.",
+    "description": "Al vespre, aquest tram del parc queda fosc i poc transitat, cosa que genera inseguretat a qui torna sol a casa. Afegir-hi il·luminació i activitat millora el pas nocturn, però massa llum directa pot molestar als habitatges propers.",
     "cell": {
       "x": 22,
       "y": 14
@@ -119,7 +119,7 @@
       },
       {
         "id": "b",
-        "text": "Afavorir activitat al vespre i un punt lila",
+        "text": "Impulsar activitat al vespre i un punt lila",
         "cost": 400,
         "action": "measure"
       },
@@ -140,7 +140,7 @@
   {
     "id": "school_traffic",
     "title": "Trànsit davant de l’escola",
-    "description": "L’avinguda facilita els desplaçaments i les compres, però a l’entrada de l’escola costa travessar amb calma.",
+    "description": "L’avinguda facilita els desplaçaments en vehicle i dona accés ràpid als comerços de la zona. A les hores d’entrada i sortida de l’escola, però, el volum de trànsit dificulta travessar amb seguretat a les famílies i a les persones amb mobilitat reduïda.",
     "cell": {
       "x": 23,
       "y": 14
@@ -186,7 +186,7 @@
   {
     "id": "weekend_cleanup",
     "title": "L’endemà del cap de setmana",
-    "description": "Hi ha soroll i brutícia davant de les botigues després de la nit. El veïnat demana descans i també espais on trobar-se.",
+    "description": "L’oci nocturn dels caps de setmana dona vida al carrer i moviment als locals, però al matí deixa residus davant de les botigues. El veïnat i el comerç demanen més descans i neteja, mentre que el jovent necessita espais on trobar-se.",
     "cell": {
       "x": 24,
       "y": 14
@@ -232,7 +232,7 @@
   {
     "id": "pedestrian_access",
     "title": "Un centre per passejar i arribar-hi",
-    "description": "El carrer de vianants anima les botigues. Algunes persones necessiten arribar-hi amb cotxe o bus i demanen un accés accessible.",
+    "description": "El carrer de vianants fa més agradable passejar-hi i beneficia les botigues i l’ambient del centre. Alhora, algunes persones amb mobilitat reduïda o que venen de lluny necessiten poder-hi arribar amb bus o cotxe sense perdre accessibilitat.",
     "cell": {
       "x": 25,
       "y": 14
@@ -251,7 +251,7 @@
     "options": [
       {
         "id": "a",
-        "text": "Mantenir el carrer de vianants amb una parada accessible",
+        "text": "Mantenir la zona de vianants amb parada accessible",
         "cost": 80,
         "action": "measure"
       },
