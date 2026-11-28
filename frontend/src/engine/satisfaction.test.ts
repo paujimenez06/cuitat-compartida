@@ -159,7 +159,9 @@ describe('happiness and city indicators', () => {
     expect(Object.values(result).every(Number.isFinite)).toBe(true);
   });
   it('initializes real happiness, uses it for money, and refreshes targets after every action', () => {
-    const source = map(); const settings = { ...config, protagonists: [] };
+    const source = map();
+    // Every wealth level pays the base tax here (wealth taxes are tested in land.test.ts).
+    const settings = { ...config, protagonists: [], balance: { ...config.balance, land: { ...config.balance.land, wealthTax: { baixa: 1, mitjana: 1, alta: 1 } } } };
     const engine = new Engine(source, settings);
     const initial = computeHappiness(computeTargets(source, engine.state), settings);
     expect(engine.state.happiness).toEqual(initial);

@@ -6,7 +6,7 @@ describe('initial configuration', () => {
   it('has unique catalog IDs and complete source data', () => {
     expect(new Set(catalog.map(item => item.id)).size).toBe(catalog.length);
     expect(catalog).toHaveLength(28);
-    expect(policies).toHaveLength(8);
+    expect(policies).toHaveLength(11);
     expect(protagonists).toHaveLength(8);
     expect(milestones).toHaveLength(5);
     expect(colectivos.map(group => group.id)).toEqual([...COLECTIVOS]);

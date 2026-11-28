@@ -9,6 +9,8 @@ import * as clock from './time';
 import { applyHappiness, computeHappiness, computeIndicators, recordHappinessDay } from './happiness';
 import { checkMilestone } from './milestones';
 import { computeTargets, type SatisfactionTargets } from './satisfaction';
+import { applyRents, assignWealth, computeLandValue, wealthGrid } from './land';
+import type { ZoneType } from '../core/contracts';
 
 export { createGame, defaultConfig } from './state';
 export type { EngineConfig } from './state';
@@ -23,6 +25,7 @@ export * from './forecast';
 export * from './perspective';
 export * from './milestones';
 export * from './city';
+export * from './land';
 
 export class Engine {
   state: GameState;
@@ -32,6 +35,7 @@ export class Engine {
   constructor(readonly map: MapData, readonly config: EngineConfig = defaultConfig, readonly bus = new EventBus()) {
     this.state = createGame(map, config);
     normalizeCity(this.state, map, config.catalog, { emptyWithoutAccess: false, refundRatio: 0 });
+    assignWealth(map, this.state, config);
     this.targets = computeTargets(map, this.state, this.state.time.period, config);
     applyHappiness(this.state, this.targets, 0, config, true);
     this.state.indicators = computeIndicators(map, this.state, config);
@@ -42,7 +46,7 @@ export class Engine {
       bus.on('conflictResolved', ({ conflictId }) => { this.resume(`conflict:${conflictId}`); this.refreshHappiness(); }),
       bus.on('assemblyOpened', ({ conflictId }) => this.pause(`assembly:${conflictId}`)),
       bus.on('assemblyClosed', ({ conflictId }) => { this.resume(`assembly:${conflictId}`); this.refreshHappiness(); }),
-      bus.on('buildingsChanged', () => this.refreshHappiness()),
+      bus.on('buildingsChanged', () => { assignWealth(this.map, this.state, this.config); this.refreshHappiness(); }),
       bus.on('reactionsReceived', () => this.refreshHappiness()),
     ];
   }
@@ -77,6 +81,7 @@ export class Engine {
         applyHappiness(this.state, this.targets, seconds, this.config);
       },
       change => {
+        if (change.current === this.config.balance.time.periods[0]) this.checkRents();
         this.refreshHappiness();
         recordHappinessDay(this.state);
         this.bus.emit('periodChanged', { previous: change.previous, current: change.current });
@@ -112,6 +117,29 @@ export class Engine {
     if (before !== this.state.time.speed) this.bus.emit('speedChanged', this.state.time.speed);
   }
 
+  /** Task 020: once a day, households that cannot pay the rent leave (statistically) and the groups that suffer it most lose satisfaction. */
+  checkRents(): void {
+    const moved = applyRents(this.map, this.state, this.config);
+    if (!moved.length) return;
+    const rules = this.config.balance.land.displacement;
+    const households = moved.reduce((sum, entry) => sum + entry.households, 0);
+    const cell = { ...moved[0].building.cell };
+    const log = this.state.displacements ?? (this.state.displacements = []);
+    log.push({ day: this.state.time.day, cell, households });
+    log.splice(0, Math.max(0, log.length - 20));
+    const limit = this.config.balance.ai.maximumModifier;
+    for (const id of ['joves', 'estudiants', 'nouvinguts'] as const)
+      this.state.groupModifiers[id] = Math.max(-limit, Math.min(limit, (this.state.groupModifiers[id] ?? 0) + rules.groupDelta));
+    this.bus.emit('buildingsChanged', { buildings: this.state.buildings });
+    this.bus.emit('householdsDisplaced', { day: this.state.time.day, cell, households });
+  }
+  setTaxes(taxes: Partial<Record<ZoneType, number>>): Record<ZoneType, number> {
+    const result = economy.setTaxes(this.state, taxes, this.config);
+    this.bus.emit('taxesChanged', { ...result });
+    return result;
+  }
+  landValue() { return computeLandValue(this.map, this.state, this.config); }
+  wealthGrid() { return wealthGrid(this.map, this.state); }
   getEconomy(options: economy.EconomyOptions = {}): economy.EconomyBreakdown {
     return economy.getEconomy(this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
   }
@@ -193,6 +221,7 @@ export class Engine {
     if (!state) return false;
     this.state = state;
     normalizeCity(this.state, this.map, this.config.catalog, { refundRatio: this.config.balance.economy.refundRatio });
+    assignWealth(this.map, this.state, this.config);
     this.refreshHappiness();
     this.bus.emit('gameLoaded', state);
     return true;

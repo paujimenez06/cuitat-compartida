@@ -9,6 +9,9 @@ Weekday = Annotated[int, Field(ge=0, le=6)]
 Severity = Annotated[int, Field(ge=1, le=3)]
 AiDelta = Annotated[float, Field(ge=-15, le=15)]
 
+# Optional fields added after the first contracts: omitted from the JSON when missing (like `?:` in TypeScript).
+Optional = Field(default=None, exclude_if=lambda value: value is None)
+
 class WireModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -17,6 +20,7 @@ Speed = Literal[0, 1, 2, 4]
 ColectivoId = Literal['joves', 'gent_gran', 'families', 'comerciants', 'dones_nit', 'mobilitat_reduida', 'nouvinguts', 'estudiants']
 LayerId = Literal['noise', 'light', 'activity', 'cleanliness', 'accessibility', 'traffic']
 Side = Literal['n', 's', 'e', 'w']
+Wealth = Literal['baixa', 'mitjana', 'alta']
 Placement = Literal['land', 'sidewalk']
 NeedId = Literal['quiet', 'safety', 'activity', 'accessibility', 'cleanliness', 'mobility']
 TileType = Literal['grass', 'water', 'road', 'bridge', 'hill', 'park', 'building', 'zone']
@@ -111,8 +115,9 @@ class Building(WireModel):
     cell: Cell
     zone: ZoneType
     density: DensityLevel
-    facing: Side | None = None
-    variant: int | None = None
+    facing: Side | None = Optional
+    variant: int | None = Optional
+    wealth: Wealth | None = Optional
     residents: int
     jobs: int
     occupancy: Unit
@@ -154,13 +159,13 @@ class CatalogItem(WireModel):
     bikeLane: bool
     zoneType: ZoneType | None
     incomeDuringEventsOnly: bool
-    placement: Placement | None = None
+    placement: Placement | None = Optional
 
 class PlacedItem(WireModel):
     uid: str
     itemId: str
     cell: Cell
-    side: Side | None = None
+    side: Side | None = Optional
 
 class GameTime(WireModel):
     day: int
@@ -226,6 +231,10 @@ class PolicyEffects(WireModel):
     incidentMultiplier: float
     delayDays: float
 
+class PolicyEconomy(WireModel):
+    rentMultiplier: float | None = Optional
+    lowIncomeSupport: float | None = Optional
+
 class Policy(WireModel):
     id: str
     name: str
@@ -235,6 +244,7 @@ class Policy(WireModel):
     effects: PolicyEffects
     weekdays: list[Weekday]
     periods: list[Franja]
+    economy: PolicyEconomy | None = Optional
 
 class ActivePolicy(WireModel):
     id: str
@@ -245,6 +255,7 @@ class ConflictOption(WireModel):
     text: str
     cost: float
     action: OptionAction
+    policyId: str | None = Optional
 
 class Conflict(WireModel):
     id: str
@@ -347,6 +358,7 @@ class DirectorRequest(WireModel):
     context: CityContext
     protagonists: list[Protagonist]
     pastConflicts: list[ResolvedConflict]
+    focus: str | None = Optional
 
 class DirectorResponse(WireModel):
     conflict: Conflict | None
@@ -445,6 +457,11 @@ class Milestone(WireModel):
     unlocks: list[str]
     protagonistIds: list[str]
 
+class Displacement(WireModel):
+    day: int
+    cell: Cell
+    households: int
+
 class GameState(WireModel):
     version: Literal[1]
     time: GameTime
@@ -466,6 +483,8 @@ class GameState(WireModel):
     milestone: MilestoneId
     indicators: CityIndicators
     happinessHistory: list[HappinessHistoryEntry]
+    taxes: dict[ZoneType, float] | None = Optional
+    displacements: list[Displacement] | None = Optional
 
 class BuildPreview(WireModel):
     itemId: str

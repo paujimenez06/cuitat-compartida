@@ -3,6 +3,8 @@ import { computeDemand } from "./demand";
 import { canZoneCell, cellKey, distanceToRoad } from "./zones";
 import { frontageSide, hasFrontage } from "../engine/grid";
 import { variantFromUid } from "../engine/city";
+import { buildingEconomy, cityIncomeIndex, computeLandValue, landValueAt, rentIndex, type LandGrid } from "../engine/land";
+import { defaultConfig, type EngineConfig } from "../engine/state";
 import {
   COMMERCIAL_JOBS,
   DEMAND_PER_ADDITIONAL_BUILDING,
@@ -25,10 +27,14 @@ interface BuildingTimer {
   happySeconds: number;
   unhappySeconds: number;
   baseResidents: number;
+  lowValueSeconds: number;
 }
 interface Runtime {
   remainder: number;
   timers: Map<string, BuildingTimer>;
+  land: LandGrid | null;
+  landAge: number;
+  landSignature: string;
 }
 const runtimes = new WeakMap<GameState, Runtime>();
 const TYPES: readonly ZoneType[] = ["residential", "commercial", "work"];
@@ -39,6 +45,7 @@ function timerFor(runtime: Runtime, building: Building): BuildingTimer {
     timer = {
       happySeconds: 0,
       unhappySeconds: 0,
+      lowValueSeconds: 0,
       baseResidents:
         building.residents > 0
           ? Math.max(1, Math.round(building.residents / building.density))
@@ -82,7 +89,9 @@ function lifecycleDeadline(
     if (
       building.satisfaction > DENSIFY_SATISFACTION_THRESHOLD &&
       building.density < 3 &&
-      demand.residential > DENSIFY_DEMAND_THRESHOLD
+      demand.residential > DENSIFY_DEMAND_THRESHOLD &&
+      // A full timer blocked by land rules (task 020) must not create zero-length steps.
+      timer.happySeconds + EPSILON < happyDuration
     ) {
       deadline = Math.min(
         deadline,
@@ -95,6 +104,7 @@ function lifecycleDeadline(
 
 function lifecycle(
   state: GameState,
+  map: MapData,
   seconds: number,
   config: SimConfig,
   runtime: Runtime,
@@ -102,6 +112,15 @@ function lifecycle(
 ): void {
   const demand = computeDemand(state);
   const daySeconds = config.balance.time.daySeconds;
+  const engineConfig = asEngineConfig(config);
+  // Land value is slow to change: recompute it lazily, at most every quarter day or when the city changes.
+  runtime.landAge += seconds;
+  const signature = `${state.roads.length}/${state.items.length}/${state.buildings.length}/${state.activePolicies.length}/${state.busLines.length}`;
+  if (runtime.land && (runtime.landAge > daySeconds / 4 || runtime.landSignature !== signature)) runtime.land = null;
+  const land = (): LandGrid => {
+    if (!runtime.land) { runtime.land = computeLandValue(map, state, engineConfig); runtime.landAge = 0; runtime.landSignature = signature; }
+    return runtime.land;
+  };
   for (const building of state.buildings) {
     if (building.zone !== "residential") continue;
     const timer = timerFor(runtime, building);
@@ -131,10 +150,17 @@ function lifecycle(
       timer.unhappySeconds = 0;
       timer.happySeconds = 0;
       changed.emptied.push(structuredClone(building));
+    } else if (lowersLevel(building, timer, seconds, daySeconds, land(), engineConfig)) {
+      building.density = building.density === 3 ? 2 : 1;
+      building.residents = timer.baseResidents * building.density;
+      timer.happySeconds = 0;
+      timer.lowValueSeconds = 0;
+      changed.densified.push(structuredClone(building));
     } else if (
       building.density < 3 &&
       timer.happySeconds + EPSILON >= daySeconds * DENSIFY_AFTER_DAYS &&
-      demand.residential > DENSIFY_DEMAND_THRESHOLD
+      demand.residential > DENSIFY_DEMAND_THRESHOLD &&
+      landBlockers(building, map, state, land(), engineConfig).length === 0
     ) {
       building.density = building.density === 1 ? 2 : 3;
       building.residents = timer.baseResidents * building.density;
@@ -244,6 +270,57 @@ function grow(
   }
 }
 
+function asEngineConfig(config: SimConfig): EngineConfig {
+  return "policies" in config ? (config as EngineConfig) : { ...defaultConfig, ...config };
+}
+
+/** Task 020: a building drops one level after a full day with land value below its level's threshold minus the margin. */
+function lowersLevel(building: Building, timer: BuildingTimer, seconds: number, daySeconds: number,
+  land: LandGrid, config: EngineConfig): boolean {
+  if (building.density === 1) { timer.lowValueSeconds = 0; return false; }
+  const rules = config.balance.land.levelUp;
+  const needed = (building.density === 3 ? rules.density3 : rules.density2) - rules.downgradeMargin;
+  timer.lowValueSeconds = landValueAt(land, building.cell) < needed ? timer.lowValueSeconds + seconds : 0;
+  return timer.lowValueSeconds + EPSILON >= daySeconds;
+}
+
+export interface LevelUpNeed { id: "landValue" | "service" | "rent" | "satisfaction" | "demand" | "max"; text: string }
+
+/** Land rules (task 020) to reach the next density: land value, a service nearby and households able to pay the new rent. */
+function landBlockers(building: Building, map: MapData, state: GameState, land: LandGrid, config: EngineConfig,
+  cityIndex = cityIncomeIndex(state, config)): LevelUpNeed[] {
+  const rules = config.balance.land.levelUp;
+  const next = building.density + 1;
+  const needed = next === 3 ? rules.density3 : rules.density2;
+  const value = landValueAt(land, building.cell);
+  const needs: LevelUpNeed[] = [];
+  if (value < needed) needs.push({ id: "landValue", text: `Més valor del sòl (${Math.round(value)} de ${needed})` });
+  const service = state.items.some(placed => {
+    const item = config.catalog.find(entry => entry.id === placed.itemId);
+    return item?.category === "services" && Math.hypot(placed.cell.x - building.cell.x, placed.cell.y - building.cell.y) <= rules.serviceRadius;
+  });
+  if (!service) needs.push({ id: "service", text: "Un servei a prop (escola, mercat, parc…)" });
+  const economy = buildingEconomy(building, land, state, config, cityIndex);
+  if (economy.income < rentIndex(value, next, state, config) * config.balance.land.affordability)
+    needs.push({ id: "rent", text: "Que les llars puguin pagar el lloguer més alt" });
+  void map;
+  return needs;
+}
+
+/** Everything a residential building still needs to grow one level (for the building card). */
+export function levelUpNeeds(building: Building, map: MapData, state: GameState, config: SimConfig,
+  land?: LandGrid): LevelUpNeed[] {
+  if (building.zone !== "residential") return [];
+  if (building.density >= 3) return [{ id: "max", text: "Ja és al nivell màxim" }];
+  const engineConfig = asEngineConfig(config);
+  const needs = landBlockers(building, map, state, land ?? computeLandValue(map, state, engineConfig), engineConfig);
+  if (building.satisfaction <= DENSIFY_SATISFACTION_THRESHOLD)
+    needs.push({ id: "satisfaction", text: `Veïns més contents (${Math.round(building.satisfaction)} de ${DENSIFY_SATISFACTION_THRESHOLD})` });
+  if (computeDemand(state).residential <= DENSIFY_DEMAND_THRESHOLD)
+    needs.push({ id: "demand", text: "Més demanda d'habitatge a la ciutat" });
+  return needs;
+}
+
 /** Consumes game time, never wall time or GameTime.speed. Snapshots describe each transition. */
 export function growthTick(
   state: GameState,
@@ -260,7 +337,7 @@ export function growthTick(
   if (!Number.isFinite(gameSeconds) || gameSeconds <= 0) return changed;
   let runtime = runtimes.get(state);
   if (!runtime) {
-    runtime = { remainder: 0, timers: new Map() };
+    runtime = { remainder: 0, timers: new Map(), land: null, landAge: 0, landSignature: "" };
     runtimes.set(state, runtime);
   }
   const live = new Set(state.buildings.map((building) => building.uid));
@@ -273,7 +350,7 @@ export function growthTick(
       GROWTH_INTERVAL - runtime.remainder,
       lifecycleDeadline(state, config, runtime),
     );
-    lifecycle(state, step, config, runtime, changed);
+    lifecycle(state, map, step, config, runtime, changed);
     runtime.remainder += step;
     remaining -= step;
     if (runtime.remainder + EPSILON >= GROWTH_INTERVAL) {

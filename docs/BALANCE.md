@@ -28,3 +28,10 @@ Medido con la partida inicial (50 habitantes, 81 calles, 6 farolas). Objetivo: q
 | Llegar a Vila (200 hab.) | imposible | **~2 min reales a ×4** pintando zona residencial |
 
 Después de Vila la ciudad solo crece si se crea empleo (zonas de trabajo y comercio), como en Skylines.
+
+## Economía del suelo (tarea 020, `balance.json` → `land`)
+- Valor del suelo = 35 + parques (18, radio 4) + servicios (10, r 5) + bus (8, r 4) + río (12, r 5) + monumentos (12, r 6) + Seu Vella (15, r 18) − 0,3·ruido − 0,2·tráfico − 0,6·(50 − limpieza). Cada tipo de fuente suma como máximo 1,5 × su bonus.
+- Alquiler (índice) = (0,4 + 0,8·valor/100) · (1 + 0,1·(nivel − 1)) · políticas; 1 = 600 €/mes.
+- Ingresos de la llar = índice de salarios de la ciudad × (0,8 / 1 / 1,5 según renta) × (1,15 con escuela) + ayudas. Pueden pagar si ingresos ≥ alquiler.
+- Impuestos 0–25 % (10 % = ingresos originales); cada punto por encima resta 2,5 de demanda a su zona. Residencial ×0,8 / ×1 / ×1,4 según renta.
+- Nivel 2 con valor ≥ 40, nivel 3 con ≥ 60; baja tras un día por debajo del umbral − 10.
