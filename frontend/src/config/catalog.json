@@ -173,7 +173,25 @@
       "height": 1
     },
     "radius": 1,
-    "effects": [],
+    "effects": [
+      {
+        "layer": "light",
+        "delta": 12,
+        "radius": 1,
+        "periods": [
+          "nit"
+        ]
+      },
+      {
+        "layer": "activity",
+        "delta": 6,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      }
+    ],
     "requiresRoad": true,
     "roadType": null,
     "bikeLane": false,
@@ -224,6 +242,15 @@
           "nit",
           "matinada"
         ]
+      },
+      {
+        "layer": "light",
+        "delta": 20,
+        "radius": 2,
+        "periods": [
+          "tarda",
+          "nit"
+        ]
       }
     ],
     "requiresRoad": true,
@@ -258,6 +285,15 @@
       {
         "layer": "noise",
         "delta": 5,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      },
+      {
+        "layer": "activity",
+        "delta": 6,
         "radius": 1,
         "periods": [
           "mati",
@@ -351,7 +387,7 @@
     "name": "Fanal",
     "category": "furniture",
     "cost": 60,
-    "maintenancePerSecond": 0.1,
+    "maintenancePerSecond": 0.06,
     "incomePerSecond": 0,
     "unlockMilestone": "poble",
     "size": {
@@ -362,8 +398,8 @@
     "effects": [
       {
         "layer": "light",
-        "delta": 25,
-        "radius": 2,
+        "delta": 40,
+        "radius": 3,
         "periods": [
           "nit",
           "matinada"

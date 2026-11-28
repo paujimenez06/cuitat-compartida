@@ -114,8 +114,8 @@ describe('economy and decisions', () => {
     state.happiness.general = happiness;
     state.items.push({ uid: 'terrace', itemId: 'terrace', cell: { x: 1, y: 1 } });
     const result = getEconomy(state);
-    expect(result.income).toBeCloseTo((50 * 0.02 + 0.5 * 0.5 + 1.5) * (0.5 + happiness / 100));
-    expect(result.maintenance).toBeCloseTo(0.01 + 0.1);
+    expect(result.income).toBeCloseTo((50 * 0.03 + 0.5 * 0.5 + 1.5) * (0.5 + happiness / 100));
+    expect(result.maintenance).toBeCloseTo(0.006 + 0.06);
     expect(result.net).toBeCloseTo(result.income - result.maintenance);
   });
   it('charges policy maintenance per game minute and allows scheduled policy revenue', () => {
@@ -184,31 +184,35 @@ describe('economy and decisions', () => {
   });
 });
 
+/** Layer mechanics are tested from a zero base; the tuned base lives in BASE_LAYERS. */
+const ZERO_BASE = { base: { noise: 0, light: 0, activity: 0 } };
+
 describe('spatial layers', () => {
   it('uses radial linear attenuation and only active periods', () => {
     const state = emptyGame();
     buyItem(state, 'streetlight', { x: 4, y: 4 });
-    const day = computeLayers(map(), state, 'mati');
-    const night = computeLayers(map(), state, 'nit');
+    const day = computeLayers(map(), state, 'mati', undefined, ZERO_BASE);
+    const night = computeLayers(map(), state, 'nit', undefined, ZERO_BASE);
     expect(day.light[4 * 12 + 4]).toBe(0);
-    expect(night.light[4 * 12 + 4]).toBe(25);
-    expect(night.light[4 * 12 + 5]).toBe(12.5);
-    expect(night.light[4 * 12 + 6]).toBe(0);
-    expect(night.light[5 * 12 + 5]).toBeCloseTo(25 * (1 - Math.SQRT2 / 2));
+    expect(night.light[4 * 12 + 4]).toBe(40);
+    expect(night.light[4 * 12 + 5]).toBeCloseTo(40 * 2 / 3, 4);
+    expect(night.light[4 * 12 + 6]).toBeCloseTo(40 / 3, 4);
+    expect(night.light[4 * 12 + 8]).toBe(0);
+    expect(night.light[5 * 12 + 5]).toBeCloseTo(40 * (1 - Math.SQRT2 / 3), 4);
     expect(night.light).toBeInstanceOf(Float32Array);
   });
   it.each(['carrer', 'avinguda', 'vianants'] as RoadType[])('emits statistical traffic for %s', type => {
     const state = emptyGame();
     state.roads = [{ cell: { x: 4, y: 4 }, type, bikeLane: false }];
-    const grid = computeLayers(map(), state, 'mati');
+    const grid = computeLayers(map(), state, 'mati', undefined, ZERO_BASE);
     expect(grid.traffic[4 * 12 + 4]).toBe({ carrer: 10, avinguda: 20, vianants: 0 }[type]);
     expect(grid.noise[4 * 12 + 4]).toBe({ carrer: 5, avinguda: 10, vianants: 0 }[type]);
   });
   it('adds occupied commerce activity and afternoon/night noise', () => {
     const state = createGame(map());
     state.roads = []; state.items = [];
-    const day = computeLayers(map(), state, 'mati');
-    const night = computeLayers(map(), state, 'nit');
+    const day = computeLayers(map(), state, 'mati', undefined, ZERO_BASE);
+    const night = computeLayers(map(), state, 'nit', undefined, ZERO_BASE);
     expect(day.activity[3 * 12 + 4]).toBe(4);
     expect(day.noise[3 * 12 + 4]).toBe(0);
     expect(night.noise[3 * 12 + 4]).toBe(3);
@@ -218,15 +222,15 @@ describe('spatial layers', () => {
     activatePolicy(state, 'night_bus');
     activatePolicy(state, 'night_collection', { kind: 'cells', cells: [{ x: 2, y: 2 }, { x: 2, y: 2 }] });
     activatePolicy(state, 'weekend_pedestrian');
-    const day = computeLayers(map(), state, 'mati');
+    const day = computeLayers(map(), state, 'mati', undefined, ZERO_BASE);
     expect(day.activity[0]).toBe(0);
     expect(day.cleanliness[2 * 12 + 2]).toBe(70);
     expect(day.cleanliness[0]).toBe(50);
-    const night = computeLayers(map(), state, 'nit');
+    const night = computeLayers(map(), state, 'nit', undefined, ZERO_BASE);
     expect(night.activity[0]).toBe(8);
     expect(night.accessibility[0]).toBe(62);
     state.time.day = 5; state.time.dayOfWeek = 5;
-    expect(computeLayers(map(), state, 'mati').activity[0]).toBe(15);
+    expect(computeLayers(map(), state, 'mati', undefined, ZERO_BASE).activity[0]).toBe(15);
   });
   it('applies saved resolution effects and clamps only after summing sources', () => {
     const state = emptyGame();
@@ -237,10 +241,10 @@ describe('spatial layers', () => {
         { layer: 'light', center: { x: 1, y: 1 }, radius: 1, delta: 200, periods: ['nit'] },
       ],
     } });
-    const night = computeLayers(map(), state, 'nit');
+    const night = computeLayers(map(), state, 'nit', undefined, ZERO_BASE);
     expect(night.noise[13]).toBe(20);
     expect(night.light[13]).toBe(100);
-    expect(computeLayers(map(), state, 'mati').noise[13]).toBe(0);
+    expect(computeLayers(map(), state, 'mati', undefined, ZERO_BASE).noise[13]).toBe(0);
   });
   it('averages samples, ignores invalid cells and supports base overrides', () => {
     const grid = computeLayers(map(), emptyGame(), 'mati', config, { base: { light: 20 } });

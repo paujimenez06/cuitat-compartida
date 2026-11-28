@@ -4,8 +4,9 @@ import { defaultConfig, type EngineConfig } from './state';
 
 export const LAYER_IDS: readonly LayerId[] = ['noise', 'light', 'activity', 'cleanliness', 'accessibility', 'traffic'];
 // Provisional balance values until the integrator adds them to BalanceConfig.
+// Base values: moonlight and windows (light), people around (activity), background hum (noise).
 export const BASE_LAYERS: Readonly<LayerValues> = {
-  noise: 0, light: 0, activity: 0, cleanliness: 50, accessibility: 50, traffic: 0,
+  noise: 5, light: 12, activity: 12, cleanliness: 50, accessibility: 50, traffic: 0,
 };
 export const ROAD_TRAFFIC = { carrer: 10, avinguda: 20, vianants: 0 } as const;
 export type LayerGrid = Record<LayerId, Float32Array> & { width: number; height: number };
@@ -51,7 +52,9 @@ export function computeLayers(map: MapData, state: GameState, period: Franja,
     if (road.bikeLane) catalogEffects('bike_lane', road.cell);
   }
   for (const building of state.buildings) {
-    if (building.zone === 'commercial') catalogEffects('commercial', building.cell, building.occupancy);
+    // Inhabited buildings light the street at night and add life by day; empty ones do not.
+    if (building.zone === 'residential') { if (building.residents > 0) catalogEffects('residential', building.cell); }
+    else catalogEffects(building.zone, building.cell, building.occupancy);
   }
   for (const active of state.activePolicies) {
     const policy = config.policies.find(policy => policy.id === active.id);

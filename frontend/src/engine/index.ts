@@ -6,6 +6,7 @@ import * as persistence from './save';
 import { createGame, defaultConfig, type EngineConfig } from './state';
 import * as clock from './time';
 import { applyHappiness, computeHappiness, computeIndicators, recordHappinessDay } from './happiness';
+import { checkMilestone } from './milestones';
 import { computeTargets, type SatisfactionTargets } from './satisfaction';
 
 export { createGame, defaultConfig } from './state';
@@ -19,6 +20,7 @@ export * from './satisfaction';
 export * from './happiness';
 export * from './forecast';
 export * from './perspective';
+export * from './milestones';
 
 export class Engine {
   state: GameState;
@@ -43,6 +45,13 @@ export class Engine {
   }
 
   /** Call after applying external simulation/AI state changes; no AI effects are invented here. */
+  /** Population + balance between groups unlock the next milestone (GDD 12). */
+  checkMilestone(): void {
+    const reached = checkMilestone(this.state, this.config.protagonists);
+    if (!reached) return;
+    this.refreshHappiness(true);
+    this.bus.emit('milestoneReached', { milestone: reached });
+  }
   refreshHappiness(immediate = false): void {
     this.targets = computeTargets(this.map, this.state, this.state.time.period, this.config);
     applyHappiness(this.state, this.targets, 0, this.config, immediate);
@@ -76,6 +85,7 @@ export class Engine {
   advance(realSeconds: number, options: economy.EconomyOptions = {}): clock.TimeAdvance {
     if (!Number.isFinite(realSeconds) || realSeconds < 0) throw new RangeError('Invalid elapsed time');
     const result = this.progress(realSeconds * this.state.time.speed, options);
+    this.checkMilestone();
     this.state.indicators = computeIndicators(this.map, this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
     this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
     this.bus.emit('timeTick', { ...this.state.time });

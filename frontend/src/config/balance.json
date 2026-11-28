@@ -1,12 +1,12 @@
 {
   "economy": {
     "initialMoney": 5000,
-    "residentTaxPerSecond": 0.02,
+    "residentTaxPerSecond": 0.03,
     "commercialTaxPerSecond": 0.5,
     "happinessMultiplierBase": 0.5,
     "happinessMultiplierDivisor": 100,
     "refundRatio": 0.5,
-    "roadMaintenancePerCellPerSecond": 0.01,
+    "roadMaintenancePerCellPerSecond": 0.006,
     "busLineMaintenancePerSecond": 0.2
   },
   "time": {

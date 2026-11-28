@@ -1,3 +1,4 @@
+import { COMMERCIAL_JOBS, WORK_JOBS } from "./constants";
 import { describe, expect, it } from "vitest";
 import { growthTick, resetGrowth } from "./growth";
 import { paintZones } from "./zones";
@@ -104,8 +105,8 @@ describe("growth clock and deterministic placement", () => {
     }
     expect(result.created[0].residents).toBeGreaterThanOrEqual(4);
     expect(result.created[0].residents).toBeLessThanOrEqual(6);
-    expect(result.created[1].jobs).toBe(3);
-    expect(result.created[2].jobs).toBe(8);
+    expect(result.created[1].jobs).toBe(COMMERCIAL_JOBS);
+    expect(result.created[2].jobs).toBe(WORK_JOBS);
   });
   it("skips obstructed, inaccessible or non-grass plots even if previously painted", () => {
     const { state, map, config } = growingTown();

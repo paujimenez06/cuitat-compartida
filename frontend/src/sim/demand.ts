@@ -37,9 +37,10 @@ export function computeDemand(state: GameState): Demand {
     RESIDENTIAL_HAPPINESS_WEIGHT *
       (state.happiness.general - DEMAND_EQUILIBRIUM);
   if (
+    // The starting village keeps a gentle pull so it can reach Vila; afterwards jobs drive growth.
     state.milestone === "poble" &&
     residents > 0 &&
-    residents <= STARTER_POPULATION_LIMIT
+    residents <= STARTER_POPULATION_LIMIT * 4
   ) {
     residential = Math.max(STARTER_RESIDENTIAL_FLOOR, residential);
   }

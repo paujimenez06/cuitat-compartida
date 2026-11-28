@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as config from '../config';
 import { COLECTIVOS, type ColectivoScores, type GameState, type LayerValues, type MapData, type NeedWeights } from '../core/contracts';
-import { Engine, applyHappiness, computeHappiness, computeIndicators, computeLayers, computeTargets, createGame,
+import { BASE_LAYERS, Engine, applyHappiness, computeHappiness, computeIndicators, computeLayers, computeTargets, createGame,
   createSatisfactionEvaluator, forecastBuild, needsFromLayers, perspectiveHeatmap, populationByGroup,
   protagonistModifier, RESIDENT_SHARES, sampleLayers, smooth, weightedSatisfaction, type EngineConfig } from './index';
 
@@ -18,11 +18,13 @@ function state(source = map()): GameState {
 const scores = (value: number) => Object.fromEntries(COLECTIVOS.map(id => [id, value])) as ColectivoScores;
 const uniform: LayerValues = { noise: 20, light: 80, activity: 40, cleanliness: 60, accessibility: 70, traffic: 30 };
 function uniformConfig(): EngineConfig {
-  return { ...config, protagonists: [], policies: [{ id: 'uniform', name: 'Prova', costPerMinute: 60, incomePerMinute: 0,
+  // Buildings stay silent so the uniform policy alone sets every layer.
+  const catalog = config.catalog.map(item => ['residential', 'commercial', 'work'].includes(item.id) ? { ...item, effects: [] } : item);
+  return { ...config, catalog, protagonists: [], policies: [{ id: 'uniform', name: 'Prova', costPerMinute: 60, incomePerMinute: 0,
     unlockMilestone: 'poble', weekdays: [0, 1, 2, 3, 4, 5, 6], periods: ['mati', 'tarda', 'nit', 'matinada'],
     effects: { delayDays: 0, incidentMultiplier: 1, groupDeltas: {}, indicatorDeltas: {},
       layers: Object.entries(uniform).map(([layer, value]) => ({ layer: layer as keyof LayerValues,
-        delta: value - ({ noise: 0, light: 0, activity: 0, cleanliness: 50, accessibility: 50, traffic: 0 }[layer as keyof LayerValues]),
+        delta: value - BASE_LAYERS[layer as keyof LayerValues],
         radius: 1, periods: ['mati', 'tarda', 'nit', 'matinada'] })) } }] };
 }
 
@@ -142,7 +144,7 @@ describe('happiness and city indicators', () => {
     game.protests = [{ id: 'p', petitionId: 'petition', colectivo: 'joves', cells: [], remainingGameSeconds: 30 }];
     const result = computeIndicators(source, game, settings);
     expect(result).toEqual({ coexistence: 50, perceivedSafety: 76, noise: 20, cleanliness: 60,
-      mobility: 85, inclusion: 30, publicSpaceUse: 40, activity: 40, cost: 100 * 1.01 / 2.4 });
+      mobility: 85, inclusion: 30, publicSpaceUse: 40, activity: 40, cost: expect.closeTo(100 * 1.006 / 3.6, 6) });
     game.happiness.general = 1;
     expect(computeIndicators(source, game, settings).coexistence).toBe(0);
   });
@@ -161,7 +163,7 @@ describe('happiness and city indicators', () => {
     const engine = new Engine(source, settings);
     const initial = computeHappiness(computeTargets(source, engine.state), settings);
     expect(engine.state.happiness).toEqual(initial);
-    expect(engine.getEconomy().income).toBeCloseTo(2 * (0.5 + initial.general / 100));
+    expect(engine.getEconomy().income).toBeCloseTo(3 * (0.5 + initial.general / 100));
     const targetBefore = engine.targets.byGroup.joves;
     let events = 0; engine.bus.on('happinessUpdated', () => events++);
     const item = engine.buyItem('small_park', { x: 4, y: 4 })!;

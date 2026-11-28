@@ -159,13 +159,14 @@ describe('traffic layers and mandate data', () => {
   it('uses real traffic as authoritative and adds 0.4 times intensity in day and 0.6 at night', () => {
     const { map, state } = fixture(); state.roads = [{ cell: { x: 4, y: 3 }, type: 'carrer', bikeLane: false }];
     const traffic = computeTraffic(map, state); traffic.values[3 * 24 + 4] = 50;
-    const previous = computeLayers(map, state, 'mati');
-    const next = computeLayers(map, state, 'mati', undefined, { traffic });
+    const zero = { base: { noise: 0, light: 0, activity: 0 } };
+    const previous = computeLayers(map, state, 'mati', undefined, zero);
+    const next = computeLayers(map, state, 'mati', undefined, { ...zero, traffic });
     expect(next.traffic[3 * 24 + 4]).toBe(50); expect(next.noise[3 * 24 + 4] - previous.noise[3 * 24 + 4]).toBe(20);
-    const night = computeLayers(map, state, 'nit', undefined, { traffic: { ...traffic, period: 'nit' } });
+    const night = computeLayers(map, state, 'nit', undefined, { ...zero, traffic: { ...traffic, period: 'nit' } });
     expect(night.noise[3 * 24 + 4]).toBe(35);
     state.roads[0].type = 'vianants';
-    expect(computeLayers(map, state, 'mati', undefined, { traffic }).noise[3 * 24 + 4]).toBe(12);
+    expect(computeLayers(map, state, 'mati', undefined, { ...zero, traffic }).noise[3 * 24 + 4]).toBe(12);
     expect(() => computeLayers(map, state, 'nit', undefined, { traffic })).toThrow();
   });
   it('selects the five largest impacts, maps protagonist effects to groups, and keeps snapshots independent', () => {

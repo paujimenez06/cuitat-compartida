@@ -1,4 +1,4 @@
-import { balance, catalog, map, policies } from './config';
+import { balance, catalog, map, milestones, policies } from './config';
 import type { BuildPreview, CatalogItem, Cell, LayerId, Perspective, ViewAdapter } from './core/contracts';
 import { EventBus } from './core/events';
 import { Engine, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
@@ -173,6 +173,11 @@ export function startGame(): GameSession {
     },
   });
   const city = createCity(engine, view, () => { dirty = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  listeners.push(bus.on('milestoneReached', ({ milestone }) => {
+    const reached = milestones.find(entry => entry.id === milestone);
+    ui.notify(`🎉 La ciutat ja és ${reached?.name ?? milestone}! Nous elements i nous veïns.`);
+    allDirty = true; dirty = true; updateUI();
+  }));
   const convivencia = connectConvivencia(engine, {
     overlay, view, notify: text => ui.notify(text),
     openSheet: (title, kind, fill) => ui.openCustomSheet(title, kind, fill),
