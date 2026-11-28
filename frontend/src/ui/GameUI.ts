@@ -78,7 +78,7 @@ export class GameUI {
       move:()=>actions.cancel(),undo:()=>actions.undo?.(),walk:()=>actions.walk?.(),
       demolish:()=>{actions.cancel();bus.emit('toolSelected',{itemId:'demolish'});},
       quality:()=>actions.quality(),mandate:()=>actions.mandate(),save:()=>actions.save(),reset:()=>showReset(this.ctx)});
-    this.drawer=new AssetDrawer(bus,catalog,policies,{policy:id=>actions.policy(id),notify:text=>this.notify(text),dismiss:()=>{this.category=null;this.toolbar.setCategory(null);}});
+    this.drawer=new AssetDrawer(bus,catalog,policies,{policy:id=>actions.policy(id),notify:text=>this.notify(text),warn:text=>this.warn(text),dismiss:()=>{this.category=null;this.toolbar.setCategory(null);}});
     this.panels=new PanelHost(()=>{actions.cancel();this.closePanels();});
     this.layers=new LayerRail(bus,()=>this.toggleLayers());
     // Same DOM (and stacking) order as before the split.
@@ -119,6 +119,8 @@ export class GameUI {
   setToolHint(text:string):void{this.toolbar.setHint(text);}
   setQuality(low:boolean):void{this.toolbar.setQuality(low);this.menu.setQuality(low);}
   notify(text:string, options?:NoticeOptions):void{this.toasts.push(text,options);}
+  /** Task 037: the player tried something that is not allowed — ⛔ notice at once and a short buzz on phones. */
+  warn(text:string):void{this.toasts.push(text,{priority:'warning'});try{navigator.vibrate?.(35);}catch{/* not supported */}}
   closePanel():void{this.panels.close();}
   closePanels():void{this.status.collapse();this.closePanel();}
   /** Task 021: close the side panel, the category drawer and the layers (Esc). */

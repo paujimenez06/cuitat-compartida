@@ -136,7 +136,8 @@ export interface CatalogItem {
   zoneType: ZoneType | null;
   incomeDuringEventsOnly: boolean;
   /** "sidewalk": placed on a road cell, on one of its sidewalks, without using land. Default "land". */
-  placement?: "land" | "sidewalk";
+  /** "junction" (task 037): on a road junction cell of 3–4 vehicle streets (traffic lights). */
+  placement?: "land" | "sidewalk" | "junction";
   /** Task 016: a unique monument (config/monuments.json, Gemini G1): only one of each in the city. */
   landmark?: boolean;
   description?: string;

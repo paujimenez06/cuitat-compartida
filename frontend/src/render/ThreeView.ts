@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { BIG_ITEM_IDS } from "./monuments";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import { CameraKeys } from "./cameraKeys";
+import { TrafficLightLamps, type LightState } from "./trafficLights";
 import type {
   AgentSnapshot,
   GridPoint,
@@ -85,6 +86,9 @@ export class ThreeView implements ViewAdapter {
   private camera!: THREE.PerspectiveCamera;
   private controls!: MapControls;
   private keys!: CameraKeys;
+  private lamps!: TrafficLightLamps;
+  /** Task 037: junction cells with a traffic light (for stop lines and lamps). */
+  private lightCells = new Set<string>();
   private resources!: Resources;
   private ground!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
   private sun!: THREE.DirectionalLight;
@@ -162,6 +166,7 @@ export class ThreeView implements ViewAdapter {
     this.controls.maxPolarAngle = 1.22;
     // Task 027: keyboard camera (WASD/arrows, Q/E, R/F, Shift) that ignores keys typed in text fields.
     this.keys = new CameraKeys(window);
+    this.lamps = new TrafficLightLamps(this.scene, map);
     this.controls.update();
     this.resources = new Resources();
     this.layers = Object.fromEntries(
@@ -292,7 +297,7 @@ export class ThreeView implements ViewAdapter {
   paintRoads(roads: readonly Road[]): void {
     this.roads = roads;
     this.terrainDirty = true;
-    this.layers.roads.draw(roadParts(this.map, roads));
+    this.layers.roads.draw(roadParts(this.map, roads, this.lightCells));
     // Buildings without a saved `facing` turn towards the streets they touch.
     if (this.buildings.length) this.drawBuildings(performance.now());
   }
@@ -337,6 +342,14 @@ export class ThreeView implements ViewAdapter {
   }
   paintItems(items: readonly PlacedItem[]): void {
     this.layers.items.draw(itemParts(this.map, items));
+    // Task 037: traffic lights — lamps, and stop lines on the streets around them.
+    const lights = items.filter((item) => item.itemId === "semafor").map((item) => item.cell);
+    const lightKeys = new Set(lights.map((cell) => `${cell.x},${cell.y}`));
+    if ([...lightKeys].sort().join("|") !== [...this.lightCells].sort().join("|")) {
+      this.lightCells = lightKeys;
+      if (this.roads.length) this.layers.roads.draw(roadParts(this.map, this.roads, this.lightCells));
+    }
+    this.lamps.setCells(lights);
     this.overlays.removePrefix("item:");
     const known = new Set([
       "tree",
@@ -360,6 +373,7 @@ export class ThreeView implements ViewAdapter {
       "civic_center",
       "skatepark",
       "event_stage",
+      "semafor",
     ]);
     for (const id of BIG_ITEM_IDS) known.add(id);
     for (const item of items)
@@ -566,6 +580,10 @@ export class ThreeView implements ViewAdapter {
       worldZ(this.map, cell.y),
     );
   }
+  /** Task 037: colours of the traffic lights (the app sends them only when a phase changes). Not in ViewAdapter yet. */
+  setTrafficLights(states: readonly LightState[]): void {
+    this.lamps.setStates(states);
+  }
   /** Snapshot for the development performance overlay; no mutable renderer internals escape. */
   renderInfo(): { calls: number; triangles: number } {
     const info = this.renderer.info.render;
@@ -665,6 +683,7 @@ export class ThreeView implements ViewAdapter {
     this.observer.disconnect();
     this.input.dispose();
     this.keys.dispose();
+    this.lamps.dispose();
     this.controls.dispose();
     this.overlays.dispose();
     Object.values(this.layers).forEach((layer) => layer.dispose());

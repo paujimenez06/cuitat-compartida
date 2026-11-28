@@ -11,7 +11,7 @@ export const LAYER_NAMES: Record<MapLayerId,string> = {noise:'Soroll',light:'Llu
 export const WEALTH_NAMES: Record<Wealth,string> = {baixa:'Renda baixa',mitjana:'Renda mitjana',alta:'Renda alta'};
 export const ZONE_TAX_NAMES: Record<ZoneType,string> = {residential:'Residencial',commercial:'Comercial',work:'Treball'};
 export const PERIOD_NAMES = {mati:'Matí',tarda:'Tarda',nit:'Nit',matinada:'Matinada'};
-export const ICONS: Record<string,string> = {carrer:'━',avinguda:'═',vianants:'♟',bike_lane:'♧',residential:'⌂',commercial:'▥',work:'▤',bench:'▰',backrest_bench:'▰',streetlight:'☼',bin:'♜',tree:'♠',small_park:'♣',park:'♣',big_park:'♣',pont_vell:'⌒',paeria:'⌂',mercat_del_pla:'▥',auditori:'♫',bus_stop:'▣',ramp:'◩',public_toilet:'WC',terrace:'☕',playground:'⚑',fountain:'♒',school:'⌂',market:'▥',dog_park:'♧',scooter_parking:'▥',bridge:'⌒',purple_point:'●',civic_center:'⌂',skatepark:'⌁',event_stage:'♫'};
+export const ICONS: Record<string,string> = {carrer:'━',avinguda:'═',vianants:'♟',bike_lane:'♧',residential:'⌂',commercial:'▥',work:'▤',bench:'▰',backrest_bench:'▰',streetlight:'☼',bin:'♜',tree:'♠',small_park:'♣',park:'♣',big_park:'♣',pont_vell:'⌒',paeria:'⌂',mercat_del_pla:'▥',auditori:'♫',bus_stop:'▣',ramp:'◩',public_toilet:'WC',terrace:'☕',playground:'⚑',fountain:'♒',school:'⌂',market:'▥',dog_park:'♧',scooter_parking:'▥',bridge:'⌒',purple_point:'●',civic_center:'⌂',skatepark:'⌁',event_stage:'♫',semafor:'🚦'};
 export const money = (value:number):string => `${value.toLocaleString('ca-ES',{maximumFractionDigits:0})} €`;
 
 export function button(label:string, className = '', action?:()=>void):HTMLButtonElement {
@@ -67,5 +67,6 @@ export interface DecisionPreview {
   confirm():void;
 }
 /** Task 021: priority of a notice (task 026 orders the queue with it). */
-export type NoticePriority = 'conflict'|'reward'|'info';
+/** Task 037: "warning" = something the player tried that is not allowed (shown at once, with ⛔). */
+export type NoticePriority = 'conflict'|'warning'|'reward'|'info';
 export interface NoticeOptions { priority?:NoticePriority }

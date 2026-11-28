@@ -15,11 +15,21 @@ function setup() {
     initialItems: [], landmarks: [], districts: [], riverPath: [] };
   const engine = new Engine(map, { ...defaultConfig, protagonists: [] });
   const view = { setAgents: vi.fn() };
-  const city = createCity(engine, view);
+  const city = createCity(engine, view, () => {}, false, { softRefreshMs: 0 });
   return { map, engine, city, view };
 }
 
 describe('city orchestration', () => {
+  it('groups traffic recalculations caused by building growth (task 037)', () => {
+    const { engine } = setup();
+    const city = createCity(engine, { setAgents: vi.fn() }, () => {}, false, { softRefreshMs: 60_000 });
+    const count = city.recalculations;
+    for (let i = 0; i < 5; i++) { engine.bus.emit('buildingsChanged', { buildings: engine.state.buildings }); engine.advance(0.1); }
+    expect(city.recalculations).toBe(count);
+    expect(engine.buyRoad('carrer', [{ x: 2, y: 5 }, { x: 2, y: 6 }])).toBeTruthy(); engine.advance(0.1);
+    expect(city.recalculations).toBe(count + 1); // streets still update at once
+    city.dispose();
+  });
   it('grows painted zones using elapsed game seconds, emits changes and updates demand', () => {
     const { engine, map, city } = setup(); const changed = vi.fn(); engine.bus.on('buildingsChanged', changed);
     const before = computeDemand(engine.state);
@@ -111,6 +121,8 @@ describe('development load fixture', () => {
   it('provides 60 actual buildings and 150 real routed agents without altering configuration', () => {
     const before = JSON.stringify(lleida); const fixture = createCityFixture(lleida); const engine = new Engine(lleida);
     engine.loadGame({ getItem: () => serialize(fixture), setItem: () => {} }); const city = createCity(engine, { setAgents: () => {} });
-    expect(fixture.buildings).toHaveLength(60); expect(city.agents).toHaveLength(150); expect(JSON.stringify(lleida)).toBe(before); city.dispose();
+    expect(fixture.buildings).toHaveLength(60);
+    // Task 037: up to 150; a few vehicles may wait to set off so that none overlaps another.
+    expect(city.agents.length).toBeLessThanOrEqual(150); expect(city.agents.length).toBeGreaterThan(120); expect(JSON.stringify(lleida)).toBe(before); city.dispose();
   });
 });

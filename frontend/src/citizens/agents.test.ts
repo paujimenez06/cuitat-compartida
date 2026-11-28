@@ -14,9 +14,11 @@ describe('visible agent sample', () => {
   it('caps the sample at 150, represents all used modes, and assigns pedestrian groups', () => {
     const state = createGame(map), data = traffic(10000); const simulation = createAgentSimulation(state, data);
     const snapshots = simulation.snapshot();
-    expect(snapshots).toHaveLength(150); expect(new Set(snapshots.map(agent => agent.kind))).toEqual(new Set(['pedestrian', 'car', 'bike', 'bus']));
+    // Task 037: vehicles never overlap, so on one short street not all 150 fit at once; the rest wait to set off.
+    expect(snapshots.length).toBeLessThanOrEqual(150); expect(snapshots.length).toBeGreaterThan(60);
+    expect(new Set(snapshots.map(agent => agent.kind))).toEqual(new Set(['pedestrian', 'car', 'bike', 'bus']));
     expect(snapshots.filter(agent => agent.kind === 'pedestrian').every(agent => agent.groupId === 'joves')).toBe(true);
-    expect(createAgentSimulation(state, data, { maximumVisibleAgents: 10 }).snapshot()).toHaveLength(10);
+    expect(createAgentSimulation(state, data, { maximumVisibleAgents: 10 }).snapshot().length).toBeLessThanOrEqual(10);
     expect(createAgentSimulation(state, data, { maximumVisibleAgents: 0 }).snapshot()).toHaveLength(0);
   });
   it('moves smoothly in game time without changing state or snapshot references', () => {

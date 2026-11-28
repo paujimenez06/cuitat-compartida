@@ -5,7 +5,9 @@ import { createAgentSimulation, type AgentSimulation } from '../citizens';
 import { visitorsMultiplier } from '../engine/calendar';
 
 /** Coordinates existing modules. The engine clock remains the only source of elapsed game time. */
-export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>, changed: () => void = () => {}, reducedMotion = false) {
+/** `softRefreshMs` (task 037): how long building growth may wait before traffic is recomputed (0 = at once). */
+export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>, changed: () => void = () => {}, reducedMotion = false,
+  { softRefreshMs = 1500 }: { softRefreshMs?: number } = {}) {
   let controller = createTrafficSimulation(engine.map);
   let traffic: TrafficGrid | null = null;
   let agents: AgentSimulation | null = null;
@@ -13,17 +15,24 @@ export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>,
   let snapshots: AgentSnapshot[] = [];
   const now = () => (engine.state.time.day + engine.state.time.dayProgress) * engine.config.balance.time.daySeconds;
   let last = now();
+  // Task 037: growth changes buildings often; recompute traffic at most every `softRefreshMs` for those
+  // (streets, items, policies and periods still update at once).
+  let soft = false, lastRefresh = -Infinity;
+  const clock = () => now();
   const refresh = (): void => {
     if (!dirty) return;
+    const time = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (soft && time - lastRefresh < softRefreshMs) return;
     const next = controller.update(engine.state);
     if (next !== traffic) {
       traffic = next;
       // Task 019: festivals fill the streets (still capped at maximumVisibleAgents).
-      agents = createAgentSimulation(engine.state, next, { budgetMultiplier: visitorsMultiplier(engine.state, engine.config) });
-      if (!reducedMotion) agents.update(now());
+      // Task 037: one persistent simulation — movers keep going and take trips from the new traffic.
+      if (agents) agents.setTraffic(engine.state, next);
+      else agents = createAgentSimulation(engine.state, next, { budgetMultiplier: visitorsMultiplier(engine.state, engine.config), clock });
       changed();
     }
-    dirty = false;
+    dirty = false; soft = false; lastRefresh = time;
   };
   const tick = (): void => {
     const elapsed = Math.max(0, now() - last);
@@ -40,9 +49,10 @@ export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>,
     snapshots = agents?.snapshot() ?? [];
     view.setAgents(snapshots);
   };
-  const mark = () => { dirty = true; };
+  const mark = () => { dirty = true; soft = false; };
+  const markSoft = () => { if (!dirty) soft = true; dirty = true; };
   const off = [engine.bus.on('timeTick', tick), engine.bus.on('periodChanged', () => { mark(); tick(); }),
-    engine.bus.on('roadDrawn', mark), engine.bus.on('roadRemoved', mark), engine.bus.on('buildingRemoved', mark), engine.bus.on('buildingsChanged', mark), engine.bus.on('zonePainted', mark),
+    engine.bus.on('roadDrawn', mark), engine.bus.on('roadRemoved', mark), engine.bus.on('buildingRemoved', mark), engine.bus.on('buildingsChanged', markSoft), engine.bus.on('zonePainted', mark),
     engine.bus.on('constructionCompleted', mark), engine.bus.on('constructionRemoved', mark),
     engine.bus.on('policyActivated', mark), engine.bus.on('policyDeactivated', mark),
     engine.bus.on('gameLoaded', () => {

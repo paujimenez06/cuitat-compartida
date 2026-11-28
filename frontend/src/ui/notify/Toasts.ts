@@ -68,11 +68,12 @@ export class Toasts {
     node.dataset.priority = entry.priority;
     node.dataset.count = String(entry.count);
     const conflict = entry.priority === 'conflict';
-    node.setAttribute('aria-live', conflict ? 'assertive' : 'polite');
+    const warning = entry.priority === 'warning';
+    node.setAttribute('aria-live', conflict || warning ? 'assertive' : 'polite');
     node.setAttribute('aria-atomic', 'true');
     const icon = node.querySelector<HTMLElement>('.game-toast-icon')!;
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = conflict ? '⚠ ' : '';
+    icon.textContent = conflict ? '⚠ ' : warning ? '⛔ ' : '';
     node.querySelector<HTMLElement>('.game-toast-message')!.textContent = entry.text;
     node.querySelector<HTMLElement>('.game-toast-count')!.textContent = entry.count > 1 ? ` ×${entry.count}` : '';
     node.querySelector('button')!.setAttribute('aria-label',
