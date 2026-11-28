@@ -1,0 +1,5 @@
+.demand-bars .demand-value { display: none; font-variant-numeric: tabular-nums; }
+.game-zone-demand .demand-bars { padding: 0 !important; gap: 14px !important; }
+.game-zone-demand .demand-bars > div { gap: 2px !important; font-size: 10px !important; }
+.game-zone-demand .demand-bars [role='meter'] { width: 10px !important; height: 30px !important; background: #a9b8b333 !important; }
+.game-zone-demand .demand-bars .demand-value { display: block; color: var(--ui-muted); font-size: 9px; }

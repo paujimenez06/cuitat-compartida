@@ -66,12 +66,12 @@ export class GameUI {
       move:()=>actions.cancel(),undo:()=>actions.undo?.(),walk:()=>actions.walk?.(),
       demolish:()=>{actions.cancel();bus.emit('toolSelected',{itemId:'demolish'});},
       quality:()=>actions.quality(),mandate:()=>actions.mandate(),save:()=>actions.save(),reset:()=>showReset(this.ctx)});
-    this.drawer=new AssetDrawer(bus,catalog,policies,{policy:id=>actions.policy(id),notify:text=>this.notify(text)});
+    this.drawer=new AssetDrawer(bus,catalog,policies,{policy:id=>actions.policy(id),notify:text=>this.notify(text),dismiss:()=>{this.category=null;this.toolbar.setCategory(null);}});
     this.panels=new PanelHost(()=>{actions.cancel();this.closePanels();});
     this.layers=new LayerRail(bus);
     const tabs=new PanelTabs((kind,label)=>{actions.cancel();if(kind==='layers')this.showLayers();else this.city.show(this.ctx,kind,label);});
     // Same DOM (and stacking) order as before the split.
-    this.shell.mount('top',this.status.root,this.toolbar.utilities,tabs.root);
+    this.shell.mount('top',this.status.root,tabs.root);
     this.shell.mount('left',this.legend.root);
     this.shell.mount('overlay',this.mission.root);
     this.shell.mount('bottom',this.drawer.root,this.toolbar.tabs,this.toolbar.hint);
@@ -88,6 +88,7 @@ export class GameUI {
   update(state:GameState, economy:{net:number}, needs:Record<string,NeedWeights>, gameSeconds:number, demand?:Record<ZoneType,number>):void {
     this.state=state;
     this.status.update(state,economy,gameSeconds,demand);
+    if(demand)this.drawer.updateDemand(demand);
     this.festival.refresh(this.ctx,state,this.panels.current()==='festival');
     this.root.classList.toggle('is-night',state.time.period==='nit'||state.time.period==='matinada');
     if(this.panels.current()==='indicators')this.city.update(state);
@@ -120,7 +121,7 @@ export class GameUI {
   /** Open the side panel with custom content (conflict, incident and petition cards). */
   openCustomSheet(title:string,kind:string,fill:(body:HTMLElement)=>void):void{const {body}=this.openPanel(kind,title);this.toolbar.hideHint();fill(body);}
   setLegend(title:string|null,inverted=false):void{this.legend.set(title,inverted);}
-  destroy():void{this.abort.abort();this.toasts.destroy();for(const off of this.cleanups)off();this.closePanels();this.status.destroy();this.root.remove();}
+  destroy():void{this.abort.abort();this.toasts.destroy();for(const off of this.cleanups)off();this.closePanels();this.status.destroy();this.drawer.destroy();this.toolbar.destroy();this.root.remove();}
 
   // Opening replaces the current panel at once (no exit animation between two panels).
   private openPanel(kind:string,title:string,options?:PanelOptions){this.status.collapse();const slots=this.panels.open(kind,title,options);this.drawer.hide();return slots;}

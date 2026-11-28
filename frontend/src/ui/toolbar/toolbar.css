@@ -1,95 +1,62 @@
-/* Split from game.css (task 021) without changing any value. */
-/* Secondary utility & panel tabs */
-.game-utilities {
+.game-utilities { display: none; }
+.game-shell .game-tabs {
   position: absolute;
-  top: 62px;
-  display: flex;
-  gap: 6px;
-  pointer-events: auto;
-}
-
-.game-utilities { left: 12px; }
-
-.game-utilities button {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  padding: 6px 11px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: var(--shadow-sm);
-}
-
-/* Bottom build tabs & palette */
-.game-tabs {
-  position: absolute;
-  bottom: 10px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
   left: 50%;
   transform: translateX(-50%);
+  z-index: 30;
   display: flex;
-  gap: 4px;
-  padding: 5px;
-  background: var(--paper);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-md);
-  pointer-events: auto;
-  max-width: calc(100% - 20px);
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  max-width: calc(100% - 16px);
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  background: var(--ui-glass);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  color: var(--ui-text);
+  pointer-events: auto;
+  box-shadow: 0 5px 24px #0003;
 }
-
-.game-tabs button {
-  background: transparent;
-  border: 0;
+.game-tabs::-webkit-scrollbar { display: none; }
+.game-shell .game-tabs .game-tool-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  flex-shrink: 0;
   white-space: nowrap;
-  min-width: 86px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  background: transparent;
+  color: var(--ui-text);
+  font: 600 12px var(--ui-font);
+  transition: none;
 }
-
+.game-shell .game-tabs .game-tool-button:hover:not(:disabled) { background: #ffffff12; border-color: var(--ui-line); }
+.game-shell .game-tabs .game-tool-button[aria-pressed='true'] { background: var(--ui-accent); border-color: #6eb087; box-shadow: none; }
+.game-shell .game-tabs .game-tool-button:focus-visible { outline: 2px solid var(--ui-better); outline-offset: -2px; }
+.game-tool-icon { font-size: 20px; line-height: 24px; }
+.game-tools-separator { align-self: stretch; width: 1px; background: var(--ui-line); margin: 6px 4px; flex-shrink: 0; }
 .game-tool-hint {
-  position: absolute;
-  bottom: 64px;
-  left: 12px;
-  padding: 7px 11px;
-  max-width: 54vw;
-  font-size: var(--text-sm);
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm);
+  position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); left: 12px;
+  max-width: 52vw; padding: 8px 11px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius);
+  background: var(--ui-glass); color: var(--ui-text); font: 11px/1.4 var(--ui-font); pointer-events: none;
 }
-
-@media (max-width: 1000px) {
-  .game-tabs button { min-width: 74px; font-size: 10px; }
+.game-toolbar-tooltip {
+  position: fixed; z-index: 1000; max-width: 220px; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--ui-line); background: #121b21f5; color: var(--ui-text); font: 12px/1.4 var(--ui-font);
+  pointer-events: none; box-shadow: 0 3px 16px #0004;
 }
-
-@media (max-height: 430px) {
-  .game-utilities { top: 50px; }
-  .game-utilities button { min-height: 36px; padding: 4px 9px; font-size: 10px; }
-  .game-tabs { bottom: 4px; padding: 3px; }
-  .game-tabs button { min-height: 36px; }
-  .game-tool-hint { bottom: 52px; font-size: 10px; max-width: 48vw; }
-}
-
-@media (max-width: 640px) {
-  .game-utilities button { font-size: 9px; padding: 5px 8px; }
-  .game-tabs button { min-width: 68px; }
-}
-
-/* Utility row: icon + label; on narrow screens icons only so it never overlaps the panel tabs. */
-.game-utility .u-icon { margin-right: 4px; }
-
-@media (max-width: 1180px) {
-  .game-utility .u-label { display: none; }
-  .game-utility .u-icon { margin-right: 0; font-size: 14px; }
-  .game-shell .game-utility { min-width: 34px; padding-left: 8px; padding-right: 8px; }
+@media (max-width: 900px) {
+  .game-shell .game-tabs { height: 52px; padding: 3px; gap: 2px; }
+  .game-tool-label { display: none; }
+  .game-shell .game-tabs .game-tool-button { width: 44px; height: 44px; padding: 0; }
+  .game-tool-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 68px); max-width: 52vw; }
 }
