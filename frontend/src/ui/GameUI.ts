@@ -8,8 +8,9 @@ import { element, meter } from './common';
 import { GROUP_LABELS } from './labels';
 import { DemandBars } from './DemandBars';
 import { festivalStatus, formatDate, boughtPreparations } from '../engine/calendar';
-import type { FestivalEvent } from '../core/contracts';
+import type { FestivalEvent, Mission, WalkPoint } from '../core/contracts';
 import './game.css';
+import './missions.css';
 
 const CATEGORIES: Array<[CatalogCategory, string]> = [['roads','Carrers'],['zones','Zones'],['services','Serveis'],['furniture','Mobiliari'],['transport','Transport'],['monuments','Monuments'],['policies','Polítiques']];
 const MILESTONES = ['poble','vila','ciutat_petita','ciutat','capital'];
@@ -43,7 +44,12 @@ export interface UIActions {
   /** Task 019: buy a festival preparation; jump to the next festival. */
   buyPreparation?(id:string):void;
   skipToFestival?():void;
+  /** Task 015: exploratory walk, undo the last decision, propose an item at a cell. */
+  walk?():void;
+  undo?():void;
+  propose?(itemId:string,cell:Cell):void;
 }
+export interface MissionCard { mission:Mission; progress:number; count:number; locked:boolean; position:number; total:number }
 export interface TaxPreview { incomePerMinute:number; demand:Record<ZoneType,number> }
 /** Task 020: economy of the tapped building (supplied by the app). */
 export interface BuildingInfo {
@@ -71,6 +77,9 @@ export class GameUI {
   private readonly skip=button('Avançar fins a la nit','game-skip');
   private readonly festival=button('','game-festival',()=>this.showFestival());
   private festivalSignature='';
+  private readonly undoButton=button('↶ Desfer','',()=>this.actions.undo?.());
+  private readonly missionCard=element('aside','game-mission');
+  private missionOpen=true;
   private readonly toolHint=element('div','game-tool-hint');
   private readonly palette=element('div','game-palette');
   private readonly tabs=element('nav','game-tabs');
@@ -127,7 +136,7 @@ export class GameUI {
     this.hud.append(finances,population,happiness,demand,this.clock,this.festival,speeds,this.skip);
     const utilities=element('nav','game-utilities');utilities.setAttribute('aria-label','Opcions de partida');
     this.qualityButton=button('◈ Alta','',()=>actions.quality());this.qualityButton.setAttribute('aria-label','Canviar qualitat gràfica');
-    utilities.append(button('✋ Moure','',()=>actions.cancel()),button('⛏ Enderrocar','',()=>{actions.cancel();this.bus.emit('toolSelected',{itemId:'demolish'});}),this.qualityButton,button('Balanç del mandat','',()=>actions.mandate()),button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
+    utilities.append(button('✋ Moure','',()=>actions.cancel()),this.undoButton,button('🚶 Marxa','',()=>actions.walk?.()),button('⛏ Enderrocar','',()=>{actions.cancel();this.bus.emit('toolSelected',{itemId:'demolish'});}),this.qualityButton,button('Balanç del mandat','',()=>actions.mandate()),button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
     const panels=element('nav','game-panel-tabs');panels.setAttribute('aria-label','Panells de ciutat');
     for(const [label,kind] of [['Indicadors','indicators'],['Conflictes','conflicts'],['La Xarxa','feed'],['Capes','layers']]){
       panels.append(button(label,'',()=>{
@@ -144,7 +153,9 @@ export class GameUI {
     sheetHeader.append(this.sheetTitle,button('×','game-close',()=>{actions.cancel();this.closePanels();}));
     sheetHeader.querySelector('button')!.setAttribute('aria-label','Tancar panell');
     this.sheet.setAttribute('aria-label','Detall de ciutat');this.sheet.append(sheetHeader,this.sheetBody,this.sheetFooter);
-    this.root.append(this.hud,utilities,panels,this.legend,this.palette,this.tabs,this.toolHint,this.sheet,this.toast);
+    this.undoButton.disabled=true;this.undoButton.title='No hi ha res per desfer';
+    this.missionCard.hidden=true;this.missionCard.setAttribute('aria-live','polite');
+    this.root.append(this.hud,utilities,panels,this.legend,this.missionCard,this.palette,this.tabs,this.toolHint,this.sheet,this.toast);
     container.append(this.root);
     window.addEventListener('keydown',event=>{if(event.key==='Escape'){actions.cancel();this.closePanels();this.category=null;this.renderPalette();}}, {signal:this.abort.signal});
     this.cleanups.push(bus.on('layerSelected',value=>{this.selectedLayer=value;}),bus.on('perspectiveSelected',value=>{this.selectedPerspective=value;}));
@@ -277,6 +288,35 @@ export class GameUI {
       for(const need of info.needs)list.append(element('li','',need));
       this.sheetBody.append(title,list);
     } else this.sheetBody.append(element('p','',`Sou: ${money(info.incomeEuros)} per lloc de treball`));
+  }
+  /** Task 015: label of the decision that "Desfer" would undo (null = nothing to undo). */
+  setUndo(label:string|null):void{this.undoButton.disabled=!label;this.undoButton.title=label?`Desfer: ${label}`:'No hi ha res per desfer';}
+  /** Task 015: the current tutorial mission (null hides the card). */
+  setMission(card:MissionCard|null):void{
+    this.missionCard.hidden=!card;
+    if(!card)return;
+    const head=button(`${this.missionOpen?'▾':'▸'} Missió ${card.position}/${card.total} · ${card.mission.title}`,'game-mission-head',()=>{this.missionOpen=!this.missionOpen;this.setMission(card);});
+    head.setAttribute('aria-expanded',String(this.missionOpen));
+    this.missionCard.replaceChildren(head);
+    if(!this.missionOpen)return;
+    const bar=element('div','game-mission-bar');const fill=element('i');fill.style.width=`${Math.round(100*card.progress/card.count)}%`;bar.append(fill);
+    this.missionCard.append(element('p','',card.mission.text),
+      element('p','cc-note',card.locked?`🔒 Es desbloqueja més endavant (${card.mission.unlockMilestone.replace('_',' ')}).`:`💡 ${card.mission.hint}`),
+      bar,element('small','',`${card.progress}/${card.count} · Recompensa ${money(card.mission.reward)}`));
+  }
+  /** Task 015: result of the exploratory walk, with a "Proposar" button for each suggestion. */
+  showWalk(name:string,summary:string,points:readonly WalkPoint[],itemName:(id:string)=>string):void{
+    this.openSheet(`Marxa exploratòria · ${name}`,'walk');this.toolHint.hidden=true;
+    this.sheetBody.append(element('p','cc-note','Caminem de nit pel seu camí de tornada a casa. Són percepcions d’una persona, no un diagnòstic del barri.'),element('blockquote','game-walk-summary',summary));
+    const list=element('ul','game-walk-points');
+    for(const point of points){
+      const row=element('li',point.feeling==='unsafe'?'is-unsafe':'is-safe');
+      row.append(element('strong','',point.feeling==='unsafe'?'⚠️ Insegur':point.feeling==='safe'?'✅ Segur':'🙂 Còmode'),element('p','',point.reason));
+      if(point.proposalItemId)row.append(button(`Proposar: ${itemName(point.proposalItemId)}`,'',()=>this.actions.propose?.(point.proposalItemId!,point.cell)));
+      list.append(row);
+    }
+    this.sheetBody.append(points.length?list:element('p','cc-note','Cap punt destacat en aquest recorregut.'));
+    this.sheetFooter.append(button('Tancar','game-primary',()=>this.actions.cancel()));
   }
   /** Task 019: the coming (or current) festival, its preparations with winners ▲ and losers ▼, and the jump button. */
   showFestival():void{

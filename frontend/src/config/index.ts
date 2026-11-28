@@ -8,12 +8,14 @@ import conflictsData from "./scripted-conflicts.json";
 import mapData from "./map.json";
 import eventsData from "./events.json";
 import monumentsData from "./monuments.json";
+import missionsData from "./missions.json";
 import type {
   BalanceConfig,
   CatalogItem,
   ColectivoProfile,
   Conflict,
   FestivalEvent,
+  Mission,
   MapData,
   Milestone,
   Policy,
@@ -39,3 +41,4 @@ export const protagonists = protagonistsData as Protagonist[];
 export const scriptedConflicts = conflictsData as Conflict[];
 export const map = mapData as MapData;
 export const events = eventsData as FestivalEvent[];
+export const missions = missionsData as Mission[];

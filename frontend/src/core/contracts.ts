@@ -528,6 +528,8 @@ export interface GameState {
   happinessHistory: Array<HappinessHistoryEntry>;
   /** Task 020: tax rate per zone, in % (default 10). Missing on old saves. */
   taxes?: Record<ZoneType, number>;
+  /** Task 015: tutorial missions: index of the current one, its progress and the ones done. */
+  missions?: { index: number; progress: number; done: Array<string> };
   /** Task 019: festival preparations bought for the current or next festival (ids). */
   preparations?: Array<string>;
   /** Task 020: households that left because they could not pay the rent (newest last, trimmed to 20). */
@@ -699,4 +701,17 @@ export interface FestivalEvent {
   };
   conflictHints: string[];
   preparations: FestivalPreparation[];
+}
+
+/** Task 015: a short tutorial mission (config/missions.json, data by Gemini G6). */
+export type MissionGoalKind = "buildRoad" | "paintZone" | "buildItem" | "reachPopulation" | "openLayer" | "resolveConflict"
+  | "activatePolicy" | "setTaxes" | "createBusLine" | "talkToProtagonist" | "walk";
+export interface Mission {
+  id: string;
+  title: string;
+  text: string;
+  hint: string;
+  goal: { kind: MissionGoalKind; target?: string; count?: number };
+  reward: number;
+  unlockMilestone: MilestoneId;
 }

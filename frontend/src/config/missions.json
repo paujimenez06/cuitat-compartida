@@ -4,7 +4,10 @@
     "title": "El primer carrer",
     "text": "El poble necessita créixer. Traça un carrer nou cap al sud perquè hi puguin arribar nous veïns.",
     "hint": "Menú Carrers → Carrer, i arrossega sobre l'herba.",
-    "goal": { "kind": "buildRoad", "count": 5 },
+    "goal": {
+      "kind": "buildRoad",
+      "count": 5
+    },
     "reward": 200,
     "unlockMilestone": "poble"
   },
@@ -13,7 +16,11 @@
     "title": "Nous habitatges",
     "text": "Sense cases no hi ha barri. Pinta una zona residencial al costat del carrer que acabes de traçar.",
     "hint": "Menú Zones → Residencial, i pinta caselles tocants a un carrer.",
-    "goal": { "kind": "paintZone", "target": "residential", "count": 4 },
+    "goal": {
+      "kind": "paintZone",
+      "target": "residential",
+      "count": 4
+    },
     "reward": 200,
     "unlockMilestone": "poble"
   },
@@ -22,7 +29,11 @@
     "title": "Botigues de proximitat",
     "text": "El veïnat necessita comerços a prop de casa. Pinta una zona comercial per donar vida al carrer.",
     "hint": "Menú Zones → Comercial, al costat d'un carrer.",
-    "goal": { "kind": "paintZone", "target": "commercial", "count": 3 },
+    "goal": {
+      "kind": "paintZone",
+      "target": "commercial",
+      "count": 3
+    },
     "reward": 250,
     "unlockMilestone": "poble"
   },
@@ -31,7 +42,11 @@
     "title": "Un lloc per seure",
     "text": "Un banc convida a aturar-se i fer petar la xerrada. Col·loca un banc a la vora d'un carrer o plaça.",
     "hint": "Menú Mobiliari → Banc, i toca una vorera.",
-    "goal": { "kind": "buildItem", "target": "bench", "count": 1 },
+    "goal": {
+      "kind": "buildItem",
+      "target": "bench",
+      "count": 1
+    },
     "reward": 150,
     "unlockMilestone": "poble"
   },
@@ -40,7 +55,11 @@
     "title": "Escolta la Montse",
     "text": "Cada decisió afecta el veïnat de manera diferent. Toca la Montse al mapa per saber com viu el barri.",
     "hint": "Toca l'etiqueta «Montse» sobre el mapa.",
-    "goal": { "kind": "talkToProtagonist", "target": "montse", "count": 1 },
+    "goal": {
+      "kind": "talkToProtagonist",
+      "target": "montse",
+      "count": 1
+    },
     "reward": 200,
     "unlockMilestone": "poble"
   },
@@ -49,7 +68,10 @@
     "title": "Cap a la vila",
     "text": "Amb més habitatges i comerços el poble anirà creixent. Arriba als 200 habitants per desbloquejar nous serveis.",
     "hint": "Comprova la demanda R/C a la barra superior i deixa avançar el temps.",
-    "goal": { "kind": "reachPopulation", "count": 200 },
+    "goal": {
+      "kind": "reachPopulation",
+      "count": 200
+    },
     "reward": 500,
     "unlockMilestone": "poble"
   },
@@ -58,7 +80,11 @@
     "title": "Feina al barri",
     "text": "La vila necessita llocs de treball. Pinta una zona de treball una mica separada dels habitatges més tranquils.",
     "hint": "Menú Zones → Treball, al costat d'un carrer.",
-    "goal": { "kind": "paintZone", "target": "work", "count": 4 },
+    "goal": {
+      "kind": "paintZone",
+      "target": "work",
+      "count": 4
+    },
     "reward": 300,
     "unlockMilestone": "vila"
   },
@@ -67,7 +93,11 @@
     "title": "L'altra cara de l'activitat",
     "text": "El comerç i les terrasses animen el carrer, però també generen soroll que costa a qui vol descansar. Obre la capa de soroll per veure'n l'abast.",
     "hint": "Panell Capes → Soroll.",
-    "goal": { "kind": "openLayer", "target": "noise", "count": 1 },
+    "goal": {
+      "kind": "openLayer",
+      "target": "noise",
+      "count": 1
+    },
     "reward": 300,
     "unlockMilestone": "vila"
   },
@@ -76,16 +106,34 @@
     "title": "Gestionar la convivència",
     "text": "Quan creix la ciutat apareixen interessos oposats i no tothom hi guanya. Resol el primer conflicte veïnal escollint una mesura o convocant una assemblea.",
     "hint": "Obre el panell Conflictes i tria una opció.",
-    "goal": { "kind": "resolveConflict", "count": 1 },
+    "goal": {
+      "kind": "resolveConflict",
+      "count": 1
+    },
     "reward": 400,
     "unlockMilestone": "vila"
+  },
+  {
+    "id": "marxa_exploratoria",
+    "title": "Caminar de nit",
+    "text": "Fes una marxa exploratòria amb la Laia: recorre el seu camí de tornada a casa i escolta on se sent segura i on no.",
+    "hint": "Botó «🚶 Marxa» de la part superior.",
+    "goal": {
+      "kind": "walk",
+      "count": 1
+    },
+    "reward": 300,
+    "unlockMilestone": "poble"
   },
   {
     "id": "linia_bus",
     "title": "Connectar els barris",
     "text": "El transport públic apropa les zones sense omplir els carrers de cotxes. Crea una línia d'autobús entre dues parades.",
     "hint": "Menú Transport → Parada de bus i després crea la línia.",
-    "goal": { "kind": "createBusLine", "count": 1 },
+    "goal": {
+      "kind": "createBusLine",
+      "count": 1
+    },
     "reward": 600,
     "unlockMilestone": "vila"
   },
@@ -94,7 +142,11 @@
     "title": "Una escola per a les famílies",
     "text": "Les famílies necessiten equipaments a prop de casa. Construeix una escola en una zona ben connectada.",
     "hint": "Menú Serveis → Escola, en una parcel·la al costat d'un carrer.",
-    "goal": { "kind": "buildItem", "target": "school", "count": 1 },
+    "goal": {
+      "kind": "buildItem",
+      "target": "school",
+      "count": 1
+    },
     "reward": 700,
     "unlockMilestone": "vila"
   },
@@ -103,7 +155,10 @@
     "title": "Equilibrar el pressupost",
     "text": "Els serveis tenen manteniment i els impostos afecten el benestar. Obre els impostos i ajusta'n el tipus per equilibrar la ciutat.",
     "hint": "Toca el pressupost a la barra superior per obrir el panell d'impostos.",
-    "goal": { "kind": "setTaxes", "count": 1 },
+    "goal": {
+      "kind": "setTaxes",
+      "count": 1
+    },
     "reward": 400,
     "unlockMilestone": "vila"
   }

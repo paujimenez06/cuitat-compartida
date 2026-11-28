@@ -17,6 +17,9 @@ import { GROUP_LABELS } from './ui/labels';
 import { computeDemand, levelUpNeeds, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones, zoneCellsAlongRoad } from './sim';
 import { applyDemolish, demolishCells, demolishTarget, describeDemolish, forecastDemolish, type DemolishTarget } from './app/demolish';
 import { createCityFixture } from './app/fixtures';
+import { trackMissions } from './app/missions';
+import { localWalkPoints, walkRequest, walkRoute, walker } from './app/walk';
+import { walk as aiWalk } from './ai';
 
 export interface GameSession { engine: Engine; bus: EventBus; view: ViewAdapter; city: City; dispose(): void }
 
@@ -65,6 +68,19 @@ export function startGame(): GameSession {
     ui.update(engine.state, engine.getEconomy(), engine.targets.needsByProtagonist,
       (engine.state.time.day + engine.state.time.dayProgress) * balance.time.daySeconds, computeDemand(engine.state));
   };
+  // Task 015: undo the last decision (whole-state snapshot, only within the same part of the day).
+  let undoSnapshot: { state: string; label: string } | null = null;
+  const decide = <T,>(action: () => T, prediction?: Parameters<typeof commitDecision>[2]): T => {
+    const before = serialize(engine.state);
+    const count = engine.state.decisions.length;
+    const result = commitDecision(engine, action, prediction);
+    if (engine.state.decisions.length > count) {
+      undoSnapshot = { state: before, label: engine.state.decisions.at(-1)!.summary };
+      ui.setUndo(undoSnapshot.label);
+    }
+    return result;
+  };
+  const clearUndo = (): void => { if (undoSnapshot) { undoSnapshot = null; ui.setUndo(null); } };
   // Task 014: the scope of the decision being previewed (difference map + ▲▼ over homes and neighbours).
   let scopeHeat: Heatmap | null = null;
   let autoLayer = false;
@@ -117,6 +133,7 @@ export function startGame(): GameSession {
   };
   const cancel = (): void => {
     clearScope();
+    view.setMarkers('walk', []);
     engine.resume('decision');
     stops.length = 0;
     bus.emit('toolSelected', { itemId: null });
@@ -171,7 +188,7 @@ export function startGame(): GameSession {
     const cells = !item || item.zoneType ? zoneCellsAlongRoad(engine.state, line) : line;
     if (!item || item.zoneType) {
       if (item && !isUnlocked(item.unlockMilestone, engine.state.milestone)) return;
-      const changed = commitDecision(engine, () => item?.zoneType
+      const changed = decide(() => item?.zoneType
         ? paintZones(engine.state, baseMap, cells, item.zoneType, engine.config) : unpaintZones(engine.state, cells));
       if (!changed.length) { showPlacement(item, cells, true); return; }
       bus.emit('zonePainted', { zones: engine.state.zones });
@@ -182,15 +199,15 @@ export function startGame(): GameSession {
       if (assessment.reason) { showPlacement(item, cells, true); return; }
       if (item.bikeLane) {
         const prediction = forecastBikeLane(engine, cells);
-        if (!commitDecision(engine, () => engine.addBikeLane(cells), prediction)) return;
+        if (!decide(() => engine.addBikeLane(cells), prediction)) return;
         ui.notify(`Carril bici afegit · ${money(assessment.preview.cost)}`);
       } else if (item.roadType) {
-        if (!commitDecision(engine, () => engine.buyRoad(item.id, cells, assessment.bridgeCells), { kind: 'drawRoad', itemId: item.id, cells })) return;
+        if (!decide(() => engine.buyRoad(item.id, cells, assessment.bridgeCells), { kind: 'drawRoad', itemId: item.id, cells })) return;
         unpaintZones(engine.state, cells); zonesDirty = true;
         ui.notify(`Carrer construït · ${money(assessment.preview.cost)}`);
       } else if (item.placement === 'sidewalk') {
         const spots = assessment.spots;
-        const bought = commitDecision(engine, () => spots.filter(spot => engine.buyItem(item.id, spot.cell, spot.side)).length,
+        const bought = decide(() => spots.filter(spot => engine.buyItem(item.id, spot.cell, spot.side)).length,
           { kind: 'placeItem', itemId: item.id, cell: spots[0].cell });
         if (!bought) return;
         ui.notify(`${item.name} ${bought > 1 ? `×${bought} ` : ''}a la vorera · ${money(item.cost * bought)}`);
@@ -218,7 +235,7 @@ export function startGame(): GameSession {
     ui.showDecision({ title: text.title, detail: `${text.warning ? `${text.detail} · ⚠️ ${text.warning}` : text.detail}${demolishScope}`, reason: null,
       forecast: { ...demolishForecast, valid: true, protagonistNames: names() },
       confirm: () => {
-        if (!commitDecision(engine, () => applyDemolish(engine, target))) { ui.notify('No s’ha pogut enderrocar.'); return; }
+        if (!decide(() => applyDemolish(engine, target))) { ui.notify('No s’ha pogut enderrocar.'); return; }
         city.invalidate(); dirty = true;
         ui.notify(target.kind === 'roads' && target.plan.buildingsWithoutAccess.length
           ? `Carrer enderrocat · ${target.plan.buildingsWithoutAccess.length} cases sense accés` : 'Enderrocat.');
@@ -246,13 +263,48 @@ export function startGame(): GameSession {
       mandate = makeMandate(); lastSavedDay = engine.state.time.day; save(true); updateUI();
     },
     mandate: () => mandate.launch(), addBusStop: addStop,
+    undo: () => {
+      if (!undoSnapshot) return;
+      const { state, label } = undoSnapshot;
+      cancel();
+      engine.loadGame({ getItem: () => state, setItem: () => {} });
+      clearUndo(); city.invalidate(); allDirty = true; dirty = true; updateUI();
+      ui.notify(`Desfet: ${label}`);
+    },
+    walk: () => {
+      const person = walker(engine);
+      if (!person) return;
+      cancel();
+      const route = walkRoute(engine, person);
+      if (route.length < 3) { ui.notify('Cal una mica més de carrer per fer una marxa.'); return; }
+      view.showBuildPreview({ itemId: 'walk', cells: route, valid: true, cost: 0, radius: 0 });
+      view.focusCell(route[Math.floor(route.length / 2)]);
+      engine.pause('decision');
+      const request = walkRequest(engine, person, route);
+      ui.notify(`${person.name} fa el seu camí de tornada a casa…`);
+      void aiWalk(request).then(result => {
+        const points = result.points.length ? result.points : localWalkPoints(request);
+        view.setMarkers('walk', points.map((point, i) => ({ id: `w${i}`, cell: point.cell, text: point.feeling === 'unsafe' ? '⚠️' : '✅',
+          tone: point.feeling === 'unsafe' ? 'down' as const : 'up' as const, title: point.reason })));
+        ui.showWalk(person.name, result.summary, points, id => catalog.find(item => item.id === id)?.name ?? id);
+        bus.emit('walkCompleted', { protagonistId: person.id });
+      });
+    },
+    propose: (itemId: string, cell: Cell) => {
+      const item = catalog.find(entry => entry.id === itemId);
+      if (!item) return;
+      cancel();
+      bus.emit('toolSelected', { itemId });
+      view.focusCell(cell);
+      showPlacement(item, [cell], true);
+    },
     previewTaxes: (taxes: Record<ZoneType, number>) => {
       const copy = { ...engine.state, taxes };
       return { incomePerMinute: getEconomy(copy, engine.config, { busLineCount: engine.state.busLines.length }).net * 60,
         demand: computeDemand(copy, engine.config.balance.land.taxes) };
     },
     buyPreparation: (id: string) => {
-      const preparation = commitDecision(engine, () => engine.buyPreparation(id));
+      const preparation = decide(() => engine.buyPreparation(id));
       if (!preparation) { ui.notify('No es pot contractar ara.'); return; }
       dirty = true; updateUI(); ui.notify(`${preparation.name} contractat · ${money(preparation.cost)}`);
     },
@@ -266,13 +318,14 @@ export function startGame(): GameSession {
     createBus: () => {
       const busStop = catalog.find(item => item.id === 'bus_stop')!;
       if (!isUnlocked(busStop.unlockMilestone, engine.state.milestone)) { ui.notify('Les línies de bus es desbloquegen a Vila.'); return; }
-      const line = commitDecision(engine, () => createBusLine(engine.state, stops));
+      const line = decide(() => createBusLine(engine.state, stops));
       if (!line) { ui.notify('No hi ha un camí complet entre les parades.'); return; }
+      bus.emit('busLineCreated', { lineId: line.id });
       engine.refreshHappiness(); city.invalidate(); dirty = true;
       cancel(); updateUI(); ui.notify(`${line.name} creada.`);
     },
     removeBus: id => {
-      if (!commitDecision(engine, () => removeBusLine(engine.state, id))) return;
+      if (!decide(() => removeBusLine(engine.state, id))) return;
       engine.refreshHappiness(); city.invalidate(); dirty = true; updateUI(); ui.showBusEditor(stops);
     },
     policy: id => {
@@ -284,8 +337,8 @@ export function startGame(): GameSession {
       const prediction = active ? compareTargets(before, computeTargets(baseMap, copy)) : forecastBuild(baseMap, engine.state, { kind: 'activatePolicy', id });
       ui.showDecision({ title: policy.name, detail: active ? 'Desactivar a tota la ciutat' : `${money(policy.costPerMinute-policy.incomePerMinute)}/min · Tota la ciutat`,
         reason: prediction.valid ? null : 'No hi ha prou diners.', forecast: { ...prediction, protagonistNames: names() }, confirm: () => {
-          const result = active ? commitDecision(engine, () => engine.deactivatePolicy(id))
-            : commitDecision(engine, () => engine.activatePolicy(id), { kind: 'activatePolicy', id });
+          const result = active ? decide(() => engine.deactivatePolicy(id))
+            : decide(() => engine.activatePolicy(id), { kind: 'activatePolicy', id });
           if (!result) { ui.notify('No es pot canviar aquesta política.'); return; }
           cancel(); updateUI(); ui.notify(active ? 'Política desactivada.' : 'Política activada.');
         } });
@@ -353,7 +406,7 @@ export function startGame(): GameSession {
     if (!item) return;
     const placement = assessPlacement(baseMap, engine.state, item, [cell], catalog);
     if (placement.reason) { ui.notify(placement.reason); return; }
-    if (commitDecision(engine, () => engine.buyItem(itemId, cell), { kind: 'placeItem', itemId, cell })) ui.notify(`${item.name} construït · ${money(item.cost)}`);
+    if (decide(() => engine.buyItem(itemId, cell), { kind: 'placeItem', itemId, cell })) ui.notify(`${item.name} construït · ${money(item.cost)}`);
   }));
   listeners.push(view.onCellTap(cell => {
     ui.root.dataset.lastCell = cellKey(cell);
@@ -375,7 +428,14 @@ export function startGame(): GameSession {
       }
     }
   }));
-  listeners.push(view.onProtagonistTap(id => { cancel(); ui.showProtagonist(id); updateUI(); }));
+  listeners.push(view.onProtagonistTap(id => { cancel(); ui.showProtagonist(id); bus.emit('protagonistOpened', { protagonistId: id }); updateUI(); }));
+  // Task 015: tutorial missions (not in the jury demo).
+  const missions = trackMissions(engine, completed => {
+    if (completed) { ui.notify(`✓ Missió feta: ${completed.title} · +${money(completed.reward)}`); updateUI(); }
+    ui.setMission(demo ? null : missions.current());
+  });
+  ui.setMission(demo ? null : missions.current());
+  listeners.push(() => missions.dispose());
   const markChanged = () => { dirty = true; };
   listeners.push(bus.on('roadDrawn', () => { roadsDirty = true; markChanged(); }),
     bus.on('constructionCompleted', () => { itemsDirty = true; markChanged(); }),
@@ -389,7 +449,7 @@ export function startGame(): GameSession {
     bus.on('taxesChanged', markChanged),
     bus.on('householdsDisplaced', ({ households }) => ui.notify(`${households} llars han hagut de marxar perquè no podien pagar el lloguer.`)),
     bus.on('periodChanged', ({ current }) => {
-      view.setPeriod(current); markChanged();
+      view.setPeriod(current); markChanged(); clearUndo();
       // Task 019: announce festivals and refresh the streets (more people) when one starts or ends.
       if (current === 'mati') {
         const status = festivalStatus(engine.state, engine.config);

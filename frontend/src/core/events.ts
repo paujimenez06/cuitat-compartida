@@ -21,6 +21,11 @@ export interface GameEvents {
   /** Task 020. */
   taxesChanged: Record<ZoneType, number>;
   householdsDisplaced: { day: number; cell: Cell; households: number };
+  /** Task 015. */
+  protagonistOpened: { protagonistId: string };
+  busLineCreated: { lineId: string };
+  walkCompleted: { protagonistId: string };
+  missionCompleted: { missionId: string; reward: number };
   perspectiveSelected: Perspective | null;
   happinessUpdated: HappinessSnapshot;
   reactionsReceived: { reactions: Reaction[] };
