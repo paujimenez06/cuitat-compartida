@@ -64,3 +64,7 @@
 .conv-post{padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #e3dccb}
 .conv-post p{margin:4px 0 0;line-height:1.4}
 .conv-headline{background:#f3ecdc;border-color:#d9c9a3}
+/* Presenter shortcuts, only with ?demo */
+.demo-panel{pointer-events:auto;position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 64px);display:grid;gap:6px;z-index:20;opacity:.9}
+.demo-panel button{font:600 13px Inter,system-ui,sans-serif;padding:8px 12px;min-height:36px;border-radius:10px;border:1px solid #c9bfa8;background:#fbf8f1;color:#1f2b2f;cursor:pointer;text-align:left}
+.demo-panel button:hover{border-color:#3f5a4c}

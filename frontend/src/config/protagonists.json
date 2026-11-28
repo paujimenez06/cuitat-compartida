@@ -154,18 +154,18 @@
       },
       {
         "period": "tarda",
-        "destination": "bar",
+        "destination": "terrace",
         "cell": {
-          "x": 19,
-          "y": 24
+          "x": 16,
+          "y": 23
         }
       },
       {
         "period": "nit",
-        "destination": "bar",
+        "destination": "terrace",
         "cell": {
-          "x": 19,
-          "y": 24
+          "x": 16,
+          "y": 23
         }
       },
       {

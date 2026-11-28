@@ -16,7 +16,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 011 | [Conectar zonas, tráfico, buses y balance en el juego](011-conectar-ciudad-viva.md) | app, ui/GameUI, engine/index | Integrada |
 | 009 | [Asambleas vecinales](009-asambleas.md) | ai/assembly, civic/assembly, ui/AssemblyChat | Integrada (supervisor) |
 
-**Hecho:** pasada de balance y progresión de hitos (ver `docs/BALANCE.md`). **Siguiente:** tarea final de demo.
+**Hecho:** pasada de balance y progresión de hitos (ver `docs/BALANCE.md`). **Demo lista:** guion y checklist en `docs/DEMO.md` (`http://localhost:5173/?demo`).
 
 **Estados:** Pendiente → En curso (Codex) → En revisión (Claude) → Integrada / Cambios pedidos.
 

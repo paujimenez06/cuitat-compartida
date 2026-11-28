@@ -68,6 +68,7 @@ export function createLayerSampler(map: MapData, grid: LayerGrid) {
     return values;
   }
   return {
+    disk,
     home: (cell: Cell) => disk(cell, 2),
     route: (cell: Cell) => districtByCell.get(cell.y * map.width + cell.x) ?? disk(cell, 6),
   };
@@ -95,6 +96,23 @@ export function createSatisfactionEvaluator(map: MapData, state: GameState, peri
       return needs;
     },
   };
+}
+
+/**
+ * GDD 10.3 for a protagonist living at `home`: home (homeWeight) + the place their routine
+ * takes them in this period (routeWeight, radius 1). `dones_nit` profiles always use the night.
+ */
+export function protagonistNeeds(evaluator: ReturnType<typeof createSatisfactionEvaluator>, person: Protagonist,
+  home: Cell, period: Franja, config: EngineConfig = defaultConfig): NeedWeights {
+  const personPeriod: Franja = person.groupIds.includes('dones_nit') ? 'nit' : period;
+  const destination = person.routine.find(entry => entry.period === personPeriod)?.cell;
+  if (!destination) return evaluator.at(home);
+  const atHome = needsFromLayers(evaluator.sampler.home(home), personPeriod);
+  const away = needsFromLayers(evaluator.sampler.disk(destination, 1), personPeriod);
+  const { homeWeight, routeWeight } = config.balance.happiness;
+  const total = homeWeight + routeWeight;
+  return Object.fromEntries(NEED_IDS.map(id => [id,
+    total > 0 ? (atHome[id] * homeWeight + away[id] * routeWeight) / total : atHome[id]])) as NeedWeights;
 }
 
 export interface SatisfactionTargets {
@@ -127,7 +145,7 @@ export function computeTargets(map: MapData, state: GameState, period: Franja = 
   const needsByProtagonist: Record<string, NeedWeights> = {};
   for (const person of state.protagonists) {
     const evaluator = person.groupIds.includes('dones_nit') ? night : current;
-    const needs = needsByProtagonist[person.id] = evaluator.at(person.home);
+    const needs = needsByProtagonist[person.id] = protagonistNeeds(evaluator, person, person.home, period, config);
     byProtagonist[person.id] = clamp(weightedSatisfaction(needs, person.needs) + protagonistModifier(person, config));
   }
   const buildings: Record<string, number> = {};

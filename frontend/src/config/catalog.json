@@ -658,11 +658,11 @@
       "width": 1,
       "height": 1
     },
-    "radius": 2,
+    "radius": 3,
     "effects": [
       {
         "layer": "activity",
-        "delta": 20,
+        "delta": 25,
         "radius": 2,
         "periods": [
           "mati",
@@ -673,8 +673,8 @@
       },
       {
         "layer": "noise",
-        "delta": 20,
-        "radius": 2,
+        "delta": 30,
+        "radius": 3,
         "periods": [
           "tarda",
           "nit"

@@ -11,6 +11,8 @@ import { createCity, type City } from './app/city';
 import { commitDecision, compareTargets, forecastBikeLane } from './app/decisions';
 import { createMandateController } from './app/mandate';
 import { connectConvivencia } from './app/convivencia';
+import demoSave from './demo/demo-save.json';
+import { DEMO_TERRACE_CELL } from './demo/buildDemoSave';
 import { GROUP_LABELS } from './ui/labels';
 import { computeDemand, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones } from './sim';
 import { createCityFixture } from './app/fixtures';
@@ -25,16 +27,20 @@ export function startGame(): GameSession {
   const bus = new EventBus();
   const engine = new Engine(baseMap, undefined, bus);
   const fixture = import.meta.env.DEV && new URLSearchParams(location.search).get('fixture') === 'city';
+  // ?demo: the jury demo always starts from the same Ciutat petita save (GDD 16) and never touches the player's save.
+  const demo = new URLSearchParams(location.search).has('demo');
   if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap)), setItem: () => {} });
+  if (demo) engine.loadGame({ getItem: () => JSON.stringify(demoSave), setItem: () => {} });
   const initialSave = serialize(engine.state);
-  const storageKey = (key: string) => fixture ? `${key}:fixture-city` : key;
+  const storageKey = (key: string) => fixture ? `${key}:fixture-city` : demo ? `${key}:demo` : key;
   const storage = {
     getItem: (key: string) => window.localStorage.getItem(storageKey(key)),
     setItem: (key: string, value: string) => window.localStorage.setItem(storageKey(key), value),
   };
-  let loadNotice = fixture ? 'Escena de prova: 60 edificis. La partida habitual es conserva.' : '';
+  let loadNotice = fixture ? 'Escena de prova: 60 edificis. La partida habitual es conserva.'
+    : demo ? 'Partida de demostració: Lleida, Ciutat petita.' : '';
   try {
-    if (storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
+    if (!demo && storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
       ? 'Continuem la partida desada.' : 'No s’ha pogut llegir la partida. Comencem de nou.';
   } catch {
     engine.loadGame({ getItem: () => initialSave, setItem: () => {} });
@@ -280,6 +286,28 @@ export function startGame(): GameSession {
   for (const event of ['pointerup', 'pointercancel'] as const) stage.addEventListener(event, e => pointers.delete(e.pointerId), { signal: abort.signal });
   document.addEventListener('visibilitychange', () => { last = performance.now(); }, { signal: abort.signal });
   window.addEventListener('pagehide', () => save(true), { signal: abort.signal });
+  if (demo) {
+    // Presenter shortcuts for the jury demo (GDD 16). They run the same game actions as the
+    // normal controls (preview ▲▼ + Confirmar), so nothing is faked; they only avoid aiming live.
+    const panel = document.createElement('nav');
+    panel.className = 'demo-panel';
+    panel.setAttribute('aria-label', 'Guió de la demostració');
+    const step = (label: string, run: () => void): void => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.textContent = label;
+      button.addEventListener('click', run);
+      panel.append(button);
+    };
+    step('1 · Terrassa a la plaça', () => {
+      const terrace = catalog.find(item => item.id === 'terrace')!;
+      bus.emit('toolSelected', { itemId: terrace.id });
+      view.focusCell(DEMO_TERRACE_CELL);
+      showPlacement(terrace, [DEMO_TERRACE_CELL], true);
+    });
+    step('2 · Avançar fins a la nit', () => bus.emit('skipToPeriod', 'nit'));
+    step('3 · Balanç del mandat', () => mandate.launch());
+    overlay.append(panel);
+  }
   if (loadNotice) ui.notify(loadNotice);
   return { engine, bus, view, city, dispose: () => {
     cancelAnimationFrame(frame); abort.abort(); offDrag?.(); listeners.forEach(off => off());

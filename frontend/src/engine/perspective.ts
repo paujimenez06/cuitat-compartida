@@ -1,6 +1,6 @@
 import { colectivos } from '../config';
 import type { Franja, GameState, Heatmap, MapData, Perspective } from '../core/contracts';
-import { clamp, createSatisfactionEvaluator, protagonistModifier, weightedSatisfaction } from './satisfaction';
+import { clamp, createSatisfactionEvaluator, protagonistModifier, protagonistNeeds, weightedSatisfaction } from './satisfaction';
 import { defaultConfig, type EngineConfig } from './state';
 
 export function perspectiveHeatmap(map: MapData, state: GameState, perspective: Perspective,
@@ -13,6 +13,9 @@ export function perspectiveHeatmap(map: MapData, state: GameState, perspective: 
   const weights = person?.needs ?? group!.weights;
   const modifier = person ? protagonistModifier(person, config) : 0;
   return { layer: null, perspective: { ...perspective }, width: map.width, height: map.height,
-    values: Array.from({ length: map.width * map.height }, (_, index) => clamp(weightedSatisfaction(
-      evaluator.at({ x: index % map.width, y: Math.floor(index / map.width) }), weights) + modifier)) };
+    values: Array.from({ length: map.width * map.height }, (_, index) => {
+      const cell = { x: index % map.width, y: Math.floor(index / map.width) };
+      const needs = person ? protagonistNeeds(evaluator, person, cell, period, config) : evaluator.at(cell);
+      return clamp(weightedSatisfaction(needs, weights) + modifier);
+    }) };
 }
