@@ -17,3 +17,5 @@ No contracts or other engine functions were changed.
 
 Run `npm run build` and `npm test` from frontend/. Browser entry points are `/`
 (game), `/dev.html` (original harness), and `/ui-preview.html` (component preview).
+- `missions.ts` (task 015): tutorial missions driven by bus events, rewards, saved in `state.missions`.
+- `walk.ts` (task 015): exploratory walk route, `/api/walk` request and local reading.
