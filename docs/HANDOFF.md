@@ -15,6 +15,7 @@
 ## Estado (main)
 - **Integradas:** 001–011 (fase 1: juego completo con IA, convivencia, asambleas, zonas, tráfico, balance), balance general, demo con `?demo` y panel de guion, **012** (fachada obligatoria, mobiliario en la acera, Enderrocar) y **013** (9 arquetipos de edificio por nivel, variedad, orientación, mobiliario dibujado en la acera). 224 tests.
 - **018 integrada:** mapa 96 × 72 (Segre, ribera, Gardeny, 6 distritos), demo con calles de manzanas de 2 de fondo en el sur y Pardinyes y edificios de nivel 1–3.
+- **020 integrada:** valor del suelo, alquileres, salarios, riqueza, impuestos por zona (tocar el dinero), desplazamiento y conflicto "Els lloguers del barri", capas Valor del sòl / Riquesa, ficha de edificio. Pendiente de balance: el impuesto residencial pesa mucho.
 
 ## Siguientes tareas (tanda 2 y 3), ya decididas con Pau
 Escribirlas como las anteriores (contratos primero, carpetas permitidas, criterios). Contratos aún no escritos.
