@@ -1,4 +1,4 @@
-// Eight main entries plus progress and a temporary layers shortcut during wave 2.
+// Eight main entries plus progress; layers live in the left-hand rail.
 import type { EventBus } from '../../core/events';
 import { element } from '../common';
 import { button } from '../shared';
@@ -9,7 +9,6 @@ export interface MenuHandlers {
   indicators():void;
   milestones():void;
   reset():void;
-  layers?():void;
   aiHelp?():void;
 }
 
@@ -61,7 +60,6 @@ export class MenuPanel {
     settings.setAttribute('aria-expanded','false');help.setAttribute('aria-expanded','false');
     body.append(list);
     footer.append(button('🏘 Progrés i desbloquejos','game-menu-progress',()=>this.handlers.milestones()));
-    if(this.handlers.layers)footer.append(button('👁 Capes','game-menu-layers',()=>this.handlers.layers?.()));
     ctx.onClose(()=>{this.skip=null;this.quality=null;});
     this.refresh(ctx,true);this.paintQuality();
   }

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Cell, Heatmap, MapData } from "../core/contracts";
 import { landmarkParts as buildLandmarkParts } from "./landmarks";
+import { heatPixels } from "./overlays";
 
 /** GridPoint integers denote cell centres; x maps to world x, y to world z. */
 export const worldX = (map: MapData, x: number): number =>
@@ -211,45 +212,7 @@ export class HeatOverlay {
     this.canvas.height = heatmap.height;
     const ctx = this.canvas.getContext("2d")!;
     const image = ctx.createImageData(heatmap.width, heatmap.height);
-    const highIsBad =
-      !heatmap.perspective &&
-      (heatmap.layer === "noise" || heatmap.layer === "traffic");
-    if (heatmap.diverging) {
-      // Task 014: difference map. Green = better, red = worse, transparent where nothing changes.
-      heatmap.values.forEach((value, i) => {
-        const v = Math.max(-100, Math.min(100, Number.isFinite(value) ? value : 0));
-        const strength = Math.min(1, Math.abs(v) / 15);
-        const color = v >= 0 ? [52, 168, 96] : [214, 64, 52];
-        image.data.set([...color, Math.abs(v) < 0.5 ? 0 : 60 + 180 * strength], i * 4);
-      });
-      ctx.putImageData(image, 0, 0);
-      this.texture.needsUpdate = true;
-      return;
-    }
-    heatmap.values.forEach((value, i) => {
-      const normalized =
-        Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0)) / 100;
-      const bad = highIsBad ? normalized : 1 - normalized;
-      const a = bad < 0.5 ? [71, 167, 105] : [237, 200, 86];
-      const b = bad < 0.5 ? [237, 200, 86] : [207, 69, 55];
-      const t = bad < 0.5 ? bad * 2 : (bad - 0.5) * 2;
-      const x = i % heatmap.width,
-        y = Math.floor(i / heatmap.width);
-      const tile =
-        this.map.tiles[
-          Math.floor((y * this.map.height) / heatmap.height) * this.map.width +
-            Math.floor((x * this.map.width) / heatmap.width)
-        ];
-      image.data.set(
-        [
-          a[0] + (b[0] - a[0]) * t,
-          a[1] + (b[1] - a[1]) * t,
-          a[2] + (b[2] - a[2]) * t,
-          tile === "water" ? 0 : 220,
-        ],
-        i * 4,
-      );
-    });
+    image.data.set(heatPixels(heatmap, this.map));
     ctx.putImageData(image, 0, 0);
     this.texture.needsUpdate = true;
   }

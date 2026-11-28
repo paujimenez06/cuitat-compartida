@@ -1,4 +1,5 @@
-import type { Conflict, Protagonist, Resolution } from "../core/contracts";
+import type { AiProvenance, Conflict, Protagonist, Resolution } from "../core/contracts";
+import { aiFooter } from "./ai/AiBadge";
 import { Component, element, renderContent } from "./common";
 import { GROUP_LABELS } from "./labels";
 import type { ConflictChoice } from "../ai/director";
@@ -10,6 +11,8 @@ export interface ConflictCardData {
   resolution?: Resolution | null;
   busy?: boolean;
   error?: string | null;
+  /** Task 031: who wrote the conflict (✦ IA / ⚙ Text local) and "Per què?". */
+  provenance?: AiProvenance | null;
 }
 export class ConflictCard extends Component<ConflictCardData> {
   private draft = "";
@@ -77,6 +80,8 @@ export class ConflictCard extends Component<ConflictCardData> {
       ),
       element("p", "civic-meta", `Gravetat ${data.conflict.severity} de 3`),
     );
+    const footer = aiFooter(data.provenance);
+    if (footer) content.push(footer);
     if (data.resolution) {
       const result = element("div", "civic-result");
       result.append(

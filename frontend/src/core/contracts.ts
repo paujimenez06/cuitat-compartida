@@ -348,6 +348,19 @@ export interface LayerChange {
   after: LayerValues;
 }
 
+/**
+ * Task 031 (transparency): where an AI text comes from and what the request carried, shown under "Per què?".
+ * Frontend only (never sent to the backend). The AI never changes numbers: the engine computes them.
+ */
+export interface AiProvenance {
+  source: ResponseSource;
+  /** Up to three layer values the request carried near the place (0–100), most extreme first. */
+  layers: Array<{ layer: LayerId; value: number }>;
+  /** The decision or change that triggered the text, in words, if any. */
+  decision: string | null;
+  groups: ColectivoId[];
+}
+
 export interface Reaction {
   protagonistId: string;
   phrase: string;

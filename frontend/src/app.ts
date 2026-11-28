@@ -1,9 +1,10 @@
 import { balance, catalog, map, milestones, policies } from './config';
-import type { BuildPreview, CatalogItem, Cell, GameState, Heatmap, LayerId, MapLayerId, MapMarker, Perspective, ViewAdapter, ZoneType } from './core/contracts';
+import type { BuildPreview, CatalogItem, Cell, GameState, LayerId, MapLayerId, MapMarker, Perspective, ViewAdapter, ZoneType } from './core/contracts';
 import { EventBus } from './core/events';
 import { Engine, festivalStatus, buildingEconomy, homeProblems, layerDifference, primaryLayer, simulateAction, summarizeScope, type BuildForecast, getEconomy, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
 import { straightLine } from './engine/grid';
 import { ThreeView } from './render/ThreeView';
+import { localizedMask, type MaskedHeatmap } from './render/overlays';
 import { GameUI, LAYER_NAMES, money } from './ui/GameUI';
 import { MandateReview } from './ui/MandateReview';
 import { assessPlacement, cellKey, isUnlocked } from './app/build';
@@ -99,8 +100,11 @@ export function startGame(): GameSession {
   };
   const clearUndo = (): void => { if (undoSnapshot) { undoSnapshot = null; ui.setUndo(null); } };
   // Task 014: the scope of the decision being previewed (difference map + ▲▼ over homes and neighbours).
-  let scopeHeat: Heatmap | null = null;
+  let scopeHeat: MaskedHeatmap | null = null;
   let autoLayer = false;
+  // Only explicit rail selections enable a full-city layer. Automatic tool layers stay local.
+  listeners.push(bus.on('layerSelected', () => { autoLayer = false; scopeHeat = null; dirty = true; }),
+    bus.on('perspectiveSelected', () => { autoLayer = false; scopeHeat = null; dirty = true; }));
   let lastProblems = 0;
   /** Task 014: an icon over the unhappiest homes with their main reason (refreshed every few seconds, hidden while building). */
   const refreshProblems = (now: number): void => {
@@ -113,11 +117,11 @@ export function startGame(): GameSession {
       title: `Per què no estan contents? ${entry.causes.map(cause => cause.text).join(' · ')}` })));
   };
   const clearScope = (): void => {
-    if (scopeHeat) { scopeHeat = null; dirty = true; ui.setLegend(layer ? LAYER_NAMES[layer] : null, layer === 'noise' || layer === 'traffic'); }
+    if (scopeHeat) { scopeHeat = null; dirty = true; ui.setLegend(!autoLayer && layer ? LAYER_NAMES[layer] : null, layer === 'noise' || layer === 'traffic'); }
     view.setMarkers('forecast', []);
     lastProblems = 0;
   };
-  const showScope = (prediction: BuildForecast, after: GameState | null, layer: LayerId | null): string => {
+  const showScope = (prediction: BuildForecast, after: GameState | null, scopeLayer: LayerId | null): string => {
     const homes = prediction.buildings ?? {};
     const byUid = new Map(engine.state.buildings.map(building => [building.uid, building]));
     const markers: MapMarker[] = Object.entries(homes).filter(([, delta]) => Math.abs(delta) >= 0.5)
@@ -133,16 +137,21 @@ export function startGame(): GameSession {
     }
     view.setMarkers('problems', []);
     view.setMarkers('forecast', markers);
-    if (after && layer) {
+    if (after && scopeLayer && autoLayer) {
       // Show the moment of the day when this layer changes the most (a terrace at night, not in the morning).
       let values: number[] = [], strongest = -1;
       for (const period of engine.config.balance.time.periods) {
-        const diff = layerDifference(baseMap, engine.state, after, layer, period, engine.config);
+        const diff = layerDifference(baseMap, engine.state, after, scopeLayer, period, engine.config);
         const total = diff.reduce((sum, value) => sum + Math.abs(value), 0);
         if (total > strongest) { strongest = total; values = diff; }
       }
-      scopeHeat = { layer, perspective: null, diverging: true, width: baseMap.width, height: baseMap.height, values };
-      ui.setLegend(`Canvi · ${LAYER_NAMES[layer]}`);
+      const centers = (pendingPreview?.cells ?? []).map(cell => ({
+        x: cell.x + ((tool?.size.width ?? 1) - 1) / 2,
+        y: cell.y + ((tool?.size.height ?? 1) - 1) / 2,
+      }));
+      scopeHeat = { layer: scopeLayer, perspective: null, diverging: true, width: baseMap.width, height: baseMap.height, values,
+        mask: localizedMask(baseMap.width, baseMap.height, centers, tool?.radius ?? 0) };
+      ui.setLegend(`Canvi · ${LAYER_NAMES[scopeLayer]}`);
       dirty = true;
     }
     const summary = summarizeScope(homes, 0.5);
@@ -386,6 +395,7 @@ export function startGame(): GameSession {
   let mandate = makeMandate();
   const refreshHeat = (): void => {
     if (scopeHeat) view.setHeatmap(scopeHeat);
+    else if (autoLayer) view.setHeatmap(null); // No target cell yet: never tint the whole map for a tool.
     else if (perspective) view.setHeatmap(perspectiveHeatmap(baseMap, engine.state, perspective));
     else if (layer === 'landValue' || layer === 'wealth') {
       const grid = layer === 'landValue' ? engine.landValue() : engine.wealthGrid();
@@ -406,8 +416,8 @@ export function startGame(): GameSession {
     clearScope();
     // Task 014: choosing a tool opens the layer it changes the most (and closes it again afterwards).
     const toolLayer = primaryLayer(tool);
-    if (toolLayer && !perspective && (autoLayer || !layer)) { bus.emit('layerSelected', toolLayer); autoLayer = true; }
-    else if (!toolLayer && autoLayer) { bus.emit('layerSelected', null); autoLayer = false; }
+    if (toolLayer && !perspective && (autoLayer || !layer)) { layer = toolLayer; autoLayer = true; ui.setLegend(null); }
+    else if (!toolLayer && autoLayer) { layer = null; autoLayer = false; ui.setLegend(null); }
     special = itemId === 'bus_line' || itemId === 'unpaint_zone' || itemId === 'demolish' ? itemId : null;
     demolition = null;
     pending = null; pendingPreview = null; view.showBuildPreview(null); stops.length = 0;

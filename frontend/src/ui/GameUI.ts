@@ -23,6 +23,8 @@ import { ProtagonistPanel } from './panels/ProtagonistPanel';
 import { showWalk } from './panels/WalkPanel';
 import { FestivalPanel } from './panels/FestivalPanel';
 import { showTaxes } from './panels/TaxesPanel';
+import { AI_HELP_EVENT } from './ai/AiBadge';
+import { fillAiHelp } from './ai/AiHelp';
 import { showReset } from './panels/ResetPanel';
 import { CityPanel } from './panels/CityPanel';
 import { AssetDrawer } from './toolbar/AssetDrawer';
@@ -65,7 +67,7 @@ export class GameUI {
     this.ctx={actions,state:()=>this.state,open:(kind,title,options)=>this.openPanel(kind,title,options),
       onClose:cleanup=>this.panels.onClose(cleanup),closePanels:()=>this.closePanels(),hideToolHint:()=>this.toolbar.hideHint()};
     this.milestones=new MilestonePanel(catalog,policies);
-    this.menu=new MenuPanel(bus,{indicators:()=>this.city.show(this.ctx,'indicators','Indicadors de la ciutat'),milestones:()=>this.milestones.show(this.ctx),reset:()=>showReset(this.ctx),layers:()=>this.toggleLayers()});
+    this.menu=new MenuPanel(bus,{indicators:()=>this.city.show(this.ctx,'indicators','Indicadors de la ciutat'),milestones:()=>this.milestones.show(this.ctx),reset:()=>showReset(this.ctx),aiHelp:()=>this.showAiHelp()});
     this.status=new StatusBar(bus,{speed:speed=>actions.speed(speed),showTaxes:()=>this.showTaxes(),showFestival:()=>this.showFestival(),
       happinessOpened:()=>{this.closePanel();this.drawer.hide();},showMenu:()=>this.menu.show(this.ctx),showNotices:()=>this.showNotices(),showMilestones:()=>this.milestones.show(this.ctx)},signal);
     this.toolbar=new Toolbar({
@@ -75,16 +77,18 @@ export class GameUI {
       quality:()=>actions.quality(),mandate:()=>actions.mandate(),save:()=>actions.save(),reset:()=>showReset(this.ctx)});
     this.drawer=new AssetDrawer(bus,catalog,policies,{policy:id=>actions.policy(id),notify:text=>this.notify(text)});
     this.panels=new PanelHost(()=>{actions.cancel();this.closePanels();});
-    this.layers=new LayerRail(bus);
+    this.layers=new LayerRail(bus,()=>this.toggleLayers());
     // Same DOM (and stacking) order as before the split.
     this.shell.mount('top',this.status.root,this.toolbar.utilities);
-    this.shell.mount('left',this.legend.root);
+    this.shell.mount('left',this.layers.root,this.legend.root);
     this.shell.mount('overlay',this.mission.root);
     this.shell.mount('bottom',this.drawer.root,this.toolbar.tabs,this.toolbar.hint);
     this.shell.mount('right',this.panels.root);
     this.shell.mount('toasts',this.toasts.root);
     container.append(this.root);
     // Keyboard shortcuts (Esc included) live in app/shortcuts.ts (task 027).
+    // Task 031: any "Com funciona la IA →" link (cards, feed, assembly) opens the explanation page.
+    window.addEventListener(AI_HELP_EVENT,()=>this.showAiHelp(),{signal});
     this.cleanups.push(()=>this.layers.destroy());
     this.cleanups.push(bus.on('feedPosted',()=>this.notices.invalidate()));
     this.cleanups.push(bus.on('toolSelected',({itemId})=>{this.toolId=itemId;this.closePanels();this.drawer.root.hidden=Boolean(itemId);this.toolbar.hint.hidden=!itemId;
@@ -93,6 +97,7 @@ export class GameUI {
 
   update(state:GameState, economy:{net:number}, needs:Record<string,NeedWeights>, gameSeconds:number, demand?:Record<ZoneType,number>):void {
     this.state=state;
+    this.layers.update(state);
     this.status.update(state,economy,gameSeconds,demand);
     this.menu.refresh(this.ctx,this.panels.current()==='menu');
     this.milestones.refresh(this.ctx,this.panels.current()==='milestones');
@@ -112,9 +117,9 @@ export class GameUI {
   closePanel():void{this.panels.close();}
   closePanels():void{this.status.collapse();this.closePanel();}
   /** Task 021: close the side panel, the category drawer and the layers (Esc). */
-  closeAll():void{this.closePanels();this.category=null;this.renderPalette();}
+  closeAll():void{this.closePanels();this.layers.close();this.category=null;this.renderPalette();}
   /** Task 021: open or close the layers (key L, task 027; the left rail, task 024). */
-  toggleLayers():void{if(this.panels.current()==='layers')this.closePanels();else{this.actions.cancel();this.showLayers();}}
+  toggleLayers():void{if(this.layers.isOpen())this.layers.close();else this.showLayers();}
   showDecision(preview:DecisionPreview):void{showDecision(this.ctx,preview,this.catalog);}
   showBusEditor(stops:readonly Cell[]):void{showBusEditor(this.ctx,stops);}
   showProtagonist(id:string):void{this.protagonist.show(this.ctx,id);}
@@ -126,6 +131,8 @@ export class GameUI {
   showWalk(name:string,summary:string,points:readonly WalkPoint[],itemName:(id:string)=>string):void{showWalk(this.ctx,name,summary,points,itemName);}
   showFestival():void{this.festival.show(this.ctx);}
   showTaxes():void{showTaxes(this.ctx);}
+  /** Task 031 (JURAT E1): "Com funciona la IA" (Ajuda in the ☰ menu, and every "Per què?"). */
+  showAiHelp():void{const {body}=this.openPanel('ai-help','Com funciona la IA',{icon:'✦',subtitle:'Transparència'});this.toolbar.hideHint();fillAiHelp(body);}
   /** Let the game fill the Conflictes / La Xarxa panels (convivencia, task 008). */
   setPanelProvider(kind:string,fill:(body:HTMLElement)=>void):void{this.city.setProvider(kind,fill);this.notices.setProvider(kind,fill);}
   /** Open the side panel with custom content (conflict, incident and petition cards). */
@@ -135,7 +142,7 @@ export class GameUI {
 
   // Opening replaces the current panel at once (no exit animation between two panels).
   private openPanel(kind:string,title:string,options?:PanelOptions){this.status.collapse();const slots=this.panels.open(kind,title,options);this.drawer.hide();return slots;}
-  private showLayers():void{const {body}=this.openPanel('layers','Veure la ciutat');this.layers.fill(body,this.state);}
+  private showLayers():void{this.actions.cancel();this.closePanels();this.drawer.hide();this.layers.update(this.state);this.layers.open();}
   private renderPalette():void{
     if(!this.state)return;
     this.toolbar.setCategory(this.category);

@@ -1,35 +1,82 @@
-// Map layers and "Veure la ciutat com…" (perspectives). Today it fills the side panel;
-// task 024 turns it into the left rail. It remembers the selection so it can re-open with it.
 import type { GameState, MapLayerId, Perspective } from '../../core/contracts';
 import type { EventBus } from '../../core/events';
 import { element } from '../common';
 import { GROUP_LABELS } from '../labels';
-import { LAYER_NAMES } from '../shared';
+import { button, LAYER_NAMES } from '../shared';
+import './layer-rail.css';
 
+const ICONS = ['◖', '☼', '◉', '◇', '♿', '⇄', '▧', '€'];
+let sequence = 0;
+
+/** Persistent left-hand layer controls. Selection survives collapsing the rail. */
 export class LayerRail {
-  private layer:MapLayerId|null=null;
-  private perspective:Perspective|null=null;
-  private readonly offs:Array<()=>void>;
+  readonly root = element('aside', 'layer-rail');
+  private readonly trigger: HTMLButtonElement;
+  private readonly body = element('div', 'layer-rail-body');
+  private readonly picker = element('select');
+  private readonly choices = new Map<MapLayerId, HTMLButtonElement>();
+  private layer: MapLayerId | null = null;
+  private perspective: Perspective | null = null;
+  private readonly offs: Array<() => void>;
+  private peopleSignature = '';
 
-  constructor(private readonly bus:EventBus) {
-    this.offs=[bus.on('layerSelected',value=>{this.layer=value;}),bus.on('perspectiveSelected',value=>{this.perspective=value;})];
+  constructor(bus: EventBus, toggle?: () => void) {
+    this.trigger = button('👁', 'layer-rail-toggle', toggle ?? (() => this.toggle()));
+    this.trigger.setAttribute('aria-label', 'Capes de la ciutat');
+    this.trigger.title = 'Capes de la ciutat · L';
+    this.body.id = `layer-rail-${++sequence}`;
+    this.trigger.setAttribute('aria-controls', this.body.id);
+    this.body.setAttribute('aria-label', 'Capa de la ciutat');
+    this.body.append(element('h2', '', 'Capes de la ciutat'));
+    const clear = button('Sense capa', 'layer-rail-clear', () => {
+      bus.emit('perspectiveSelected', null); bus.emit('layerSelected', null);
+    });
+    this.body.append(clear);
+    Object.entries(LAYER_NAMES).forEach(([key, name], i) => {
+      const id = key as MapLayerId;
+      const choice = button('', 'layer-rail-choice', () => {
+        bus.emit('perspectiveSelected', null); bus.emit('layerSelected', id);
+      });
+      const icon = element('span', '', ICONS[i]); icon.setAttribute('aria-hidden', 'true');
+      choice.append(icon, document.createTextNode(name));
+      choice.dataset.layer = id;
+      choice.setAttribute('aria-pressed', 'false');
+      this.choices.set(id, choice); this.body.append(choice);
+    });
+    const label = element('label', 'layer-rail-perspective', 'Veure la ciutat com…');
+    this.picker.setAttribute('aria-label', 'Veure la ciutat com…');
+    this.picker.addEventListener('change', () => {
+      const [kind, id] = this.picker.value.split(':');
+      bus.emit('layerSelected', null);
+      bus.emit('perspectiveSelected', id ? { kind, id } as Perspective : null);
+    });
+    label.append(this.picker); this.body.append(label);
+    this.root.append(this.trigger, this.body);
+    this.close();
+    this.offs = [
+      bus.on('layerSelected', value => { this.layer = value; if (value) this.perspective = null; this.sync(); }),
+      bus.on('perspectiveSelected', value => { this.perspective = value; if (value) this.layer = null; this.sync(); }),
+    ];
   }
-
-  /** Fill a panel body with the layer and perspective pickers. */
-  fill(body:HTMLElement, state:GameState):void {
-    const label=element('label','game-select-label','Capes de la ciutat');const layers=element('select');layers.setAttribute('aria-label','Capa de la ciutat');
-    layers.append(new Option('Sense capa',''));
-    for(const [id,name] of Object.entries(LAYER_NAMES))layers.append(new Option(name,id));
-    const perspectiveLabel=element('label','game-select-label','Veure la ciutat com…');const perspectives=element('select');perspectives.setAttribute('aria-label','Veure la ciutat com…');
-    perspectives.append(new Option('Tria una mirada',''));
-    for(const [id,name] of Object.entries(GROUP_LABELS))perspectives.append(new Option(name,`colectivo:${id}`));
-    for(const p of state.protagonists)perspectives.append(new Option(p.name,`protagonist:${p.id}`));
-    layers.value=this.layer??'';
-    perspectives.value=this.perspective?`${this.perspective.kind}:${this.perspective.id}`:'';
-    layers.addEventListener('change',()=>{perspectives.value='';this.bus.emit('perspectiveSelected',null);this.bus.emit('layerSelected',(layers.value||null) as MapLayerId|null);});
-    perspectives.addEventListener('change',()=>{layers.value='';this.bus.emit('layerSelected',null);const [kind,id]=perspectives.value.split(':');this.bus.emit('perspectiveSelected',id?{kind,id} as Perspective:null);});
-    label.append(layers);perspectiveLabel.append(perspectives);body.append(label,perspectiveLabel,element('p','cc-note','Cada mirada pondera les necessitats de manera diferent.'));
+  update(state: GameState): void {
+    const signature = state.protagonists.map(p => `${p.id}:${p.name}`).join('|');
+    if (signature === this.peopleSignature && this.picker.options.length) return;
+    this.peopleSignature = signature;
+    const option = (name: string, value: string) => {
+      const node = element('option', '', name); node.value = value; return node;
+    };
+    this.picker.replaceChildren(option('Tria una mirada', ''),
+      ...Object.entries(GROUP_LABELS).map(([id, name]) => option(name, `colectivo:${id}`)),
+      ...state.protagonists.map(p => option(p.name, `protagonist:${p.id}`)));
+    this.sync();
   }
-
-  destroy():void { for(const off of this.offs)off(); }
+  private sync(): void {
+    for (const [id, node] of this.choices) node.setAttribute('aria-pressed', String(id === this.layer));
+    this.picker.value = this.perspective ? `${this.perspective.kind}:${this.perspective.id}` : '';
+  }
+  isOpen(): boolean { return !this.body.hidden; }
+  toggle(): void { if (this.isOpen()) this.close(); else this.open(); }
+  open(): void { this.body.hidden = false; this.root.classList.add('is-open'); this.root.closest('.game-shell')?.classList.add('layers-open'); this.trigger.setAttribute('aria-expanded', 'true'); }
+  close(): void { this.body.hidden = true; this.root.classList.remove('is-open'); this.root.closest('.game-shell')?.classList.remove('layers-open'); this.trigger.setAttribute('aria-expanded', 'false'); }
+  destroy(): void { this.close(); this.offs.forEach(off => off()); this.root.remove(); }
 }

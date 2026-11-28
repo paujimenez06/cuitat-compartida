@@ -3,6 +3,7 @@ import { MAX_PROPOSAL_LENGTH, type AssemblySession, type AssemblyState } from ".
 import { element } from "./common";
 import { GROUP_LABELS } from "./labels";
 import "./assembly.css";
+import { aiBadge } from "./ai/AiBadge";
 
 const STANCE_LABELS: Record<AssemblyStance, string> = {
   accepta: "✅ Accepta",
@@ -87,6 +88,9 @@ export class AssemblyChat {
       element("span", "asm-eyebrow", "Assemblea veïnal"),
       element("h2", "", state.conflict.title),
     );
+    // Task 031: the neighbours' words come from the AI (or the local text when it is not available).
+    const badge = aiBadge(state.source);
+    if (badge) title.append(badge);
     const round =
       state.phase === "done"
         ? "Resultat"

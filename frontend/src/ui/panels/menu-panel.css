@@ -5,7 +5,7 @@
 .game-menu-detail h3 { margin:0 0 8px; font-size:13px; }
 .game-menu-detail p { margin:6px 0; font-size:12px; color:var(--ui-muted); }
 .game-help-touch { margin-top:12px; }
-.game-shell .game-menu-progress,.game-shell .game-menu-layers { font-size:11px; }
+.game-shell .game-menu-progress { font-size:11px; }
 @media (max-width:900px) { .game-help-keyboard { display:none; } .game-help-touch { margin-top:0; } }
 /* New panels use the same glass tokens without restyling the panels owned by task 025. */
 .game-sheet[data-kind='menu'],

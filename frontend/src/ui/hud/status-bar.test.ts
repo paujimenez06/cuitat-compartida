@@ -88,6 +88,8 @@ describe('menu and notices composition task 022',()=>{
     entries.find(node=>node.textContent?.includes('Ajuda'))!.click();
     expect(document.querySelector('.game-help-keyboard')!.textContent).toContain('Ctrl/Cmd + Z');
     expect(document.querySelector('.game-help-touch')!.textContent).toContain('Pessic');
+    const aiHelp=[...document.querySelectorAll<HTMLButtonElement>('.game-menu-detail button')].find(node=>node.textContent==='Com funciona la IA')!;
+    aiHelp.click();expect(document.querySelector('.game-sheet')!.getAttribute('data-kind')).toBe('ai-help');
   });
 
   it('routes skip, save, reset and progress to existing game actions and panels',()=>{

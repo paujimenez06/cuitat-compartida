@@ -1,4 +1,4 @@
-import type { Conflict, DecisionRecord, Resolution } from "../core/contracts";
+import type { CityContext, Conflict, DecisionRecord, Resolution, ResponseSource } from "../core/contracts";
 import { COLECTIVOS } from "../core/contracts";
 import type { EventBus } from "../core/events";
 import type { Engine } from "../engine";
@@ -17,6 +17,11 @@ import { RENT_OPTIONS, festivalConflict, rentConflict, scriptedConflict } from "
 import { festivalStartDay, festivalStatus } from "../engine/calendar";
 import { isConflict } from "./validation";
 
+import { conflictProvenance, zoneValues } from "./provenance";
+
+/** Task 031: who wrote a conflict and with which context. */
+interface ConflictOrigin { source: ResponseSource; context: CityContext | null }
+
 export type ConflictChoice =
   | string
   | { optionId: string }
@@ -27,6 +32,8 @@ export class ConflictDirector {
   private readonly abort = new AbortController();
   private readonly clock: GameTimeSubscription;
   private cached: Conflict | null = null;
+  /** Task 031: who wrote the cached conflict and with which context. */
+  private cachedOrigin: ConflictOrigin | null = null;
   private pending: Promise<void> | null = null;
   private nextOpenAt = 0;
   private lastRequestAt = -Infinity;
@@ -119,7 +126,8 @@ export class ConflictDirector {
       this.engine.state.activeConflicts.length >= this.rules().maximumActive
     )
       return;
-    const local = scriptedConflict(this.request(), "night_noise");
+    const request = this.request();
+    const local = scriptedConflict(request, "night_noise");
     if (!local) return;
     const cached = this.cached;
     const usable =
@@ -134,7 +142,7 @@ export class ConflictDirector {
         ...this.engine.state.protagonists.find((p) => p.id === "montse")!.home,
       },
     };
-    if (this.open(conflict)) {
+    if (this.open(conflict, usable && this.cachedOrigin ? this.cachedOrigin : { source: "fallback", context: request.context })) {
       this.demoOpened = true;
       this.demoPending = false;
       this.cached = null;
@@ -156,7 +164,7 @@ export class ConflictDirector {
       const result = await this.api.director(request, this.abort.signal).catch(() => null);
       if (this.disposed || state !== this.engine.state) return;
       const ai = result?.source === "ai" ? result.conflict : null;
-      this.open(ai ? { ...ai, id, cell: local.cell, options: local.options } : local);
+      this.open(ai ? { ...ai, id, cell: local.cell, options: local.options } : local, { source: ai ? "ai" : "fallback", context: request.context });
     } finally {
       this.festivalPending = false;
     }
@@ -184,7 +192,8 @@ export class ConflictDirector {
       const result = await this.api.director(request, this.abort.signal).catch(() => null);
       if (this.disposed || state !== this.engine.state) return;
       const ai = result?.source === "ai" ? result.conflict : null;
-      this.open(ai ? { ...ai, id: local.id, cell: local.cell, groupIds: local.groupIds, options: structuredClone(RENT_OPTIONS) } : local);
+      this.open(ai ? { ...ai, id: local.id, cell: local.cell, groupIds: local.groupIds, options: structuredClone(RENT_OPTIONS) } : local,
+        { source: ai ? "ai" : "fallback", context: request.context });
     } finally {
       this.rentPending = false;
     }
@@ -202,7 +211,8 @@ export class ConflictDirector {
     const state = this.engine.state;
     this.lastRequestAt = Date.now();
     this.pending = (async () => {
-      const result = await this.api.director(this.request(), this.abort.signal);
+      const request = this.request();
+      const result = await this.api.director(request, this.abort.signal);
       if (
         this.disposed ||
         state !== this.engine.state ||
@@ -210,6 +220,7 @@ export class ConflictDirector {
       )
         return;
       this.cached = result.conflict;
+      this.cachedOrigin = { source: result.source, context: request.context };
       if (state.time.period === "nit" && this.demoPending) this.tryDemo();
       if (Date.now() >= this.nextOpenAt && !this.rules().scriptedTutorialOnly)
         this.openCached();
@@ -219,7 +230,7 @@ export class ConflictDirector {
     return this.pending;
   }
   private openCached(): void {
-    if (this.cached && this.open(this.cached)) this.cached = null;
+    if (this.cached && this.open(this.cached, this.cachedOrigin ?? undefined)) this.cached = null;
   }
   private check(): void {
     if (this.disposed) return;
@@ -233,7 +244,8 @@ export class ConflictDirector {
     if (this.cached) this.openCached();
     else void this.prepare();
   }
-  open(conflict: Conflict): boolean {
+  /** @param origin who wrote the conflict and the context it saw (task 031); scripted conflicts are local text. */
+  open(conflict: Conflict, origin: ConflictOrigin = { source: "fallback", context: null }): boolean {
     this.clock.flush();
     const state = this.engine.state;
     if (
@@ -249,6 +261,9 @@ export class ConflictDirector {
       return false;
     state.activeConflicts.push(structuredClone(conflict));
     this.nextOpenAt = Date.now() + this.interval();
+    // Task 031: "Per què?" shows what stands out around the conflict's place (engine measurement).
+    const zone = zoneValues(this.engine.computeLayers(), conflict.cell);
+    this.bus.emit("conflictProvenance", { conflictId: conflict.id, provenance: conflictProvenance(conflict, origin.source, origin.context, zone) });
     this.bus.emit("conflictOpened", structuredClone(conflict));
     return true;
   }
