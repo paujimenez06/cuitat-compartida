@@ -1,4 +1,4 @@
-import type { ActivePolicy, AssemblyOutcome, Building, Cell, CivicIncident, Conflict, Franja,
+import type { ActivePolicy, AssemblyOutcome, Building, Cell, CivicIncident, Conflict, FeedPost, Franja,
   GameState, GameTime, HappinessSnapshot, IncidentResponse, LayerId, Perspective,
   PlacedItem, Reaction, Resolution, Road, Speed, Zone } from './contracts';
 
@@ -27,6 +27,9 @@ export interface GameEvents {
   policyActivated: ActivePolicy;
   policyDeactivated: { id: string };
   chronicleOpened: { day: number };
+  feedPosted: { posts: FeedPost[]; headline: string | null };
+  petitionOpened: { petitionId: string };
+  protestStarted: { protestId: string };
   gameSaved: { version: 1 };
   gameLoaded: GameState;
 }

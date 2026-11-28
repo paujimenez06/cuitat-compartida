@@ -24,7 +24,8 @@ frontend/
   src/render/      → vista 3D Three.js (adaptador), cámara, calles, edificios procedurales, día/noche, capas de calor
   src/citizens/    → muestra visual de agentes (peatones, coches, buses, bicis) siguiendo las rutas de `sim`
   src/ui/          → HUD, menú de construcción, paneles, fichas, asamblea, feed (HTML/CSS)
-  src/ai/          → cliente del backend, aplicación de respuestas, respaldos
+  src/ai/          → cliente del backend, reacciones, director, feed (orquestación de la IA)
+  src/civic/       → reglas de convivencia sin IA: aplicar efectos, incidencias, firmas, protestas
   public/assets/
 backend/
   app/main.py

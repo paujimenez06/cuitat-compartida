@@ -472,6 +472,10 @@ export interface GameState {
   activePolicies: Array<ActivePolicy>;
   protagonists: Array<Protagonist>;
   happiness: HappinessSnapshot;
+  /** Accumulated AI/assembly/conflict effects per group, clamped to the AI limit (±15). Added to group satisfaction. */
+  groupModifiers: ColectivoDeltas;
+  /** Temporary income multipliers (e.g. assembly cost), removed when `untilDay`/`untilPeriod` is reached. */
+  incomeModifiers: Array<{ id: string; ratio: number; untilDay: number; untilPeriod: Franja }>;
   activeConflicts: Array<Conflict>;
   resolvedConflicts: Array<ResolvedConflict>;
   incidents: Array<CivicIncident>;

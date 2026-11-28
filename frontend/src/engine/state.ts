@@ -28,6 +28,7 @@ export function createGame(map: MapData, config: EngineConfig = defaultConfig): 
     roads: structuredClone(map.initialRoads), items: structuredClone(map.initialItems),
     buildings: structuredClone(map.initialBuildings), zones: [], activePolicies: [], protagonists,
     happiness: { general, byGroup, byProtagonist: Object.fromEntries(protagonists.map(p => [p.id, p.satisfaction])) },
+    groupModifiers: {}, incomeModifiers: [],
     activeConflicts: [], resolvedConflicts: [], incidents: [], petitions: [], protests: [], decisions: [],
     randomSeed: config.randomSeed ?? 1, milestone: 'poble',
     indicators: { coexistence: general, perceivedSafety: 50, noise: 0, cleanliness: 50,

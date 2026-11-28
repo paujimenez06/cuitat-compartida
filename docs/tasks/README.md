@@ -9,9 +9,11 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 003 | [Motor: estado, tiempo, economía y capas](003-motor-tiempo-economia-capas.md) | engine (excepto grid.ts) | Integrada |
 | 007 | [IA en el backend](007-ia-backend.md) | backend | Integrada |
 | 005 | [Satisfacción, barras, indicadores y perspectivas](005-satisfaccion-barras-perspectivas.md) | engine (excepto grid.ts), ui | Integrada |
-| 004 | [Zonas, demanda y crecimiento](004-zonas-y-crecimiento.md) | sim, dev, ui/DemandBars | Pendiente |
+| 004 | [Zonas, demanda y crecimiento](004-zonas-y-crecimiento.md) | sim, dev, ui/DemandBars | En curso (Codex) |
+| 006 | [Interfaz completa y juego conectado](006-interfaz-y-juego-conectado.md) | app, ui, main | Pendiente |
+| 008 | [Cliente de IA, conflictos, incidencias y organización ciudadana](008-ia-conflictos-incidencias.md) | ai, civic, tarjetas de ui | Pendiente |
 
-**En paralelo:** 002, 003 y 007 se pueden hacer a la vez, cada una en su carpeta (`cuitat-compartida`, `cuitat-003`, `cuitat-007`).
+**En paralelo ahora:** 004, 006 y 008, cada una en su carpeta (`cuitat-004`, `cuitat-006`, `cuitat-008`).
 
 **Estados:** Pendiente → En curso (Codex) → En revisión (Claude) → Integrada / Cambios pedidos.
 
