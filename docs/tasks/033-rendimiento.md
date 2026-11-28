@@ -47,4 +47,7 @@ _(Hecha por Claude-033.)_
 
 
 ## Revisión del supervisor
-_(Vacío.)_
+Revisada e integrada por Claude-021.
+- Código: `updateUI()` sigue llamándose en todas las acciones del jugador (construir, zonas, enderrocar, velocidad, impuestos, fiesta, bus, políticas, fichas, desfer), así que el HUD responde al momento; el resto, 1 vez por segundo. `?uims` y `?fps` solo en desarrollo.
+- `npm run build` y `npm test` (255) correctos en la rama, ya con la 021.
+- Pendiente: medir en un móvil real; y la lógica por frame (~6,8 ms con CPU ×4) por el recálculo de satisfacción y capas en cada frame → tarea futura de `engine/` (propuesta en `docs/RENDIMENT.md`).
