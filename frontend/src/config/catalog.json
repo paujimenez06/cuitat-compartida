@@ -1,0 +1,1106 @@
+[
+  {
+    "id": "carrer",
+    "name": "Carrer",
+    "category": "roads",
+    "cost": 20,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "noise",
+        "delta": 5,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": false,
+    "roadType": "carrer",
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "avinguda",
+    "name": "Avinguda",
+    "category": "roads",
+    "cost": 45,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "noise",
+        "delta": 10,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "activity",
+        "delta": 8,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": false,
+    "roadType": "avinguda",
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "vianants",
+    "name": "Carrer de vianants",
+    "category": "roads",
+    "cost": 30,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "noise",
+        "delta": -8,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "activity",
+        "delta": 10,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": false,
+    "roadType": "vianants",
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "bike_lane",
+    "name": "Carril bici",
+    "category": "transport",
+    "cost": 15,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "traffic",
+        "delta": -5,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "accessibility",
+        "delta": -2,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": true,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "residential",
+    "name": "Zona residencial",
+    "category": "zones",
+    "cost": 0,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": "residential",
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "commercial",
+    "name": "Zona comercial",
+    "category": "zones",
+    "cost": 0,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 8,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 6,
+        "radius": 1,
+        "periods": [
+          "tarda",
+          "nit"
+        ]
+      },
+      {
+        "layer": "cleanliness",
+        "delta": -4,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": "commercial",
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "work",
+    "name": "Zona de treball",
+    "category": "zones",
+    "cost": 0,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "traffic",
+        "delta": 8,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 5,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": "work",
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "bench",
+    "name": "Banc",
+    "category": "furniture",
+    "cost": 50,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 3,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "backrest_bench",
+    "name": "Banc amb respatller",
+    "category": "furniture",
+    "cost": 80,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "accessibility",
+        "delta": 8,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "activity",
+        "delta": 3,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "streetlight",
+    "name": "Fanal",
+    "category": "furniture",
+    "cost": 60,
+    "maintenancePerSecond": 0.1,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "light",
+        "delta": 25,
+        "radius": 2,
+        "periods": [
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "bin",
+    "name": "Paperera",
+    "category": "furniture",
+    "cost": 30,
+    "maintenancePerSecond": 0.05,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "cleanliness",
+        "delta": 20,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "tree",
+    "name": "Arbre",
+    "category": "furniture",
+    "cost": 40,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "noise",
+        "delta": -5,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "small_park",
+    "name": "Parc petit",
+    "category": "services",
+    "cost": 200,
+    "maintenancePerSecond": 0.1,
+    "incomePerSecond": 0,
+    "unlockMilestone": "poble",
+    "size": {
+      "width": 2,
+      "height": 2
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 12,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": -4,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "bus_stop",
+    "name": "Parada de bus",
+    "category": "transport",
+    "cost": 80,
+    "maintenancePerSecond": 0.05,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "accessibility",
+        "delta": 15,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "traffic",
+        "delta": -6,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 3,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "ramp",
+    "name": "Rampa",
+    "category": "services",
+    "cost": 100,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "accessibility",
+        "delta": 25,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "public_toilet",
+    "name": "Lavabo públic",
+    "category": "services",
+    "cost": 350,
+    "maintenancePerSecond": 0.4,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "cleanliness",
+        "delta": 15,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "accessibility",
+        "delta": 10,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "terrace",
+    "name": "Terrassa",
+    "category": "services",
+    "cost": 200,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 1.5,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 20,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 20,
+        "radius": 2,
+        "periods": [
+          "tarda",
+          "nit"
+        ]
+      },
+      {
+        "layer": "accessibility",
+        "delta": -10,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "playground",
+    "name": "Zona infantil",
+    "category": "services",
+    "cost": 300,
+    "maintenancePerSecond": 0.2,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 15,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 10,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "fountain",
+    "name": "Font",
+    "category": "furniture",
+    "cost": 150,
+    "maintenancePerSecond": 0.1,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 1,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 6,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "school",
+    "name": "Escola",
+    "category": "services",
+    "cost": 900,
+    "maintenancePerSecond": 0.5,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 12,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      },
+      {
+        "layer": "traffic",
+        "delta": 15,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "market",
+    "name": "Mercat",
+    "category": "services",
+    "cost": 700,
+    "maintenancePerSecond": 0.2,
+    "incomePerSecond": 2,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 20,
+        "radius": 3,
+        "periods": [
+          "mati"
+        ]
+      },
+      {
+        "layer": "cleanliness",
+        "delta": -10,
+        "radius": 3,
+        "periods": [
+          "mati"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "dog_park",
+    "name": "Pipicà",
+    "category": "services",
+    "cost": 250,
+    "maintenancePerSecond": 0.2,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 6,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "cleanliness",
+        "delta": -8,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "cleanliness",
+        "delta": 10,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "scooter_parking",
+    "name": "Aparcament de patinets",
+    "category": "transport",
+    "cost": 120,
+    "maintenancePerSecond": 0,
+    "incomePerSecond": 0.3,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "traffic",
+        "delta": -5,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "accessibility",
+        "delta": 15,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "bridge",
+    "name": "Pont sobre el Segre",
+    "category": "transport",
+    "cost": 1500,
+    "maintenancePerSecond": 0.3,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "accessibility",
+        "delta": 15,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": false,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "purple_point",
+    "name": "Punt lila",
+    "category": "services",
+    "cost": 400,
+    "maintenancePerSecond": 0.3,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "light",
+        "delta": 10,
+        "radius": 3,
+        "periods": [
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "activity",
+        "delta": 8,
+        "radius": 3,
+        "periods": [
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "civic_center",
+    "name": "Centre cívic",
+    "category": "services",
+    "cost": 1200,
+    "maintenancePerSecond": 0.6,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 15,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "accessibility",
+        "delta": 12,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "skatepark",
+    "name": "Parc de patinatge",
+    "category": "services",
+    "cost": 600,
+    "maintenancePerSecond": 0.3,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 25,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 20,
+        "radius": 3,
+        "periods": [
+          "tarda"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false
+  },
+  {
+    "id": "event_stage",
+    "name": "Escenari d’esdeveniments",
+    "category": "services",
+    "cost": 800,
+    "maintenancePerSecond": 0.5,
+    "incomePerSecond": 4,
+    "unlockMilestone": "ciutat",
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "radius": 4,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 35,
+        "radius": 4,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 35,
+        "radius": 4,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": true
+  }
+]

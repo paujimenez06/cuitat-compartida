@@ -1,0 +1,278 @@
+[
+  {
+    "id": "night_noise",
+    "title": "Soroll a la plaça de nit",
+    "description": "La terrassa dona vida a la plaça, però el soroll arriba als habitatges quan el veïnat vol descansar.",
+    "cell": {
+      "x": 20,
+      "y": 14
+    },
+    "protagonistIds": [
+      "montse",
+      "jordi",
+      "pau"
+    ],
+    "groupIds": [
+      "gent_gran",
+      "comerciants",
+      "joves"
+    ],
+    "severity": 2,
+    "options": [
+      {
+        "id": "a",
+        "text": "Limitar l’horari de la terrassa a les 23 h",
+        "cost": 0,
+        "action": "measure"
+      },
+      {
+        "id": "b",
+        "text": "Posar educadors de carrer els caps de setmana",
+        "cost": 300,
+        "action": "measure"
+      },
+      {
+        "id": "c",
+        "text": "Convocar una assemblea veïnal",
+        "cost": 0,
+        "action": "assembly"
+      },
+      {
+        "id": "d",
+        "text": "No fer res",
+        "cost": 0,
+        "action": "ignore"
+      }
+    ]
+  },
+  {
+    "id": "blocked_sidewalk",
+    "title": "La vorera ha quedat estreta",
+    "description": "Les taules i els patinets deixen poc espai per passar. Cal combinar l’activitat del carrer amb itineraris accessibles.",
+    "cell": {
+      "x": 21,
+      "y": 14
+    },
+    "protagonistIds": [
+      "josep",
+      "jordi",
+      "pau"
+    ],
+    "groupIds": [
+      "mobilitat_reduida",
+      "comerciants",
+      "joves"
+    ],
+    "severity": 2,
+    "options": [
+      {
+        "id": "a",
+        "text": "Reordenar les taules per deixar un pas accessible",
+        "cost": 100,
+        "action": "measure"
+      },
+      {
+        "id": "b",
+        "text": "Crear un aparcament de patinets",
+        "cost": 120,
+        "action": "measure"
+      },
+      {
+        "id": "c",
+        "text": "Convocar una assemblea veïnal",
+        "cost": 0,
+        "action": "assembly"
+      },
+      {
+        "id": "d",
+        "text": "No fer res",
+        "cost": 0,
+        "action": "ignore"
+      }
+    ]
+  },
+  {
+    "id": "dark_park",
+    "title": "Un camí fosc al parc",
+    "description": "Al vespre el camí queda fosc i buit. Posar-hi llum pot ajudar a tornar a casa, però cal evitar que entri a les finestres.",
+    "cell": {
+      "x": 22,
+      "y": 14
+    },
+    "protagonistIds": [
+      "laia",
+      "montse",
+      "jordi"
+    ],
+    "groupIds": [
+      "dones_nit",
+      "gent_gran",
+      "comerciants"
+    ],
+    "severity": 2,
+    "options": [
+      {
+        "id": "a",
+        "text": "Posar fanals orientats cap al camí",
+        "cost": 120,
+        "action": "measure"
+      },
+      {
+        "id": "b",
+        "text": "Afavorir activitat al vespre i un punt lila",
+        "cost": 400,
+        "action": "measure"
+      },
+      {
+        "id": "c",
+        "text": "Convocar una assemblea veïnal",
+        "cost": 0,
+        "action": "assembly"
+      },
+      {
+        "id": "d",
+        "text": "No fer res",
+        "cost": 0,
+        "action": "ignore"
+      }
+    ]
+  },
+  {
+    "id": "school_traffic",
+    "title": "Trànsit davant de l’escola",
+    "description": "L’avinguda facilita els desplaçaments i les compres, però a l’entrada de l’escola costa travessar amb calma.",
+    "cell": {
+      "x": 23,
+      "y": 14
+    },
+    "protagonistIds": [
+      "amina",
+      "ramon",
+      "josep"
+    ],
+    "groupIds": [
+      "families",
+      "comerciants",
+      "mobilitat_reduida"
+    ],
+    "severity": 2,
+    "options": [
+      {
+        "id": "a",
+        "text": "Aplicar una zona de 30 km/h",
+        "cost": 20,
+        "action": "measure"
+      },
+      {
+        "id": "b",
+        "text": "Millorar el pas accessible i les parades de bus",
+        "cost": 180,
+        "action": "measure"
+      },
+      {
+        "id": "c",
+        "text": "Convocar una assemblea veïnal",
+        "cost": 0,
+        "action": "assembly"
+      },
+      {
+        "id": "d",
+        "text": "No fer res",
+        "cost": 0,
+        "action": "ignore"
+      }
+    ]
+  },
+  {
+    "id": "weekend_cleanup",
+    "title": "L’endemà del cap de setmana",
+    "description": "Hi ha soroll i brutícia davant de les botigues després de la nit. El veïnat demana descans i també espais on trobar-se.",
+    "cell": {
+      "x": 24,
+      "y": 14
+    },
+    "protagonistIds": [
+      "ramon",
+      "pau",
+      "montse"
+    ],
+    "groupIds": [
+      "comerciants",
+      "joves",
+      "gent_gran"
+    ],
+    "severity": 2,
+    "options": [
+      {
+        "id": "a",
+        "text": "Reforçar la neteja i posar papereres",
+        "cost": 110,
+        "action": "measure"
+      },
+      {
+        "id": "b",
+        "text": "Acordar un espai d’oci amb educadors de carrer",
+        "cost": 300,
+        "action": "measure"
+      },
+      {
+        "id": "c",
+        "text": "Convocar una assemblea veïnal",
+        "cost": 0,
+        "action": "assembly"
+      },
+      {
+        "id": "d",
+        "text": "No fer res",
+        "cost": 0,
+        "action": "ignore"
+      }
+    ]
+  },
+  {
+    "id": "pedestrian_access",
+    "title": "Un centre per passejar i arribar-hi",
+    "description": "El carrer de vianants anima les botigues. Algunes persones necessiten arribar-hi amb cotxe o bus i demanen un accés accessible.",
+    "cell": {
+      "x": 25,
+      "y": 14
+    },
+    "protagonistIds": [
+      "ramon",
+      "josep",
+      "laia"
+    ],
+    "groupIds": [
+      "comerciants",
+      "mobilitat_reduida",
+      "estudiants"
+    ],
+    "severity": 2,
+    "options": [
+      {
+        "id": "a",
+        "text": "Mantenir el carrer de vianants amb una parada accessible",
+        "cost": 80,
+        "action": "measure"
+      },
+      {
+        "id": "b",
+        "text": "Reservar franges d’accés i càrrega",
+        "cost": 50,
+        "action": "measure"
+      },
+      {
+        "id": "c",
+        "text": "Convocar una assemblea veïnal",
+        "cost": 0,
+        "action": "assembly"
+      },
+      {
+        "id": "d",
+        "text": "No fer res",
+        "cost": 0,
+        "action": "ignore"
+      }
+    ]
+  }
+]

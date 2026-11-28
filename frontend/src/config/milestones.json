@@ -1,0 +1,101 @@
+[
+  {
+    "id": "poble",
+    "name": "Poble",
+    "population": 50,
+    "minimumBalance": null,
+    "unlocks": [
+      "carrer",
+      "residential",
+      "commercial",
+      "bench",
+      "backrest_bench",
+      "streetlight",
+      "bin",
+      "tree",
+      "small_park"
+    ],
+    "protagonistIds": [
+      "montse",
+      "pau",
+      "jordi",
+      "laia"
+    ]
+  },
+  {
+    "id": "vila",
+    "name": "Vila",
+    "population": 200,
+    "minimumBalance": 35,
+    "unlocks": [
+      "bike_lane",
+      "work",
+      "bus_stop",
+      "ramp",
+      "public_toilet",
+      "terrace",
+      "playground",
+      "fountain",
+      "school",
+      "terrace_curfew",
+      "zone_30",
+      "civic_fines",
+      "awareness_campaign",
+      "night_collection",
+      "bus_line"
+    ],
+    "protagonistIds": [
+      "josep"
+    ]
+  },
+  {
+    "id": "ciutat_petita",
+    "name": "Ciutat petita",
+    "population": 500,
+    "minimumBalance": 40,
+    "unlocks": [
+      "avinguda",
+      "market",
+      "dog_park",
+      "scooter_parking",
+      "bridge",
+      "purple_point",
+      "civic_center",
+      "street_educators",
+      "night_bus",
+      "other_bank",
+      "exploratory_walk"
+    ],
+    "protagonistIds": [
+      "amina"
+    ]
+  },
+  {
+    "id": "ciutat",
+    "name": "Ciutat",
+    "population": 1000,
+    "minimumBalance": 40,
+    "unlocks": [
+      "vianants",
+      "skatepark",
+      "event_stage",
+      "weekend_pedestrian"
+    ],
+    "protagonistIds": [
+      "marta"
+    ]
+  },
+  {
+    "id": "capital",
+    "name": "Capital",
+    "population": 2000,
+    "minimumBalance": 45,
+    "unlocks": [
+      "festa_major",
+      "aplec_caragol"
+    ],
+    "protagonistIds": [
+      "ramon"
+    ]
+  }
+]

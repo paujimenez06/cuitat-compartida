@@ -1,0 +1,1 @@
+Seven POST endpoints live in `reactions.py`, `director.py` (also resolve), `assembly.py`, `feed.py`, `chronicle.py`, and `walk.py`. `fallbacks.py` contains deterministic Catalan stub responses. Run `pytest` from `backend/`.

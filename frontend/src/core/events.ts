@@ -1,0 +1,50 @@
+import type { ActivePolicy, AssemblyOutcome, Building, Cell, CivicIncident, Conflict, Franja,
+  GameState, GameTime, HappinessSnapshot, IncidentResponse, LayerId, Perspective,
+  PlacedItem, Reaction, Resolution, Road, Speed, Zone } from './contracts';
+
+export interface GameEvents {
+  periodChanged: { previous: Franja; current: Franja };
+  timeTick: GameTime;
+  speedChanged: Speed;
+  skipToPeriod: Franja;
+  toolSelected: { itemId: string | null };
+  constructionRequested: { itemId: string; cell: Cell };
+  constructionCompleted: PlacedItem;
+  constructionRemoved: { uid: string };
+  roadDrawn: { roads: Road[] };
+  zonePainted: { zones: Zone[] };
+  buildingsChanged: { buildings: Building[] };
+  layerSelected: LayerId | null;
+  perspectiveSelected: Perspective | null;
+  happinessUpdated: HappinessSnapshot;
+  reactionsReceived: { reactions: Reaction[] };
+  conflictOpened: Conflict;
+  conflictResolved: { conflictId: string; resolution: Resolution };
+  assemblyOpened: { conflictId: string };
+  assemblyClosed: { conflictId: string; outcome: AssemblyOutcome };
+  incidentOpened: CivicIncident;
+  incidentResolved: { incidentId: string; response: IncidentResponse };
+  policyActivated: ActivePolicy;
+  policyDeactivated: { id: string };
+  chronicleOpened: { day: number };
+  gameSaved: { version: 1 };
+  gameLoaded: GameState;
+}
+
+export class EventBus<Events extends object = GameEvents> {
+  private readonly listeners: { [K in keyof Events]?: Set<(payload: Events[K]) => void> } = {};
+
+  on<K extends keyof Events>(event: K, listener: (payload: Events[K]) => void): () => void {
+    (this.listeners[event] ??= new Set()).add(listener);
+    return () => this.off(event, listener);
+  }
+
+  off<K extends keyof Events>(event: K, listener: (payload: Events[K]) => void): void {
+    this.listeners[event]?.delete(listener);
+  }
+
+  emit<K extends keyof Events>(event: K, payload: Events[K]): void {
+    // Snapshot subscriptions so a listener can safely subscribe/unsubscribe during dispatch.
+    for (const listener of [...(this.listeners[event] ?? [])]) listener(payload);
+  }
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "joves",
+    "name": "Joves",
+    "weights": {
+      "quiet": 0.3,
+      "safety": 0.4,
+      "activity": 0.9,
+      "accessibility": 0.3,
+      "cleanliness": 0.4,
+      "mobility": 0.5
+    }
+  },
+  {
+    "id": "gent_gran",
+    "name": "Gent gran",
+    "weights": {
+      "quiet": 0.9,
+      "safety": 0.6,
+      "activity": 0.4,
+      "accessibility": 0.8,
+      "cleanliness": 0.7,
+      "mobility": 0.5
+    }
+  },
+  {
+    "id": "families",
+    "name": "Famílies",
+    "weights": {
+      "quiet": 0.7,
+      "safety": 0.7,
+      "activity": 0.5,
+      "accessibility": 0.6,
+      "cleanliness": 0.8,
+      "mobility": 0.6
+    }
+  },
+  {
+    "id": "comerciants",
+    "name": "Comerciants",
+    "weights": {
+      "quiet": 0.3,
+      "safety": 0.5,
+      "activity": 0.9,
+      "accessibility": 0.5,
+      "cleanliness": 0.8,
+      "mobility": 0.6
+    }
+  },
+  {
+    "id": "dones_nit",
+    "name": "Dones de nit",
+    "weights": {
+      "quiet": 0.4,
+      "safety": 1,
+      "activity": 0.5,
+      "accessibility": 0.4,
+      "cleanliness": 0.5,
+      "mobility": 0.6
+    }
+  },
+  {
+    "id": "mobilitat_reduida",
+    "name": "Mobilitat reduïda",
+    "weights": {
+      "quiet": 0.5,
+      "safety": 0.6,
+      "activity": 0.4,
+      "accessibility": 1,
+      "cleanliness": 0.6,
+      "mobility": 0.8
+    }
+  },
+  {
+    "id": "nouvinguts",
+    "name": "Nouvinguts",
+    "weights": {
+      "quiet": 0.5,
+      "safety": 0.6,
+      "activity": 0.6,
+      "accessibility": 0.5,
+      "cleanliness": 0.5,
+      "mobility": 0.6
+    }
+  },
+  {
+    "id": "estudiants",
+    "name": "Estudiants",
+    "weights": {
+      "quiet": 0.4,
+      "safety": 0.6,
+      "activity": 0.8,
+      "accessibility": 0.3,
+      "cleanliness": 0.4,
+      "mobility": 0.7
+    }
+  }
+]

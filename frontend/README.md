@@ -1,0 +1,1 @@
+Vite + strict TypeScript + Three.js scaffold. Use Node 22.12+, 24 or 26+ (Vitest 5 requirement). Run `npm install`, `npm run dev -- --host`, `npm run build`, and `npm test`. `src/main.ts` is only a green-plane smoke scene; no game simulation is implemented.

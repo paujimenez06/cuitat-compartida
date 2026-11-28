@@ -1,0 +1,1 @@
+"""Ciutat Compartida backend package."""

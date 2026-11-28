@@ -1,0 +1,420 @@
+[
+  {
+    "id": "montse",
+    "name": "Montse",
+    "age": 68,
+    "groupIds": [
+      "gent_gran"
+    ],
+    "home": {
+      "x": 12,
+      "y": 8
+    },
+    "work": null,
+    "routine": [
+      {
+        "period": "mati",
+        "destination": "market",
+        "cell": null
+      },
+      {
+        "period": "tarda",
+        "destination": "square",
+        "cell": null
+      },
+      {
+        "period": "nit",
+        "destination": "home",
+        "cell": null
+      },
+      {
+        "period": "matinada",
+        "destination": "home",
+        "cell": null
+      }
+    ],
+    "needs": {
+      "quiet": 0.9,
+      "safety": 0.6,
+      "activity": 0.3,
+      "accessibility": 0.5,
+      "cleanliness": 0.7,
+      "mobility": 0.5
+    },
+    "personality": "Mestra jubilada. Vol una plaça viva de dia i descans de nit perquè té insomni. Defensa el jovent quan no fa soroll i és dialogant, tot i que es cansa de no ser escoltada.",
+    "relationships": {
+      "jordi": "Tensió pels horaris del bar",
+      "amina": "Apreci i ganes de conversar"
+    },
+    "memory": [],
+    "satisfaction": 60,
+    "aiModifier": 0,
+    "unlockMilestone": "poble"
+  },
+  {
+    "id": "pau",
+    "name": "Pau",
+    "age": 17,
+    "groupIds": [
+      "joves",
+      "estudiants"
+    ],
+    "home": {
+      "x": 13,
+      "y": 8
+    },
+    "work": {
+      "x": 17,
+      "y": 12
+    },
+    "routine": [
+      {
+        "period": "mati",
+        "destination": "school",
+        "cell": null
+      },
+      {
+        "period": "tarda",
+        "destination": "skatepark",
+        "cell": null
+      },
+      {
+        "period": "nit",
+        "destination": "square",
+        "cell": null
+      },
+      {
+        "period": "matinada",
+        "destination": "home",
+        "cell": null
+      }
+    ],
+    "needs": {
+      "quiet": 0.3,
+      "safety": 0.4,
+      "activity": 0.9,
+      "accessibility": 0.3,
+      "cleanliness": 0.4,
+      "mobility": 0.5
+    },
+    "personality": "Estudiant que patina. Busca espais per trobar-se i no vol que el facin fora de tot arreu. També es queixa de la brutícia i ajuda a cuidar la plaça.",
+    "relationships": {},
+    "memory": [],
+    "satisfaction": 60,
+    "aiModifier": 0,
+    "unlockMilestone": "poble"
+  },
+  {
+    "id": "jordi",
+    "name": "Jordi",
+    "age": 45,
+    "groupIds": [
+      "comerciants"
+    ],
+    "home": {
+      "x": 14,
+      "y": 8
+    },
+    "work": {
+      "x": 18,
+      "y": 12
+    },
+    "routine": [
+      {
+        "period": "mati",
+        "destination": "bar",
+        "cell": null
+      },
+      {
+        "period": "tarda",
+        "destination": "bar",
+        "cell": null
+      },
+      {
+        "period": "nit",
+        "destination": "bar",
+        "cell": null
+      },
+      {
+        "period": "matinada",
+        "destination": "home",
+        "cell": null
+      }
+    ],
+    "needs": {
+      "quiet": 0.3,
+      "safety": 0.5,
+      "activity": 0.9,
+      "accessibility": 0.5,
+      "cleanliness": 0.8,
+      "mobility": 0.6
+    },
+    "personality": "Porta el bar i vol clients i terrasses. Li preocupen les limitacions horàries, però viu sobre el bar i també pateix el soroll. Està disposat a parlar de solucions.",
+    "relationships": {},
+    "memory": [],
+    "satisfaction": 60,
+    "aiModifier": 0,
+    "unlockMilestone": "poble"
+  },
+  {
+    "id": "laia",
+    "name": "Laia",
+    "age": 22,
+    "groupIds": [
+      "joves",
+      "estudiants",
+      "dones_nit"
+    ],
+    "home": {
+      "x": 15,
+      "y": 8
+    },
+    "work": {
+      "x": 19,
+      "y": 12
+    },
+    "routine": [
+      {
+        "period": "mati",
+        "destination": "university",
+        "cell": null
+      },
+      {
+        "period": "tarda",
+        "destination": "square",
+        "cell": null
+      },
+      {
+        "period": "nit",
+        "destination": "leisure",
+        "cell": null
+      },
+      {
+        "period": "matinada",
+        "destination": "home",
+        "cell": null
+      }
+    ],
+    "needs": {
+      "quiet": 0.3,
+      "safety": 0.4,
+      "activity": 0.9,
+      "accessibility": 0.3,
+      "cleanliness": 0.4,
+      "mobility": 0.5
+    },
+    "personality": "Universitària. Vol tornar segura de nit i evita els trams foscos i buits. Li agrada l’ambient nocturn quan és segur i no vol que la seguretat signifiqui buidar els carrers.",
+    "relationships": {},
+    "memory": [],
+    "satisfaction": 60,
+    "aiModifier": 0,
+    "unlockMilestone": "poble"
+  },
+  {
+    "id": "josep",
+    "name": "Josep",
+    "age": 81,
+    "groupIds": [
+      "gent_gran",
+      "mobilitat_reduida"
+    ],
+    "home": {
+      "x": 16,
+      "y": 8
+    },
+    "work": null,
+    "routine": [
+      {
+        "period": "mati",
+        "destination": "market",
+        "cell": null
+      },
+      {
+        "period": "tarda",
+        "destination": "square",
+        "cell": null
+      },
+      {
+        "period": "nit",
+        "destination": "home",
+        "cell": null
+      },
+      {
+        "period": "matinada",
+        "destination": "home",
+        "cell": null
+      }
+    ],
+    "needs": {
+      "quiet": 0.9,
+      "safety": 0.6,
+      "activity": 0.4,
+      "accessibility": 0.8,
+      "cleanliness": 0.7,
+      "mobility": 0.5
+    },
+    "personality": "Fa servir caminador. Necessita voreres lliures, bancs amb respatller, rampes i bus. Les terrasses i els patinets al pas li dificulten moure’s, però gaudeix veient gent a la plaça.",
+    "relationships": {},
+    "memory": [],
+    "satisfaction": 60,
+    "aiModifier": 0,
+    "unlockMilestone": "vila"
+  },
+  {
+    "id": "amina",
+    "name": "Amina",
+    "age": 34,
+    "groupIds": [
+      "families",
+      "nouvinguts"
+    ],
+    "home": {
+      "x": 17,
+      "y": 8
+    },
+    "work": {
+      "x": 21,
+      "y": 12
+    },
+    "routine": [
+      {
+        "period": "mati",
+        "destination": "office",
+        "cell": null
+      },
+      {
+        "period": "tarda",
+        "destination": "school",
+        "cell": null
+      },
+      {
+        "period": "nit",
+        "destination": "home",
+        "cell": null
+      },
+      {
+        "period": "matinada",
+        "destination": "home",
+        "cell": null
+      }
+    ],
+    "needs": {
+      "quiet": 0.7,
+      "safety": 0.7,
+      "activity": 0.5,
+      "accessibility": 0.6,
+      "cleanliness": 0.8,
+      "mobility": 0.6
+    },
+    "personality": "Administrativa i mare de dos infants; va arribar a Lleida fa dos anys. Vol escola, joc i centre cívic i sentir-se part del barri. Fa de pont entre famílies, aprèn català i ja el parla amb el veïnat.",
+    "relationships": {},
+    "memory": [],
+    "satisfaction": 60,
+    "aiModifier": 0,
+    "unlockMilestone": "ciutat_petita"
+  },
+  {
+    "id": "marta",
+    "name": "Marta",
+    "age": 38,
+    "groupIds": [
+      "dones_nit"
+    ],
+    "home": {
+      "x": 18,
+      "y": 8
+    },
+    "work": {
+      "x": 22,
+      "y": 12
+    },
+    "routine": [
+      {
+        "period": "mati",
+        "destination": "home",
+        "cell": null
+      },
+      {
+        "period": "tarda",
+        "destination": "home",
+        "cell": null
+      },
+      {
+        "period": "nit",
+        "destination": "hospital",
+        "cell": null
+      },
+      {
+        "period": "matinada",
+        "destination": "hospital",
+        "cell": null
+      }
+    ],
+    "needs": {
+      "quiet": 0.9,
+      "safety": 1,
+      "activity": 0.5,
+      "accessibility": 0.4,
+      "cleanliness": 0.5,
+      "mobility": 0.9
+    },
+    "personality": "Infermera de torn de nit. Necessita dormir de dia i moure’s segura de matinada; el trànsit i les obres li trenquen el descans. Fa servir el carril bici cada dia i valora una ciutat activa amb horaris diversos.",
+    "relationships": {},
+    "memory": [],
+    "satisfaction": 60,
+    "aiModifier": 0,
+    "unlockMilestone": "ciutat"
+  },
+  {
+    "id": "ramon",
+    "name": "Ramon",
+    "age": 55,
+    "groupIds": [
+      "comerciants"
+    ],
+    "home": {
+      "x": 19,
+      "y": 8
+    },
+    "work": {
+      "x": 23,
+      "y": 12
+    },
+    "routine": [
+      {
+        "period": "mati",
+        "destination": "shop",
+        "cell": null
+      },
+      {
+        "period": "tarda",
+        "destination": "shop",
+        "cell": null
+      },
+      {
+        "period": "nit",
+        "destination": "square",
+        "cell": null
+      },
+      {
+        "period": "matinada",
+        "destination": "home",
+        "cell": null
+      }
+    ],
+    "needs": {
+      "quiet": 0.3,
+      "safety": 0.5,
+      "activity": 0.9,
+      "accessibility": 0.5,
+      "cleanliness": 0.8,
+      "mobility": 0.6
+    },
+    "personality": "Comerciant que organitza l’associació. Vol gent passejant, carrers de vianants i botigues netes. Li molesta la brutícia del cap de setmana; recorda que de jove també sortia fins tard i defensa espais d’oci.",
+    "relationships": {},
+    "memory": [],
+    "satisfaction": 60,
+    "aiModifier": 0,
+    "unlockMilestone": "capital"
+  }
+]

@@ -1,0 +1,516 @@
+/** Shared contracts. Coordinates are grid cells, never world coordinates. */
+export type Franja = "mati" | "tarda" | "nit" | "matinada";
+export type Speed = 0 | 1 | 2 | 4;
+export type ColectivoId = "joves" | "gent_gran" | "families" | "comerciants" | "dones_nit" | "mobilitat_reduida" | "nouvinguts" | "estudiants";
+export type LayerId = "noise" | "light" | "activity" | "cleanliness" | "accessibility" | "traffic";
+export type NeedId = "quiet" | "safety" | "activity" | "accessibility" | "cleanliness" | "mobility";
+export type TileType = "grass" | "water" | "road" | "bridge" | "hill" | "park" | "building" | "zone";
+export type RoadType = "carrer" | "avinguda" | "vianants";
+export type CatalogCategory = "roads" | "zones" | "services" | "furniture" | "transport" | "policies";
+export type ZoneType = "residential" | "commercial" | "work";
+export type MilestoneId = "poble" | "vila" | "ciutat_petita" | "ciutat" | "capital";
+export type IndicatorId = "coexistence" | "perceivedSafety" | "noise" | "cleanliness" | "mobility" | "inclusion" | "publicSpaceUse" | "activity" | "cost";
+export type IncidentResponse = "sanction" | "educate" | "infrastructure" | "ignore";
+export type IncidentType = "litter" | "dog_fouling" | "graffiti" | "parked_scooters" | "night_shouting";
+export type AssemblyStance = "accepta" | "negocia" | "rebutja";
+export type AssemblyOutcome = "consens" | "majoria" | "sense_acord";
+export type ResponseSource = "ai" | "fallback" | "demo";
+export type Emotion = "happy" | "angry" | "worried" | "hopeful" | "neutral";
+export type OptionAction = "measure" | "assembly" | "ignore";
+export type WalkFeeling = "safe" | "unsafe" | "comfortable";
+export type DensityLevel = 1 | 2 | 3;
+export const COLECTIVOS = ["joves", "gent_gran", "families", "comerciants", "dones_nit", "mobilitat_reduida", "nouvinguts", "estudiants"] as const satisfies readonly ColectivoId[];
+export const CATALOG_CATEGORY_LABELS: Record<CatalogCategory, string> = { roads: "Carrers", zones: "Zones", services: "Serveis", furniture: "Mobiliari", transport: "Transport", policies: "Polítiques" };
+export type NeedWeights = Record<NeedId, number>;
+export type ColectivoScores = Record<ColectivoId, number>;
+export type CityIndicators = Record<IndicatorId, number>;
+export type LayerValues = Record<LayerId, number>;
+export type ColectivoDeltas = Partial<Record<ColectivoId, number>>;
+export type IndicatorDeltas = Partial<Record<IndicatorId, number>>;
+export type ImpactTarget = { kind: "protagonist"; id: string } | { kind: "colectivo"; id: ColectivoId };
+export type PolicyScope = { kind: "city" } | { kind: "cells"; cells: Cell[] };
+export type Perspective = { kind: "protagonist"; id: string } | { kind: "colectivo"; id: ColectivoId };
+
+export interface Cell {
+  x: number;
+  y: number;
+}
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface Road {
+  cell: Cell;
+  type: RoadType;
+  bikeLane: boolean;
+}
+
+export interface Zone {
+  cell: Cell;
+  type: ZoneType;
+}
+
+export interface Building {
+  uid: string;
+  cell: Cell;
+  zone: ZoneType;
+  density: DensityLevel;
+  residents: number;
+  jobs: number;
+  occupancy: number;
+  satisfaction: number;
+}
+
+export interface Landmark {
+  id: string;
+  name: string;
+  cell: Cell;
+  size: Size;
+}
+
+export interface MapData {
+  width: number;
+  height: number;
+  tiles: Array<TileType>;
+  initialRoads: Array<Road>;
+  initialBuildings: Array<Building>;
+  landmarks: Array<Landmark>;
+}
+
+export interface CatalogLayerEffect {
+  layer: LayerId;
+  delta: number;
+  radius: number;
+  periods: Array<Franja>;
+}
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+  category: CatalogCategory;
+  cost: number;
+  maintenancePerSecond: number;
+  incomePerSecond: number;
+  unlockMilestone: MilestoneId;
+  size: Size;
+  radius: number;
+  effects: Array<CatalogLayerEffect>;
+  requiresRoad: boolean;
+  roadType: RoadType | null;
+  bikeLane: boolean;
+  zoneType: ZoneType | null;
+  incomeDuringEventsOnly: boolean;
+}
+
+export interface PlacedItem {
+  uid: string;
+  itemId: string;
+  cell: Cell;
+}
+
+export interface GameTime {
+  /** Zero-based game day; day 0 is Monday. */
+  day: number;
+  /** Monday = 0, Sunday = 6. */
+  dayOfWeek: number;
+  /** Fraction in [0, 1]. */
+  dayProgress: number;
+  period: Franja;
+  speed: Speed;
+}
+
+export interface ColectivoProfile {
+  id: ColectivoId;
+  name: string;
+  weights: NeedWeights;
+}
+
+export interface RoutineEntry {
+  period: Franja;
+  destination: string;
+  cell: Cell | null;
+}
+
+export interface MemoryEntry {
+  id: string;
+  day: number;
+  text: string;
+  modifier: number;
+  causeId: string | null;
+}
+
+export interface Protagonist {
+  id: string;
+  name: string;
+  age: number;
+  groupIds: Array<ColectivoId>;
+  home: Cell;
+  work: Cell | null;
+  routine: Array<RoutineEntry>;
+  needs: NeedWeights;
+  personality: string;
+  relationships: Record<string, string>;
+  memory: Array<MemoryEntry>;
+  satisfaction: number;
+  aiModifier: number;
+  unlockMilestone: MilestoneId;
+}
+
+export interface HappinessSnapshot {
+  general: number;
+  byGroup: ColectivoScores;
+  byProtagonist: Record<string, number>;
+}
+
+export interface Impact {
+  target: ImpactTarget;
+  delta: number;
+  memory: string | null;
+}
+
+export interface LayerEffect {
+  layer: LayerId;
+  center: Cell;
+  radius: number;
+  delta: number;
+  periods: Array<Franja>;
+}
+
+export interface PolicyEffects {
+  layers: Array<CatalogLayerEffect>;
+  groupDeltas: ColectivoDeltas;
+  indicatorDeltas: IndicatorDeltas;
+  incidentMultiplier: number;
+  delayDays: number;
+}
+
+export interface Policy {
+  id: string;
+  name: string;
+  costPerMinute: number;
+  incomePerMinute: number;
+  unlockMilestone: MilestoneId;
+  effects: PolicyEffects;
+  weekdays: number[];
+  periods: Franja[];
+}
+
+export interface ActivePolicy {
+  id: string;
+  scope: PolicyScope;
+}
+
+export interface ConflictOption {
+  id: string;
+  text: string;
+  cost: number;
+  action: OptionAction;
+}
+
+export interface Conflict {
+  id: string;
+  title: string;
+  description: string;
+  cell: Cell;
+  protagonistIds: Array<string>;
+  groupIds: Array<ColectivoId>;
+  severity: number;
+  options: Array<ConflictOption>;
+}
+
+export interface Resolution {
+  summary: string;
+  impacts: Array<Impact>;
+  layerEffects: Array<LayerEffect>;
+  headline: string | null;
+  resolved: boolean;
+}
+
+export interface ResolvedConflict {
+  conflict: Conflict;
+  resolution: Resolution;
+  day: number;
+}
+
+export interface CivicIncident {
+  id: string;
+  type: IncidentType;
+  cell: Cell;
+  description: string;
+  responses: Array<IncidentResponse>;
+}
+
+export interface Petition {
+  id: string;
+  colectivo: ColectivoId;
+  text: string;
+  signatures: number;
+  createdDay: number;
+  addressed: boolean;
+}
+
+export interface Protest {
+  id: string;
+  petitionId: string;
+  colectivo: ColectivoId;
+  cells: Array<Cell>;
+  remainingGameSeconds: number;
+}
+
+export interface AssemblyMessage {
+  protagonistId: string;
+  text: string;
+  stance: AssemblyStance | null;
+}
+
+export interface AssemblyProposal {
+  id: string;
+  text: string;
+}
+
+export interface DecisionRecord {
+  id: string;
+  day: number;
+  kind: string;
+  summary: string;
+  impacts: Array<Impact>;
+}
+
+export interface LayerSample {
+  cell: Cell;
+  values: LayerValues;
+}
+
+export interface CityContext {
+  time: GameTime;
+  milestone: MilestoneId;
+  population: number;
+  money: number;
+  indicators: CityIndicators;
+  happiness: HappinessSnapshot;
+  layerSamples: Array<LayerSample>;
+  recentDecisions: Array<DecisionRecord>;
+  activeConflicts: Array<Conflict>;
+}
+
+export interface LayerChange {
+  cell: Cell;
+  before: LayerValues;
+  after: LayerValues;
+}
+
+export interface Reaction {
+  protagonistId: string;
+  phrase: string;
+  emotion: Emotion;
+  memoryModifier: number;
+  memory: string | null;
+}
+
+export interface ReactionsRequest {
+  protagonists: Array<Protagonist>;
+  change: string;
+  layerChanges: Array<LayerChange>;
+  time: GameTime;
+}
+
+export interface ReactionsResponse {
+  reactions: Array<Reaction>;
+  source: ResponseSource;
+}
+
+export interface DirectorRequest {
+  context: CityContext;
+  protagonists: Array<Protagonist>;
+  pastConflicts: Array<ResolvedConflict>;
+}
+
+export interface DirectorResponse {
+  conflict: Conflict | null;
+  source: ResponseSource;
+}
+
+export interface ResolveRequest {
+  conflict: Conflict;
+  optionId: string | null;
+  customMeasure: string | null;
+  protagonists: Array<Protagonist>;
+  context: CityContext;
+}
+
+export interface ResolveResponse {
+  resolution: Resolution;
+  source: ResponseSource;
+}
+
+export interface AssemblyTurnRequest {
+  conflict: Conflict;
+  protagonists: Array<Protagonist>;
+  history: Array<AssemblyMessage>;
+  proposal: string | null;
+  round: 0 | 1 | 2;
+  context: CityContext;
+}
+
+export interface AssemblyTurnResponse {
+  messages: Array<AssemblyMessage>;
+  proposals: Array<AssemblyProposal>;
+  outcome: AssemblyOutcome | null;
+  resolution: Resolution | null;
+  source: ResponseSource;
+}
+
+export interface FeedPost {
+  id: string;
+  authorId: string | null;
+  authorName: string;
+  text: string;
+}
+
+export interface FeedRequest {
+  context: CityContext;
+  protagonists: Array<Protagonist>;
+  trigger: string;
+}
+
+export interface FeedResponse {
+  posts: Array<FeedPost>;
+  headline: string | null;
+  source: ResponseSource;
+}
+
+export interface HappinessHistoryEntry {
+  day: number;
+  happiness: HappinessSnapshot;
+}
+
+export interface ChronicleVoice {
+  protagonistId: string;
+  text: string;
+}
+
+export interface ChronicleRequest {
+  context: CityContext;
+  /** At least three protagonists to provide three distinct voices. */
+  protagonists: Array<Protagonist>;
+  decisions: Array<DecisionRecord>;
+  happinessHistory: Array<HappinessHistoryEntry>;
+}
+
+export interface ChronicleResponse {
+  title: string;
+  voices: Array<ChronicleVoice>;
+  closing: string;
+  source: ResponseSource;
+}
+
+export interface WalkSample {
+  cell: Cell;
+  layers: LayerValues;
+  visibility: number;
+  incidents: Array<CivicIncident>;
+}
+
+export interface WalkRequest {
+  protagonist: Protagonist;
+  period: Franja;
+  route: Array<WalkSample>;
+}
+
+export interface WalkPoint {
+  cell: Cell;
+  feeling: WalkFeeling;
+  reason: string;
+  proposalItemId: string | null;
+}
+
+export interface WalkResponse {
+  protagonistId: string;
+  summary: string;
+  points: Array<WalkPoint>;
+  source: ResponseSource;
+}
+
+export interface Milestone {
+  id: MilestoneId;
+  name: string;
+  population: number;
+  minimumBalance: number | null;
+  unlocks: Array<string>;
+  protagonistIds: Array<string>;
+}
+
+export interface GameState {
+  version: 1;
+  time: GameTime;
+  money: number;
+  roads: Array<Road>;
+  items: Array<PlacedItem>;
+  zones: Array<Zone>;
+  buildings: Array<Building>;
+  activePolicies: Array<ActivePolicy>;
+  protagonists: Array<Protagonist>;
+  happiness: HappinessSnapshot;
+  activeConflicts: Array<Conflict>;
+  resolvedConflicts: Array<ResolvedConflict>;
+  incidents: Array<CivicIncident>;
+  petitions: Array<Petition>;
+  protests: Array<Protest>;
+  decisions: Array<DecisionRecord>;
+  randomSeed: number;
+  milestone: MilestoneId;
+  indicators: CityIndicators;
+  happinessHistory: Array<HappinessHistoryEntry>;
+}
+
+export interface BuildPreview {
+  itemId: string;
+  cells: Array<Cell>;
+  valid: boolean;
+  cost: number;
+  radius: number;
+}
+
+export interface Heatmap {
+  layer: LayerId | null;
+  perspective: Perspective | null;
+  values: Array<number>;
+  width: number;
+  height: number;
+}
+
+/** Assembly is one multi-neighbor request per turn; streaming is transport-level. */
+export type AssemblyRequest = AssemblyTurnRequest;
+export type AssemblyResponse = AssemblyTurnResponse;
+
+/** Implemented by render; callbacks report logical grid coordinates. */
+export interface ViewAdapter {
+  initialize(map: MapData): void;
+  paintRoads(roads: readonly Road[]): void;
+  paintItems(items: readonly PlacedItem[]): void;
+  paintBuildings(buildings: readonly Building[]): void;
+  setPeriod(period: Franja): void;
+  setHeatmap(heatmap: Heatmap | null): void;
+  showBuildPreview(preview: BuildPreview | null): void;
+  showSpeechBubble(protagonistId: string, text: string): void;
+  showAlert(id: string, cell: Cell, text: string): void;
+  clearAlert(id: string): void;
+  onCellTap(callback: (cell: Cell) => void): () => void;
+  onStraightDrag(callback: (start: Cell, end: Cell) => void): () => void;
+  dispose(): void;
+}
+
+export interface BalanceConfig {
+  economy: { initialMoney: number; residentTaxPerSecond: number; commercialTaxPerSecond: number; happinessMultiplierBase: number; happinessMultiplierDivisor: number; refundRatio: number; roadMaintenancePerCellPerSecond: number; busLineMaintenancePerSecond: number };
+  time: { daySeconds: number; periods: Franja[]; speeds: Speed[]; autoPause: string[]; weekendDays: number[] };
+  ai: { minimumModifier: number; maximumModifier: number; timeoutRealSeconds: number; validationRetries: number; reactionsDebounceRealSeconds: number; feedIntervalRealSeconds: number };
+  happiness: { protagonistWeight: number; homeWeight: number; routeWeight: number; smoothingGameSeconds: number; abandonBelow: number; abandonAfterDays: number };
+  conflicts: { unresolvedPenaltyPerSeverityPerGameSecond: number; byMilestone: Record<MilestoneId, { maximumActive: number; intervalRealSeconds: number | null; scriptedTutorialOnly: boolean }> };
+  assembly: { maximumNegotiationRounds: number; consensusMinimum: number; consensusMaximum: number; consensusGlobalBonus: number; majorityAcceptDelta: number; majorityRejectDelta: number; noAgreementDelta: number; incomeReductionRatio: number; incomeReductionPeriods: number };
+  petitions: { happinessBelow: number; afterDays: number; addressedDelta: number; ignoredDelta: number };
+  protests: { durationPeriods: number; blocksTraffic: boolean; blocksCommerce: boolean };
+  chronicle: { intervalDays: number; decisionCount: number; voiceCount: number };
+  render: { maximumVisibleAgents: number };
+}

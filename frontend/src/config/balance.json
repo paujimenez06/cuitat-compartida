@@ -1,0 +1,112 @@
+{
+  "economy": {
+    "initialMoney": 5000,
+    "residentTaxPerSecond": 0.02,
+    "commercialTaxPerSecond": 0.5,
+    "happinessMultiplierBase": 0.5,
+    "happinessMultiplierDivisor": 100,
+    "refundRatio": 0.5,
+    "roadMaintenancePerCellPerSecond": 0.01,
+    "busLineMaintenancePerSecond": 0.2
+  },
+  "time": {
+    "daySeconds": 240,
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ],
+    "speeds": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "autoPause": [
+      "conflict",
+      "assembly",
+      "decision"
+    ],
+    "weekendDays": [
+      5,
+      6
+    ]
+  },
+  "ai": {
+    "minimumModifier": -15,
+    "maximumModifier": 15,
+    "timeoutRealSeconds": 8,
+    "validationRetries": 1,
+    "reactionsDebounceRealSeconds": 3,
+    "feedIntervalRealSeconds": 30
+  },
+  "happiness": {
+    "protagonistWeight": 3,
+    "homeWeight": 0.6,
+    "routeWeight": 0.4,
+    "smoothingGameSeconds": 3,
+    "abandonBelow": 25,
+    "abandonAfterDays": 2
+  },
+  "conflicts": {
+    "unresolvedPenaltyPerSeverityPerGameSecond": 0.05,
+    "byMilestone": {
+      "poble": {
+        "maximumActive": 1,
+        "intervalRealSeconds": null,
+        "scriptedTutorialOnly": true
+      },
+      "vila": {
+        "maximumActive": 1,
+        "intervalRealSeconds": 90,
+        "scriptedTutorialOnly": false
+      },
+      "ciutat_petita": {
+        "maximumActive": 2,
+        "intervalRealSeconds": 75,
+        "scriptedTutorialOnly": false
+      },
+      "ciutat": {
+        "maximumActive": 2,
+        "intervalRealSeconds": 60,
+        "scriptedTutorialOnly": false
+      },
+      "capital": {
+        "maximumActive": 3,
+        "intervalRealSeconds": 50,
+        "scriptedTutorialOnly": false
+      }
+    }
+  },
+  "assembly": {
+    "maximumNegotiationRounds": 2,
+    "consensusMinimum": 8,
+    "consensusMaximum": 15,
+    "consensusGlobalBonus": 3,
+    "majorityAcceptDelta": 5,
+    "majorityRejectDelta": -5,
+    "noAgreementDelta": -5,
+    "incomeReductionRatio": 0.5,
+    "incomeReductionPeriods": 1
+  },
+  "petitions": {
+    "happinessBelow": 30,
+    "afterDays": 1,
+    "addressedDelta": 10,
+    "ignoredDelta": -5
+  },
+  "protests": {
+    "durationPeriods": 0.5,
+    "blocksTraffic": true,
+    "blocksCommerce": true
+  },
+  "chronicle": {
+    "intervalDays": 7,
+    "decisionCount": 5,
+    "voiceCount": 3
+  },
+  "render": {
+    "maximumVisibleAgents": 150
+  }
+}

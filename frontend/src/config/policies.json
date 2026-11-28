@@ -1,0 +1,336 @@
+[
+  {
+    "id": "terrace_curfew",
+    "name": "Horari de terrasses fins a les 23 h",
+    "costPerMinute": 0,
+    "incomePerMinute": 0,
+    "unlockMilestone": "vila",
+    "effects": {
+      "layers": [
+        {
+          "layer": "noise",
+          "delta": -15,
+          "radius": 2,
+          "periods": [
+            "nit",
+            "matinada"
+          ]
+        }
+      ],
+      "indicatorDeltas": {},
+      "incidentMultiplier": 1,
+      "delayDays": 0,
+      "groupDeltas": {
+        "comerciants": -5,
+        "gent_gran": 8,
+        "joves": -4
+      }
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ]
+  },
+  {
+    "id": "zone_30",
+    "name": "Zona de 30 km/h",
+    "costPerMinute": 20,
+    "incomePerMinute": 0,
+    "unlockMilestone": "vila",
+    "effects": {
+      "layers": [
+        {
+          "layer": "noise",
+          "delta": -8,
+          "radius": 2,
+          "periods": [
+            "mati",
+            "tarda",
+            "nit",
+            "matinada"
+          ]
+        }
+      ],
+      "indicatorDeltas": {
+        "perceivedSafety": 5,
+        "mobility": -3
+      },
+      "incidentMultiplier": 1,
+      "delayDays": 0,
+      "groupDeltas": {
+        "families": 5,
+        "gent_gran": 5
+      }
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ]
+  },
+  {
+    "id": "civic_fines",
+    "name": "Multes per incivisme",
+    "costPerMinute": 0,
+    "incomePerMinute": 20,
+    "unlockMilestone": "vila",
+    "effects": {
+      "layers": [],
+      "indicatorDeltas": {
+        "coexistence": -2
+      },
+      "incidentMultiplier": 0.65,
+      "delayDays": 0,
+      "groupDeltas": {
+        "joves": -4,
+        "comerciants": 4
+      }
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ]
+  },
+  {
+    "id": "awareness_campaign",
+    "name": "Campanyes de sensibilització",
+    "costPerMinute": 40,
+    "incomePerMinute": 0,
+    "unlockMilestone": "vila",
+    "effects": {
+      "layers": [],
+      "indicatorDeltas": {},
+      "incidentMultiplier": 0.8,
+      "delayDays": 2,
+      "groupDeltas": {}
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ]
+  },
+  {
+    "id": "street_educators",
+    "name": "Educadors de carrer",
+    "costPerMinute": 60,
+    "incomePerMinute": 0,
+    "unlockMilestone": "ciutat_petita",
+    "effects": {
+      "layers": [],
+      "indicatorDeltas": {},
+      "incidentMultiplier": 0.6,
+      "delayDays": 0,
+      "groupDeltas": {
+        "joves": 6
+      }
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "nit",
+      "matinada"
+    ]
+  },
+  {
+    "id": "night_collection",
+    "name": "Recollida de brossa nocturna",
+    "costPerMinute": 50,
+    "incomePerMinute": 0,
+    "unlockMilestone": "vila",
+    "effects": {
+      "layers": [
+        {
+          "layer": "cleanliness",
+          "delta": 20,
+          "radius": 2,
+          "periods": [
+            "mati",
+            "tarda",
+            "nit",
+            "matinada"
+          ]
+        },
+        {
+          "layer": "noise",
+          "delta": 12,
+          "radius": 2,
+          "periods": [
+            "matinada"
+          ]
+        }
+      ],
+      "indicatorDeltas": {},
+      "incidentMultiplier": 1,
+      "delayDays": 0,
+      "groupDeltas": {}
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ]
+  },
+  {
+    "id": "night_bus",
+    "name": "Bus nocturn",
+    "costPerMinute": 70,
+    "incomePerMinute": 0,
+    "unlockMilestone": "ciutat_petita",
+    "effects": {
+      "layers": [
+        {
+          "layer": "accessibility",
+          "delta": 12,
+          "radius": 3,
+          "periods": [
+            "nit",
+            "matinada"
+          ]
+        },
+        {
+          "layer": "activity",
+          "delta": 8,
+          "radius": 3,
+          "periods": [
+            "nit",
+            "matinada"
+          ]
+        }
+      ],
+      "indicatorDeltas": {
+        "perceivedSafety": 8
+      },
+      "incidentMultiplier": 1,
+      "delayDays": 0,
+      "groupDeltas": {
+        "dones_nit": 8,
+        "estudiants": 6
+      }
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "nit",
+      "matinada"
+    ]
+  },
+  {
+    "id": "weekend_pedestrian",
+    "name": "Fer els carrers de vianants els caps de setmana",
+    "costPerMinute": 0,
+    "incomePerMinute": 0,
+    "unlockMilestone": "ciutat",
+    "effects": {
+      "layers": [
+        {
+          "layer": "activity",
+          "delta": 15,
+          "radius": 2,
+          "periods": [
+            "mati",
+            "tarda",
+            "nit",
+            "matinada"
+          ]
+        },
+        {
+          "layer": "traffic",
+          "delta": -15,
+          "radius": 2,
+          "periods": [
+            "mati",
+            "tarda",
+            "nit",
+            "matinada"
+          ]
+        }
+      ],
+      "indicatorDeltas": {
+        "mobility": -4
+      },
+      "incidentMultiplier": 1,
+      "delayDays": 0,
+      "groupDeltas": {
+        "comerciants": 6,
+        "mobilitat_reduida": -5
+      }
+    },
+    "weekdays": [
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ]
+  }
+]
