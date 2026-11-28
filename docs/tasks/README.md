@@ -54,10 +54,10 @@ Base: `docs/ipo/IPO.md` (hallazgos H1–H14, decisiones D1–D10), `docs/ipo/UI-
 | 021 | [Partir GameUI en componentes + tests de DOM](021-ui-componentes.md) | 1 | `ui/**`, `package.json` (happy-dom) | D1, H5 | Integrada (Claude) |
 | 028 | [Mapa y luz: huerta, cámara inicial, noche, tejados](028-mapa-y-luz.md) | 1 | `render/terrain.ts`, `render/buildings.ts`, `ThreeView.ts` (luz) | D9, H3 | Integrada (Codex + ajuste) |
 | 022 | [Barra de estado 44 px, ☰ y 🔔](022-barra-estado-menu-avisos.md) | 2 | `ui/hud/`, `ui/panels/{Menu,Notices,Milestone}Panel.ts` | D2, D3, H5, H10 | Pendiente |
-| 023 | [Barra de herramientas, cajón y Properament](023-barra-herramientas-cajon.md) | 2 | `ui/toolbar/`, `ui/DemandBars.ts` | D3, D10, H7, H9 | Pendiente |
-| 024 | [Capas, leyenda y capa localizada](024-capas-leyenda-localizada.md) | 2 | `ui/layers/`, `render/overlays.ts`, `app.ts` (bloque alcance) | D4, H1, H11 | Pendiente |
+| 023 | [Barra de herramientas, cajón y Properament](023-barra-herramientas-cajon.md) | 2 | `ui/toolbar/`, `ui/DemandBars.ts` | D3, D10, H7, H9 | Revisada, espera a la 022 |
+| 024 | [Capas, leyenda y capa localizada](024-capas-leyenda-localizada.md) | 2 | `ui/layers/`, `render/overlays.ts`, `app.ts` (bloque alcance) | D4, H1, H11 | Integrada (Codex) |
 | 025 | [PanelHost: un solo panel](025-panel-host.md) | 2 | `ui/panels/PanelHost.ts` + paneles, `preview.ts`, tarjetas | D1, H4, H6, H8 | Integrada (Claude) |
-| 026 | [Avisos en cola con prioridad](026-avisos-en-cola.md) | 2 | `ui/notify/`, `app.ts` (solo `ui.notify`) | D5, H2 | Pendiente |
+| 026 | [Avisos en cola con prioridad](026-avisos-en-cola.md) | 2 | `ui/notify/`, `app.ts` (solo `ui.notify`) | D5, H2 | Integrada (Codex) |
 | 027 | [Cámara con teclado, atajos y gestos](027-camara-y-atajos.md) | 2 | `render/input.ts`, `ThreeView.ts` (cámara), `app/shortcuts.ts` | D6, H12 | Integrada (Claude) |
 | 030 | [Ritmo sin cortes y feedback después](030-ritmo-y-feedback.md) | 3 | `engine/index.ts`, `app.ts`, `render/overlays.ts`, `ui/notify/Celebration.ts` | D5, D8, H13, H14 | Pendiente |
 | 031 | [Transparencia IA, informe imprimible, taller](031-transparencia-ia-y-taller.md) | 3 | `ui/ai/`, tarjetas, `AssemblyChat`, `MandateReview`, `ai/`, `docs/TALLER.md` | JURAT E1, E3 | Integrada (Claude) |
