@@ -1,6 +1,6 @@
 # Tarea 007 — IA en el backend
 
-**Estado:** Pendiente
+**Estado:** En revisión (Claude)
 **Carpeta de trabajo:** `~/hackeps/cuitat-007` (worktree ya creado, rama `task/007-ia-backend` ya activa: **no cambies de rama**).
 **Carpetas permitidas:** `backend/` **excepto `app/schemas.py`** (si necesitas un cambio de contrato, `docs/CONTRACT_REQUESTS.md`).
 **No toques:** `frontend/`.
@@ -50,15 +50,103 @@ Con un **cliente de Anthropic falso** (sin red ni clave):
 Cualquier cambio en el frontend (el cliente `src/ai/` será otra tarea).
 
 ## Criterios de aceptación
-- [ ] `pytest` pasa sin red ni clave.
+- [x] `pytest` pasa sin red ni clave (82 pruebas).
 - [ ] Con una clave real en `backend/.env` (si Pau la tiene), una llamada manual a `/api/reactions` y otra a `/api/assembly` devuelven `source: "ai"` en catalán correcto. Si no hay clave, indícalo en el informe.
-- [ ] Ningún archivo del repo contiene una clave.
-- [ ] `backend/README.md` explica cómo arrancar, cómo activar el modo demo y el de grabación, y cómo probar cada ruta con `curl`.
+- [x] Revisión de los 89 archivos versionados/nuevos sin coincidencias de claves; `.env` no está versionado y no existe en este worktree.
+- [x] `backend/README.md` explica cómo arrancar, cómo activar el modo demo y el de grabación, y cómo probar cada ruta con `curl`.
 
 ---
 
 ## Informe de Codex
-*(Rellenar al terminar: archivos, comandos y resultados, latencias medidas, decisiones, dudas.)*
+### Resultado
+
+Las siete rutas generan narrativa mediante el SDK oficial, validan el JSON y
+recurren al respaldo cuando hace falta. La asamblea ofrece además streaming por
+SSE, con un mensaje por vecino y una respuesta final validada. Se puede grabar
+una sesión real y reproducirla después sin conexión.
+
+### Archivos creados o modificados
+
+- Nuevos: `backend/app/ai/__init__.py`, `gateway.py`, `validation.py`,
+  `representation_patterns.json`, `demo.py`, `streaming.py` y `README.md`.
+- Modificados: `backend/app/main.py`, `backend/app/settings.py`,
+  `backend/.env.example`; rutas `reactions.py`, `director.py`, `assembly.py`,
+  `feed.py`, `chronicle.py`, `walk.py`.
+- Prompts: `_tone.md`, `_glossary.md`, `reactions.md`, `director.md`, `resolve.md`,
+  `assembly.md`, `feed.md`, `chronicle.md`, `walk.md` y su `README.md`; dos ejemplos
+  JSON por rol, también comprobados por las pruebas.
+- Nuevas pruebas: `backend/tests/conftest.py`, `test_gateway.py`,
+  `measure_assembly.py`. Documentación actualizada en `backend/README.md`,
+  `backend/app/README.md`, `backend/app/routes/README.md`,
+  `backend/app/demo/README.md`, `backend/tests/README.md` y este informe.
+- Sin cambios en `frontend/`, `backend/app/schemas.py`, dependencias ni rama.
+
+### Comandos y resultados
+
+Se reutilizó el Python 3.11 con las dependencias ya instaladas en
+`~/hackeps/cuitat-compartida/backend/.venv/bin/python`, sin instalar paquetes.
+Desde `backend/`:
+
+- `PYTHONDONTWRITEBYTECODE=1 <python> -m pytest -q -p no:cacheprovider`:
+  **82 passed in 0.20s**. Los tests bloquean conexiones de sockets e ignoran
+  las credenciales locales; cubren las siete rutas y todos los casos de E.
+- `PYTHONDONTWRITEBYTECODE=1 <python> -m tests.measure_assembly`: 20 turnos por
+  modo, resultados en la tabla inferior.
+- Arranque real de `uvicorn app.main:app --host 127.0.0.1 --port 18707` y `curl`
+  a health, las siete rutas JSON y assembly/stream: correctos, `source=fallback`
+  sin clave; SSE emite tres mensajes y un evento final. Servidor detenido al terminar.
+- `npm run build`: correcto en una copia temporal del frontend de esta rama,
+  reutilizando node_modules del worktree 002. No se escribió en frontend/.
+  Aviso ya existente de bundle mayor de 500 kB; queda fuera de esta tarea.
+- `git diff --check`: correcto. Rama conservada: `task/007-ia-backend`.
+- Revisión de los 89 archivos versionados/nuevos con patrones de claves de API:
+  sin coincidencias. `backend/.env` no está versionado ni existe aquí.
+
+### Latencias medidas
+
+Milisegundos, sin red. Son medidas del gateway con cliente falso y del respaldo,
+**no tiempos de Claude**. Se usa una única llamada de streaming por intento y
+una prueba adicional retiene el resto del JSON hasta haber recibido el primer
+mensaje, para verificar que la emisión es incremental de verdad.
+
+| Modo | Primer mensaje p50 / p95 | Turno completo p50 / p95 |
+| --- | --- | --- |
+| Cliente falso, source=ai | 0,916 / 1,223 ms | 1,449 / 1,832 ms |
+| Respaldo local | 0,110 / 0,139 ms | 0,120 / 0,159 ms |
+
+Los objetivos de <3 s / <5 s con Claude real quedan pendientes por falta de clave.
+
+### Decisiones
+
+- Un gateway asíncrono compartido, con timeout de pared de 8 s por intento y
+  reintentos internos del SDK desactivados. Solo la salida inválida se reintenta
+  una vez; timeout o error de API pasan directamente a respaldo.
+- Límites antes de validar con los modelos existentes: felicidad ±15, gravedad
+  1–3 y textos acotados. Se inspecciona representación antes de truncar para
+  evitar ocultar un texto problemático al final. Identificadores, voces, votos,
+  ubicaciones observadas y propuestas de catálogo también se comprueban.
+- Caché TTL/LRU en memoria por rol, modelo y hash de la petición normalizada;
+  solo guarda respuestas válidas de IA y devuelve copias independientes.
+- Demo: primero hash exacto, luego selectores estables y después el mayor número
+  de selectores iguales de esa ruta. Las grabaciones incompatibles con las
+  personas/casillas actuales se descartan; sin candidata válida se usa respaldo.
+  Se guardan solo respuesta, hash y selectores, nunca clave ni contexto completo.
+- SSE emite `message` y `final`; `reset` elimina mensajes provisionales si el
+  resto falla y hay que reintentar o usar respaldo. Los efectos se aplican solo
+  a partir del final. El parser acepta cualquier orden de claves JSON; el prompt
+  pide messages primero para optimizar la latencia.
+- No se han añadido dependencias ni solicitado cambios de contrato.
+
+### Limitaciones y criterios pendientes
+
+- No hay clave configurada: no se han podido ejecutar las llamadas reales a
+  reactions y assembly, revisar su catalán real ni medir su latencia. El criterio
+  manual queda sin marcar por este motivo, tal como permite la tarea.
+- No se incluyen grabaciones reales inventadas: RECORD_DEMO debe utilizarse con
+  una clave y revisar los textos antes de la presentación. El flujo de grabación
+  y reproducción sí está probado con cliente falso y sin conexión.
+- El validador de representación es una lista ampliable de patrones; no sustituye
+  la revisión humana de las respuestas grabadas descrita en el GDD.
 
 ## Revisión del supervisor
 *(Lo rellena Claude.)*

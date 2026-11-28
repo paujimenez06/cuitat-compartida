@@ -1,10 +1,10 @@
-"""Fallback API routes; AI integration is a later task."""
-from fastapi import APIRouter
+"""Validated reactions generation with offline fallback."""
+from fastapi import APIRouter, Request
 from app import schemas as s
-from app.routes import fallbacks
+from app.ai.gateway import get_gateway
 
 router = APIRouter()
 
 @router.post('/reactions', response_model=s.ReactionsResponse)
-def reactions(request: s.ReactionsRequest) -> s.ReactionsResponse:
-    return fallbacks.reactions(request)
+async def reactions(request: s.ReactionsRequest, http_request: Request) -> s.ReactionsResponse:
+    return await get_gateway(http_request).generate('reactions', request)
