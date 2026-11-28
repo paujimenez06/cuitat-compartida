@@ -16,6 +16,8 @@ Franja = Literal['mati', 'tarda', 'nit', 'matinada']
 Speed = Literal[0, 1, 2, 4]
 ColectivoId = Literal['joves', 'gent_gran', 'families', 'comerciants', 'dones_nit', 'mobilitat_reduida', 'nouvinguts', 'estudiants']
 LayerId = Literal['noise', 'light', 'activity', 'cleanliness', 'accessibility', 'traffic']
+Side = Literal['n', 's', 'e', 'w']
+Placement = Literal['land', 'sidewalk']
 NeedId = Literal['quiet', 'safety', 'activity', 'accessibility', 'cleanliness', 'mobility']
 TileType = Literal['grass', 'water', 'road', 'bridge', 'hill', 'park', 'building', 'zone']
 RoadType = Literal['carrer', 'avinguda', 'vianants']
@@ -109,6 +111,8 @@ class Building(WireModel):
     cell: Cell
     zone: ZoneType
     density: DensityLevel
+    facing: Side | None = None
+    variant: int | None = None
     residents: int
     jobs: int
     occupancy: Unit
@@ -150,11 +154,13 @@ class CatalogItem(WireModel):
     bikeLane: bool
     zoneType: ZoneType | None
     incomeDuringEventsOnly: bool
+    placement: Placement | None = None
 
 class PlacedItem(WireModel):
     uid: str
     itemId: str
     cell: Cell
+    side: Side | None = None
 
 class GameTime(WireModel):
     day: int

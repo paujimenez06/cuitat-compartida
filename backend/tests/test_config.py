@@ -20,7 +20,7 @@ def test_catalog_has_gdd_costs_and_progression():
     catalog = {item['id']: item for item in json.loads((CONFIG / 'catalog.json').read_text())}
     assert catalog['terrace']['incomePerSecond'] == 1.5
     assert catalog['bridge']['cost'] == 1500
-    assert catalog['streetlight']['maintenancePerSecond'] == .1
+    assert catalog['streetlight']['maintenancePerSecond'] == .06
     assert catalog['small_park']['size'] == {'width': 2, 'height': 2}
     assert catalog['event_stage']['incomeDuringEventsOnly'] is True
     for item_id in ['purple_point', 'civic_center']:

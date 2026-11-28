@@ -14,9 +14,7 @@
 
 ## Estado (main)
 - **Integradas:** 001–011 (fase 1: juego completo con IA, convivencia, asambleas, zonas, tráfico, balance), balance general, demo con `?demo` y panel de guion, **012** (fachada obligatoria, mobiliario en la acera, Enderrocar) y **013** (9 arquetipos de edificio por nivel, variedad, orientación, mobiliario dibujado en la acera). 224 tests.
-- **En curso: 018 — mapa 96 × 72**, rama `task/018-mapa`, carpeta `~/hackeps/cuitat-018`, commit `85f7fb0`:
-  - Hecho: geografía (Segre desplazado, paseo de ribera `park`, turó de Gardeny + landmark `gardeny`, 6 distritos), protagonistas (Marta y Ramon en Cappont; Jordi con la terraza de la plaza en su rutina, **ahora también en el generador**).
-  - Falta: (1) actualizar los tests del mapa real en `frontend/src/engine/grid.test.ts` (esperan 64 × 48); (2) rehacer `ROADS` de `frontend/src/demo/buildDemoSave.ts` para el mapa nuevo con manzanas de 2 de fondo (calle cada 3 casillas) en el sur (y 31–44, sin tocar Gardeny) y en Pardinyes (norte, x 24–50), y **subir de nivel algunos edificios** (la demo tiene los 154 en nivel 1 y no se ve la variedad de la 013); regenerar con `WRITE_DEMO_SAVE=1 npx vitest run src/demo`; (3) probar en el navegador (`?demo`), informe en la tarea, integrar.
+- **018 integrada:** mapa 96 × 72 (Segre, ribera, Gardeny, 6 distritos), demo con calles de manzanas de 2 de fondo en el sur y Pardinyes y edificios de nivel 1–3.
 
 ## Siguientes tareas (tanda 2 y 3), ya decididas con Pau
 Escribirlas como las anteriores (contratos primero, carpetas permitidas, criterios). Contratos aún no escritos.
