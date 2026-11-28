@@ -3,8 +3,8 @@
 > Léelo junto con `CLAUDE.md` (reglas), `AGENTS.md` (reglas para Codex) y `docs/tasks/README.md` (lista de tareas). El diseño completo está en `docs/GDD.md`; balance en `docs/BALANCE.md`; guion de demo en `docs/DEMO.md`.
 
 ## Cómo trabajamos
-- **Claude = integrador y supervisor.** Escribe las tareas en `docs/tasks/NNN-*.md`, escribe los contratos (`frontend/src/core/`), revisa, arregla lo pequeño e integra en `main`. A veces hace él mismo una tarea si Pau lo pide.
-- **Codex** (app de ChatGPT) ejecuta tareas grandes. **Gemini** (Antigravity) solo tareas pequeñas de datos/textos/tests (`docs/tasks/gemini/`).
+- **Claude hace todas las tareas él mismo** (ya no se usa Codex): escribe la tarea en `docs/tasks/NNN-*.md` (corta), contratos en `frontend/src/core/`, código, tests, prueba en el navegador, informe e integración en `main`.
+- **Gemini** (Antigravity, carpeta `~/hackeps/cuitat-gemini`, rama `task/gemini-datos`) hace en paralelo solo tareas pequeñas de datos/textos (`docs/tasks/gemini/`). Claude las revisa e integra cuando Pau avise, y puede escribir más tareas pequeñas para Gemini que no toquen los mismos archivos que la tarea en curso.
 - **Paralelismo:** cada tarea en su propio worktree: `git worktree add -b task/NNN-x ~/hackeps/cuitat-NNN main`. Avisar siempre a Pau de qué tareas pueden ir en paralelo y en qué carpeta. Dos tareas no pueden tocar los mismos archivos.
 - **Integrar:** `git merge --no-ff task/...` en `~/hackeps/cuitat-compartida` (que está en `main`), `npm run build` + `npm test` en `frontend/`, `pytest` en `backend/`, escribir la revisión al final de la tarea, marcarla en `docs/tasks/README.md`, push, `git worktree remove`.
 - Codex a veces trabaja en una **copia temporal** (`/private/tmp/...`) y no copia el resultado: si una tarea "no tiene cambios", buscar ahí.
@@ -26,7 +26,7 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 - **014 Ver el alcance:** al elegir herramienta se abre su capa; mapa verde/rojo de la diferencia antes de confirmar; iconos ▲▼ sobre casas y vecinos afectados; resumen "Afecta 34 cases…"; **iconos de problema** sobre edificios (🔊 🌑 🗑️ 🚶 💶) y "Per què no estan contents?" (3 causas).
 - **015 Marxa exploratòria + misiones:** UI de la marxa (el backend `/api/walk` y el cliente ya existen), misiones cortas que hacen de tutorial, deshacer la última acción.
 - **Final (Claude):** integrar, rebalancear economía/fiestas, regenerar la demo (96 × 72, empezando a 9 de mayo, 2 días antes de la Festa Major), actualizar `docs/DEMO.md`, ensayo.
-- **Paralelismo:** 020 ∥ 019 ∥ 016 cuando la 018 esté integrada (016 y 019 dependen de los datos de Gemini). Después 014 ∥ 015.
+- **Orden recomendado (Claude, una tras otra):** 018 → 020 → 019 (usa `events.json` de Gemini G2) → 016 (usa `monuments.json` de G1) → 014 → 015 → final. Mientras, Gemini hace tareas pequeñas en paralelo.
 
 ## Pendientes conocidos
 - Probar la **IA real** con una clave en `backend/.env` y grabar el modo demo (`RECORD_DEMO=true`, luego `DEMO_MODE=true`).
