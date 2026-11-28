@@ -37,7 +37,8 @@ export const catalog = [
 export const colectivos = colectivosData as ColectivoProfile[];
 export const milestones = milestonesData as Milestone[];
 export const policies = policiesData as Policy[];
-export const protagonists = protagonistsData as Protagonist[];
+// Each protagonist has different relationship keys, so TypeScript infers a union: cast via unknown (validated by tests).
+export const protagonists = protagonistsData as unknown as Protagonist[];
 export const scriptedConflicts = conflictsData as Conflict[];
 export const map = mapData as MapData;
 export const events = eventsData as FestivalEvent[];
