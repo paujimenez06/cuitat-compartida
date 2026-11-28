@@ -59,3 +59,12 @@ export function junctionDelay(hasLight: boolean, load: number): number {
 
 /** BPR travel-time factor: free flow up to about the capacity, then quickly slower. */
 export const congestionFactor = (load: number): number => 1 + 0.15 * Math.max(0, load) ** 4;
+
+/** Task 037: the most jammed street cells (load above `threshold`), worst first, at most `limit`. */
+export function jamCells(grid: { width: number; congestion: Float32Array }, roads: readonly Road[], threshold = 1, limit = 8): Array<{ cell: Cell; load: number }> {
+  return roads.filter(road => road.type !== 'vianants')
+    .map(road => ({ cell: road.cell, load: grid.congestion[road.cell.y * grid.width + road.cell.x] ?? 0 }))
+    .filter(entry => entry.load > threshold)
+    .sort((a, b) => b.load - a.load || a.cell.y - b.cell.y || a.cell.x - b.cell.x)
+    .slice(0, limit);
+}

@@ -8,6 +8,11 @@ beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(0); });
 afterEach(() => { for (const queue of queues.splice(0)) queue.destroy(); vi.useRealTimers(); });
 
 describe('priority queue', () => {
+  it('task 037: a "not allowed" warning goes before rewards and information, after conflicts', () => {
+    const queue = make(1); queue.push('busy');
+    queue.push('info'); queue.push('reward', { priority: 'reward' }); queue.push('no', { priority: 'warning' }); queue.push('conflict', { priority: 'conflict' });
+    expect(labels(queue, 'waiting')).toEqual(['conflict', 'no', 'reward', 'info']);
+  });
   it('uses two desktop slots and orders waiting notices by priority then FIFO', () => {
     const queue = make(); queue.push('A'); queue.push('B'); queue.push('Info');
     queue.push('Reward', { priority: 'reward' }); queue.push('Conflict', { priority: 'conflict' });

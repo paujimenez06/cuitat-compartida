@@ -21,6 +21,7 @@ import { createCityFixture } from './app/fixtures';
 import { AFTER_MARKERS_MS, COIN_EVERY_MS, afterMarkers, coinMarkers, dailySummary, daySnapshot } from './app/feedback';
 import { Celebration } from './ui/notify/Celebration';
 import { reducedMotion } from './ui/settings/a11y';
+import { jamCells, lightColour } from './sim/roads';
 import { UiRefresh } from './app/uiRefresh';
 import { FpsMeter, type DrawInfo } from './dev/fps';
 import { trackMissions } from './app/missions';
@@ -123,7 +124,11 @@ export function startGame(): GameSession {
   const refreshProblems = (now: number): void => {
     if (now - lastProblems < 3000) return;
     lastProblems = now;
-    if (tool || special || pending) { view.setMarkers('problems', []); return; }
+    if (tool || special || pending) { view.setMarkers('problems', []); view.setMarkers('jams', []); return; }
+    // Task 037: 🚗 over the most jammed streets (traffic above the street's capacity).
+    view.setMarkers('jams', jamCells(city.traffic, engine.state.roads).map(({ cell, load }) => ({
+      id: `jam-${cell.x}-${cell.y}`, cell, text: '🚗', tone: 'problem' as const,
+      title: `Embús: el carrer va al ${Math.round(load * 100)} % de la seva capacitat. Una avinguda, un semàfor o el bus ho poden alleujar.` })));
     const problems = homeProblems(baseMap, engine.state, engine.config, { onlyBelow: 50, limit: 25 });
     view.setMarkers('problems', problems.filter(entry => entry.causes.length).map(entry => ({
       id: entry.building.uid, cell: entry.building.cell, text: entry.causes[0].icon, tone: 'problem' as const,
@@ -548,10 +553,20 @@ export function startGame(): GameSession {
     if (dirty) { refreshHeat(); dirty = false; }
   };
   updateUI(); view.setPeriod(engine.state.time.period); repaint(); mandate.check();
+  // Task 037: traffic light colours follow game time; the view is told only when a phase changes.
+  let lightSignature = '';
+  const refreshLights = (): void => {
+    const lights = engine.state.items.filter(item => item.itemId === 'semafor');
+    if (!lights.length) { if (lightSignature) { lightSignature = ''; threeView.setTrafficLights([]); } return; }
+    const seconds = (engine.state.time.day + engine.state.time.dayProgress) * engine.config.balance.time.daySeconds;
+    const states = lights.map(item => ({ cell: item.cell, ns: lightColour(item.cell, 'ns', seconds), ew: lightColour(item.cell, 'ew', seconds) }));
+    const signature = states.map(state => `${state.cell.x},${state.cell.y}:${state.ns}${state.ew}`).join('|');
+    if (signature !== lightSignature) { lightSignature = signature; threeView.setTrafficLights(states); }
+  };
   const animate = (now: number): void => {
     const logicStart = performance.now();
     engine.advance(Math.min(Math.max(0, (now-last)/1000), 0.25)); last = now;
-    view.setDayProgress((engine.state.time.dayProgress+0.3)%1); repaint(); refreshProblems(now);
+    view.setDayProgress((engine.state.time.dayProgress+0.3)%1); repaint(); refreshProblems(now); refreshLights();
     uiRefresh.tick(now);
     fpsMeter?.frame(now, { logicMs: performance.now() - logicStart });
     frames++;

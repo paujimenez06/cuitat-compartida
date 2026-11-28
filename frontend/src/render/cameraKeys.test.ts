@@ -79,11 +79,21 @@ describe("long press (touch)", () => {
     camera.position.set(0, 60, 0.01); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
     const controls = { enablePan: true } as never;
     const tap = vi.fn(), hold = vi.fn();
-    const input = new GridInput(canvas, map, camera, controls, () => false, tap, () => {}, () => {}, () => {}, hold);
+    const roadTool = { active: false };
+    const input = new GridInput(canvas, map, camera, controls, () => roadTool.active, tap, () => {}, () => {}, () => {}, hold);
     const pointer = (type: string, pointerType = "touch", x = 400) =>
       canvas.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType, button: 0, clientX: x, clientY: 300 }));
-    return { input, tap, hold, pointer };
+    return { input, tap, hold, pointer, roadTool };
   };
+
+  it("task 037: never while tracing a street (a hold must not cancel the street)", () => {
+    vi.useFakeTimers();
+    const { hold, pointer, roadTool } = setup();
+    roadTool.active = true;
+    pointer("pointerdown");
+    vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+    expect(hold).not.toHaveBeenCalled();
+  });
 
   it("holding 500 ms fires the long press and the release is not a tap", () => {
     vi.useFakeTimers();

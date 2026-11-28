@@ -197,11 +197,31 @@ const SIDEWALK_EDGE: Record<NonNullable<PlacedItem["side"]>, { x: number; z: num
 const OPPOSITE = { n: "s", s: "n", e: "w", w: "e" } as const;
 
 /** Each object is a small composition; primitives are batched across all items. */
+/**
+ * Task 037: traffic light heads on the four corners of a junction cell. Heads on the north-west and south-east
+ * corners show the colour for north–south traffic; the other two for east–west traffic.
+ */
+export const TRAFFIC_LIGHT_HEADS: ReadonlyArray<{ x: number; z: number; axis: "ns" | "ew" }> = [
+  { x: -0.44, z: -0.44, axis: "ns" },
+  { x: 0.44, z: 0.44, axis: "ns" },
+  { x: 0.44, z: -0.44, axis: "ew" },
+  { x: -0.44, z: 0.44, axis: "ew" },
+];
+
 export function itemParts(map: MapData, items: readonly PlacedItem[]): Part[] {
   const parts: Part[] = [];
   for (const item of items) {
     // Task 016: parks, big services and monuments have their own models (render/monuments.ts).
     if (!item.side && bigItemParts(map, item, parts)) continue;
+    if (item.itemId === "semafor") {
+      // Task 037: four poles on the junction corners; the lamps are dynamic (render/trafficLights.ts).
+      const add = builder(parts, worldX(map, item.cell.x), worldZ(map, item.cell.y), 0.04);
+      for (const head of TRAFFIC_LIGHT_HEADS) {
+        add("cylinder", 0x2f3a3e, head.x, 0.38, head.z, 0.035, 0.76, 0.035);
+        add("box", 0x20282b, head.x, 0.84, head.z, 0.1, 0.2, 0.1);
+      }
+      continue;
+    }
     // Street furniture with a side stands on that sidewalk, small, facing the road (task 013).
     const side = item.side;
     const k = side ? 0.55 : 1;
