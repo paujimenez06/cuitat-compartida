@@ -24,6 +24,7 @@
 - **Gemini G4–G6 integradas** (restyle CSS, castillo de Gardeny, misiones).
 - **015 integrada:** marxa exploratòria (botón 🚶 Marxa), 13 misiones (no en `?demo`), botón Desfer. 
 - **Final integrada:** serveis municipals por habitante, impuestos con coste de satisfacción, demo el dimarts 9 de maig (Festa Major el 11), `DEMO.md` con 4 pasos, tests de tiempo con reintentos. **Todas las tareas de la lista están hechas.**
+- **Gemini G7–G10 integradas** (agentes, río y ribera, textos de respaldo de la IA y glosario, protagonistas). Gemini se quedó sin créditos en G9: Claude la terminó (frase estable por protagonista con `crc32`) e hizo G10. No quedan tareas de Gemini pendientes.
 
 ## Siguientes tareas (tanda 2 y 3), ya decididas con Pau
 Escribirlas como las anteriores (contratos primero, carpetas permitidas, criterios). Contratos aún no escritos.
