@@ -98,6 +98,12 @@ export function terrainTexture(map: MapData): THREE.CanvasTexture {
   return texture;
 }
 
+/** Signature of the occupied cells: equal sets give equal keys, whatever the order or repeats.
+ * Buildings levelling up, emptying or appearing on an already zoned cell keep the key, so the terrain is not repainted. */
+export function occupancyKey(cells: readonly Cell[], width: number): string {
+  return [...new Set(cells.map(({ x, y }) => y * width + x))].sort((a, b) => a - b).join(",");
+}
+
 /** Repaint in place so city growth does not leave fields beneath streets and zones. */
 export function repaintTerrainTexture(texture: THREE.CanvasTexture, map: MapData, occupiedCells: readonly Cell[] = []): void {
   const scale = 16;

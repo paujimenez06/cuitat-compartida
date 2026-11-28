@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MapData } from "../core/contracts";
 import { map as lleida } from "../config";
-import { orchardFields } from "./terrain";
+import { occupancyKey, orchardFields } from "./terrain";
 
 const emptyMap = (): MapData => ({
   width: 40, height: 32, tiles: Array(40 * 32).fill("grass"), districts: [],
@@ -76,5 +76,14 @@ describe("horta occupation updates (task 028 review)", () => {
         && cell.y >= field.y - 1 && cell.y <= field.y + field.height).toBe(false);
     expect(orchardFields(map, [])).toEqual(orchardFields(map));
     expect(orchardFields(map, structuredClone(occupied))).toEqual(fields);
+  });
+});
+
+describe("terrain repaint signature (task 028, supervisor)", () => {
+  it("ignores order and repeats, and changes only when the occupied cells change", () => {
+    const a = occupancyKey([{ x: 1, y: 2 }, { x: 3, y: 4 }, { x: 1, y: 2 }], 96);
+    expect(occupancyKey([{ x: 3, y: 4 }, { x: 1, y: 2 }], 96)).toBe(a);
+    expect(occupancyKey([{ x: 3, y: 4 }, { x: 1, y: 2 }, { x: 5, y: 5 }], 96)).not.toBe(a);
+    expect(occupancyKey([], 96)).toBe("");
   });
 });

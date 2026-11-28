@@ -1,6 +1,6 @@
 # Tarea 028 — Mapa y luz: huerta, cámara inicial, noche legible, tejados por zona
 
-**Estado:** Hecha · pendiente de revisión del supervisor
+**Estado:** Integrada (Codex, con un ajuste del supervisor)
 **Ola:** 1 (en paralelo con la **021**). Se integra **antes** de la 027 (comparten `ThreeView.ts`).
 **Carpeta de trabajo:** `~/hackeps/cuitat-028` · **Rama:** `task/028-mapa-luz`
 **Carpetas permitidas:** `frontend/src/render/terrain.ts`, `render/buildings.ts`, `render/ThreeView.ts` (**solo** luces, cielo y cámara inicial), `render/river.ts` si hace falta para el color de noche, y sus tests; `frontend/src/config/map.json` **solo** para añadir datos de cámara inicial (ver 3).
@@ -69,4 +69,9 @@ Mínimo de las ocho comparaciones: **36,83 % ≥ 35 %**.
 - La medición se ha realizado en Chrome de escritorio con WebGL/Metal; no se ha validado en un móvil físico. La comprobación WebGL es temporal y separada de Vitest, que corre en Node. Los métodos de actualización de ocupación solicitados y la retirada del HTML implementan la revisión del supervisor; no se extiende `paintItems` ni se crea la carpeta de tests propuesta sin autorización. No quedan criterios de la tarea pendientes.
 
 ## Revisión del supervisor
-_(Vacío.)_
+Revisada e integrada por Claude-021.
+- **Primera revisión (cambios pedidos):** la huerta se pintaba una sola vez con el mapa inicial y quedaba debajo de las calles y manzanas nuevas (se veía en Pardinyes con `?demo`). Codex lo arregló: la textura se repinta cuando cambian calles, zonas o edificios, quitando los campos de las casillas ocupadas y su borde, reutilizando canvas y textura y como mucho una vez por frame. Comprobado en `?demo`: Pardinyes y las afueras salen sin campos dentro de las manzanas.
+- **Ajuste del supervisor (rendimiento):** cada repintado cuesta ~10 ms de CPU en un M5 (máx. 25 ms) más subir una textura de 1536 × 1152 a la GPU, y se disparaba con cada `buildingsChanged` (subir de nivel, vaciarse, reocuparse), que no cambia qué casillas están ocupadas. Ahora `occupancyKey()` (en `terrain.ts`, con test) compara las casillas ocupadas y **solo se repinta si cambian**: en la práctica, cuando el jugador traza calles o pinta zonas.
+- Resto correcto: noche legible (mínimo 36,8 % del brillo de día), cámara inicial desde `map.json` → `camera` (con respaldo al centro de los edificios), tejados por zona, `renderInfo()` para la 033, medición fuera de `src/`.
+- `npm run build` y `npm test` (266) correctos.
+- Pendiente (no bloquea): `MapData.camera` en `core/contracts.ts` (petición en `CONTRACT_REQUESTS.md`); los parques y elementos nuevos (`paintItems`) no quitan la huerta, pero se colocan junto a calles, que ya la quitan en su borde.

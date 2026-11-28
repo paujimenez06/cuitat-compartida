@@ -31,6 +31,7 @@ import {
   HeatOverlay,
   landmarkParts,
   terrainTexture,
+  occupancyKey,
   repaintTerrainTexture,
   worldX,
   worldZ,
@@ -107,6 +108,7 @@ export class ThreeView implements ViewAdapter {
   private roads: readonly Road[] = [];
   private zones: readonly Zone[] = [];
   private terrainDirty = false;
+  private terrainKey = "";
   private markers: readonly ProtagonistMarker[] = [];
   private readonly buildingHeights = new Map<string, number>();
   private buildings: readonly Building[] = [];
@@ -600,8 +602,12 @@ export class ThreeView implements ViewAdapter {
   private refreshTerrain(): void {
     if (!this.terrainDirty) return;
     this.terrainDirty = false;
-    repaintTerrainTexture(this.ground.material.map as THREE.CanvasTexture, this.map,
-      [...this.roads.map(entry => entry.cell), ...this.buildings.map(entry => entry.cell), ...this.zones.map(entry => entry.cell)]);
+    const occupied = [...this.roads.map(entry => entry.cell), ...this.buildings.map(entry => entry.cell), ...this.zones.map(entry => entry.cell)];
+    // A repaint costs ~10 ms of CPU plus a texture upload: skip it unless the occupied cells changed.
+    const key = occupancyKey(occupied, this.map.width);
+    if (key === this.terrainKey) return;
+    this.terrainKey = key;
+    repaintTerrainTexture(this.ground.material.map as THREE.CanvasTexture, this.map, occupied);
   }
   private animate = (now: number): void => {
     const dt = this.lastFrame
