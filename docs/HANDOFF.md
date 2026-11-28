@@ -5,6 +5,7 @@
 ## Cómo trabajamos
 - **Claude hace todas las tareas él mismo** (ya no se usa Codex): escribe la tarea en `docs/tasks/NNN-*.md` (corta), contratos en `frontend/src/core/`, código, tests, prueba en el navegador, informe e integración en `main`.
 - **Gemini** (Antigravity, carpeta `~/hackeps/cuitat-gemini`, rama `task/gemini-datos`) hace en paralelo solo tareas pequeñas de datos/textos (`docs/tasks/gemini/`). Claude las revisa e integra cuando Pau avise, y puede escribir más tareas pequeñas para Gemini que no toquen los mismos archivos que la tarea en curso.
+- **Gemini G4–G6 en curso:** G4 es dueña de `ui/*.css` y `civic/cards.css` (el CSS nuevo de Claude va en archivos nuevos, p. ej. `ui/calendar.css`); G5 de `render/landmarks.ts` y `landmarkParts` de `render/terrain.ts`; G6 crea `config/missions.json` (formato fijado en la tarea, lo usa la 015).
 - **Paralelismo:** cada tarea en su propio worktree: `git worktree add -b task/NNN-x ~/hackeps/cuitat-NNN main`. Avisar siempre a Pau de qué tareas pueden ir en paralelo y en qué carpeta. Dos tareas no pueden tocar los mismos archivos.
 - **Integrar:** `git merge --no-ff task/...` en `~/hackeps/cuitat-compartida` (que está en `main`), `npm run build` + `npm test` en `frontend/`, `pytest` en `backend/`, escribir la revisión al final de la tarea, marcarla en `docs/tasks/README.md`, push, `git worktree remove`.
 - Codex a veces trabaja en una **copia temporal** (`/private/tmp/...`) y no copia el resultado: si una tarea "no tiene cambios", buscar ahí.
