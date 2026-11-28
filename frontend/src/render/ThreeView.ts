@@ -35,6 +35,7 @@ import {
   worldZ,
 } from "./terrain";
 import { Overlays } from "./overlays";
+import { RiverDecoration } from "./river";
 import { archetypeFor, heightOf, variantOf } from "./buildings";
 
 /** Duration of a level-up (scaffolding + growth). */
@@ -70,6 +71,7 @@ export class ThreeView implements ViewAdapter {
   private sun!: THREE.DirectionalLight;
   private ambient!: THREE.HemisphereLight;
   private heat!: HeatOverlay;
+  private river!: RiverDecoration;
   private overlays!: Overlays;
   private input!: GridInput;
   private observer!: ResizeObserver;
@@ -169,6 +171,7 @@ export class ThreeView implements ViewAdapter {
     this.ground.userData.edge = edge;
     this.scene.add(edge);
     this.layers.landmarks.draw(landmarkParts(map));
+    this.river = new RiverDecoration(map, this.scene, this.resources);
     this.ambient = new THREE.HemisphereLight(0xffffff, 0x7e8f68, 1.75);
     this.sun = new THREE.DirectionalLight(0xfff0d3, 2.2);
     this.sun.position.set(-25, 45, 20);
@@ -359,6 +362,7 @@ export class ThreeView implements ViewAdapter {
       20,
     );
     this.resources.setNight(night);
+    this.river.setDayProgress(progress);
   }
   setHeatmap(heatmap: Heatmap | null): void {
     this.heat.paint(heatmap);
@@ -580,6 +584,7 @@ export class ThreeView implements ViewAdapter {
       this.drawBuildings(now);
     }
     this.controls.update();
+    this.river.update(now);
     this.offset.copy(this.controls.target);
     this.controls.target.x = THREE.MathUtils.clamp(
       this.controls.target.x,
@@ -606,6 +611,7 @@ export class ThreeView implements ViewAdapter {
     this.overlays.dispose();
     Object.values(this.layers).forEach((layer) => layer.dispose());
     this.heat.dispose();
+    this.river.dispose();
     this.resources.dispose();
     this.zonesMaterial.dispose();
     this.ground.material.map?.dispose();
