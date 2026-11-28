@@ -121,6 +121,7 @@ export function computeTargets(map: MapData, state: GameState, period: Franja = 
     groupPeople[id] = population[id].reduce((sum, site) => sum + site.people, 0);
     byGroup[id] = groupPeople[id] > 0 ? population[id].reduce((sum, site) =>
       sum + weightedSatisfaction(evaluator.at(site.cell), profile.weights) * site.people, 0) / groupPeople[id] : 50;
+    byGroup[id] = clamp(byGroup[id] + (state.groupModifiers?.[id] ?? 0));
   }
   const byProtagonist: Record<string, number> = {};
   const needsByProtagonist: Record<string, NeedWeights> = {};

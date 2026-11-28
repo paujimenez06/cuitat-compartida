@@ -9,6 +9,16 @@ export function policyApplies(policy: Policy, state: GameState, period: Franja =
 }
 
 export function getEconomy(state: GameState, config: EngineConfig = defaultConfig, options: EconomyOptions = {}): EconomyBreakdown {
+  const periods = config.balance.time.periods;
+  const currentPeriod = periods.indexOf(state.time.period);
+  const incomeModifiers = state.incomeModifiers ?? (state.incomeModifiers = []);
+  const activeIncomeModifiers = incomeModifiers.filter(modifier => {
+    const endPeriod = periods.indexOf(modifier.untilPeriod);
+    return Number.isFinite(modifier.ratio) && modifier.ratio >= 0 && endPeriod >= 0
+      && (modifier.untilDay > state.time.day || (modifier.untilDay === state.time.day && endPeriod > currentPeriod));
+  });
+  // Mutate the shared array: Engine also calculates rates through shallow average-state snapshots.
+  incomeModifiers.splice(0, incomeModifiers.length, ...activeIncomeModifiers);
   const rates = config.balance.economy;
   const population = state.buildings.reduce((sum, building) => sum + building.residents, 0);
   let gross = population * rates.residentTaxPerSecond;
@@ -29,7 +39,8 @@ export function getEconomy(state: GameState, config: EngineConfig = defaultConfi
     maintenance += policy.costPerMinute / 60;
     gross += policy.incomePerMinute / 60;
   }
-  const income = gross * (rates.happinessMultiplierBase + state.happiness.general / rates.happinessMultiplierDivisor);
+  const income = gross * (rates.happinessMultiplierBase + state.happiness.general / rates.happinessMultiplierDivisor)
+    * activeIncomeModifiers.reduce((ratio, modifier) => ratio * modifier.ratio, 1);
   return { income, maintenance, net: income - maintenance };
 }
 

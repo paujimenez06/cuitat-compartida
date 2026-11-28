@@ -1,0 +1,222 @@
+import { scriptedConflicts } from "../config";
+import type {
+  AssemblyTurnRequest,
+  AssemblyTurnResponse,
+  ChronicleRequest,
+  ChronicleResponse,
+  Conflict,
+  DirectorRequest,
+  DirectorResponse,
+  FeedResponse,
+  Impact,
+  ReactionsResponse,
+  ResolveRequest,
+  ResolveResponse,
+  WalkRequest,
+  WalkResponse,
+} from "../core/contracts";
+
+export function scriptedConflict(
+  request: DirectorRequest,
+  id?: string,
+): Conflict | null {
+  const samples = request.context.layerSamples;
+  const night = ["nit", "matinada"].includes(request.context.time.period);
+  const noisy = samples.find((sample) => sample.values.noise > 20);
+  const dark = night
+    ? samples.find((sample) => sample.values.light < 25)
+    : undefined;
+  const dirty = samples.find((sample) => sample.values.cleanliness < 35);
+  const traffic = samples.find((sample) => sample.values.traffic > 60);
+  const inaccessible = samples.find(
+    (sample) => sample.values.accessibility < 35,
+  );
+  const chosen =
+    id ??
+    (noisy && night
+      ? "night_noise"
+      : dirty
+        ? "weekend_cleanup"
+        : inaccessible
+          ? "blocked_sidewalk"
+          : dark
+            ? "dark_park"
+            : traffic
+              ? "school_traffic"
+              : null);
+  if (!chosen) return null;
+  const template = scriptedConflicts.find((conflict) => conflict.id === chosen);
+  if (!template) return null;
+  const present = new Set(request.protagonists.map((person) => person.id));
+  const protagonistIds = template.protagonistIds.filter((person) =>
+    present.has(person),
+  );
+  if (protagonistIds.length < 2) return null;
+  const uid = `${template.id}:${request.context.time.day}:${request.context.recentDecisions.length}`;
+  if (
+    request.context.activeConflicts.some((conflict) => conflict.id === uid) ||
+    request.pastConflicts.some(
+      (entry) => entry.conflict.id === uid && entry.resolution.resolved,
+    )
+  )
+    return null;
+  const sample =
+    (chosen === "night_noise"
+      ? noisy
+      : chosen === "weekend_cleanup"
+        ? dirty
+        : chosen === "dark_park"
+          ? dark
+          : chosen === "school_traffic"
+            ? traffic
+            : inaccessible) ?? samples[0];
+  const home =
+    request.protagonists.find((person) => person.id === "montse")?.home ??
+    request.protagonists[0]?.home;
+  if (!sample && !home) return null;
+  return {
+    ...structuredClone(template),
+    id: uid,
+    protagonistIds,
+    cell: { ...(sample?.cell ?? home!) },
+  };
+}
+export function localDirector(request: DirectorRequest): DirectorResponse {
+  return { conflict: scriptedConflict(request), source: "fallback" };
+}
+export function localResolve(request: ResolveRequest): ResolveResponse {
+  const option = request.conflict.options.find(
+    (option) => option.id === request.optionId,
+  );
+  if (option?.action === "assembly")
+    return {
+      source: "fallback",
+      resolution: {
+        summary:
+          "S’ha convocat una assemblea per escoltar les necessitats del veïnat.",
+        impacts: [],
+        layerEffects: [],
+        headline: null,
+        resolved: false,
+      },
+    };
+  const ignore = option?.action === "ignore";
+  const groups = request.conflict.groupIds;
+  const impacts: Impact[] = groups.map((id, index) => ({
+    target: { kind: "colectivo", id },
+    delta: ignore
+      ? -1
+      : option?.id === "b"
+        ? id === "joves"
+          ? 3
+          : 2
+        : id === "gent_gran"
+          ? 4
+          : id === "comerciants"
+            ? -3
+            : index === 0
+              ? 3
+              : -2,
+    memory: null,
+  }));
+  for (const person of request.protagonists.filter((person) =>
+    request.conflict.protagonistIds.includes(person.id),
+  )) {
+    const matching = impacts.find(
+      (impact) =>
+        impact.target.kind === "colectivo" &&
+        person.groupIds.includes(impact.target.id),
+    );
+    impacts.push({
+      target: { kind: "protagonist", id: person.id },
+      delta: matching?.delta ?? (ignore ? -1 : 2),
+      memory: ignore
+        ? "El problema encara no s’ha atès."
+        : "S’ha acordat provar una mesura i revisar-la amb el veïnat.",
+    });
+  }
+  const words = request.customMeasure ?? option?.text ?? "";
+  const noise = /soroll|horari|descans|terrass/i.test(words);
+  return {
+    source: "fallback",
+    resolution: {
+      summary: ignore
+        ? "El conflicte continua actiu; les molèsties no desapareixen soles."
+        : "Es provarà la mesura proposada i se’n revisaran els efectes amb el veïnat.",
+      impacts,
+      layerEffects:
+        noise && !ignore
+          ? [
+              {
+                layer: "noise",
+                center: request.conflict.cell,
+                radius: 2,
+                delta: -8,
+                periods: ["nit", "matinada"],
+              },
+            ]
+          : [],
+      headline: ignore
+        ? null
+        : "El veïnat prova una nova manera de compartir l’espai",
+      resolved: !ignore,
+    },
+  };
+}
+export const localReactions = (): ReactionsResponse => ({
+  reactions: [],
+  source: "fallback",
+});
+export const localFeed = (): FeedResponse => ({
+  posts: [],
+  headline: null,
+  source: "fallback",
+});
+export function localAssembly(
+  request: AssemblyTurnRequest,
+): AssemblyTurnResponse {
+  const final = request.round === 2;
+  return {
+    source: "fallback",
+    messages: request.protagonists.map((person) => ({
+      protagonistId: person.id,
+      text: "Vull escoltar totes les necessitats abans d’arribar a un acord.",
+      stance: "negocia",
+    })),
+    proposals: final
+      ? []
+      : [
+          { id: "hours", text: "Acordar horaris de descans" },
+          { id: "access", text: "Deixar un pas accessible" },
+          { id: "review", text: "Provar la mesura i revisar-la" },
+        ],
+    outcome: final ? "sense_acord" : null,
+    resolution: final
+      ? {
+          summary: "Encara no hi ha acord.",
+          impacts: [],
+          layerEffects: [],
+          headline: null,
+          resolved: false,
+        }
+      : null,
+  };
+}
+export function localChronicle(request: ChronicleRequest): ChronicleResponse {
+  return {
+    source: "fallback",
+    title: "Balanç del mandat",
+    voices: request.protagonists.slice(0, 3).map((person) => ({
+      protagonistId: person.id,
+      text: "Hem compartit canvis i necessitats diferents. Continuem parlant de com vivim la ciutat.",
+    })),
+    closing: "No hi ha resposta correcta. Conviure és decidir.",
+  };
+}
+export const localWalk = (request: WalkRequest): WalkResponse => ({
+  source: "fallback",
+  protagonistId: request.protagonist.id,
+  summary:
+    "Recorregut recollit. Observem la llum, l’activitat i els passos accessibles amb el veïnat.",
+  points: [],
+});
