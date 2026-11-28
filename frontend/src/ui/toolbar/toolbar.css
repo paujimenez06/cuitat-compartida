@@ -1,0 +1,95 @@
+/* Split from game.css (task 021) without changing any value. */
+/* Secondary utility & panel tabs */
+.game-utilities {
+  position: absolute;
+  top: 62px;
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.game-utilities { left: 12px; }
+
+.game-utilities button {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Bottom build tabs & palette */
+.game-tabs {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  background: var(--paper);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  max-width: calc(100% - 20px);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.game-tabs button {
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+  min-width: 86px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+}
+
+.game-tool-hint {
+  position: absolute;
+  bottom: 64px;
+  left: 12px;
+  padding: 7px 11px;
+  max-width: 54vw;
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 1000px) {
+  .game-tabs button { min-width: 74px; font-size: 10px; }
+}
+
+@media (max-height: 430px) {
+  .game-utilities { top: 50px; }
+  .game-utilities button { min-height: 36px; padding: 4px 9px; font-size: 10px; }
+  .game-tabs { bottom: 4px; padding: 3px; }
+  .game-tabs button { min-height: 36px; }
+  .game-tool-hint { bottom: 52px; font-size: 10px; max-width: 48vw; }
+}
+
+@media (max-width: 640px) {
+  .game-utilities button { font-size: 9px; padding: 5px 8px; }
+  .game-tabs button { min-width: 68px; }
+}
+
+/* Utility row: icon + label; on narrow screens icons only so it never overlaps the panel tabs. */
+.game-utility .u-icon { margin-right: 4px; }
+
+@media (max-width: 1180px) {
+  .game-utility .u-label { display: none; }
+  .game-utility .u-icon { margin-right: 0; font-size: 14px; }
+  .game-shell .game-utility { min-width: 34px; padding-left: 8px; padding-right: 8px; }
+}

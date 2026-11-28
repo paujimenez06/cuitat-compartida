@@ -1,6 +1,6 @@
 # Tarea 021 — Partir `GameUI` en componentes (sin cambio visual) + tests de DOM
 
-**Estado:** Pendiente
+**Estado:** Integrada (hecha por Claude)
 **Ola:** 1 (**va primero**: 022–026 dependen de ella). En paralelo solo con la **028**.
 **Carpeta de trabajo:** `~/hackeps/cuitat-021` · **Rama:** `task/021-ui-componentes`
 **Carpetas permitidas:** `frontend/src/ui/` (todo), `frontend/package.json` y `package-lock.json` (solo para añadir `happy-dom`), `frontend/vitest.config.ts` (o la config de Vitest en `vite.config.ts`).
@@ -42,8 +42,24 @@ IPO: prepara **D1** (tres zonas fijas y un solo panel) y **H5** (demasiados cont
 
 ---
 
-## Informe de Codex
-_(Rellenar al terminar: archivos creados/cambiados, comandos y resultado, decisiones y por qué, qué no se ha podido hacer.)_
+## Informe (hecha por Claude)
+
+### Qué se ha hecho
+- `GameUI.ts` (427 → 139 líneas) es ahora solo el compositor; la API pública es la misma (`app.ts` no cambia: diff vacío) y añade `closeAll()`, `toggleLayers()` y `notify(text, { priority })`.
+- Nuevos: `ui/shared.ts`, `layout/Shell.ts`, `hud/StatusBar.ts`, `hud/PanelTabs.ts`, `toolbar/Toolbar.ts`, `toolbar/AssetDrawer.ts`, `layers/Legend.ts`, `layers/LayerRail.ts`, `missions/MissionCard.ts`, `notify/Toasts.ts`, `panels/PanelHost.ts`, `panels/context.ts` y 9 paneles (`Decision`, `Bus`, `Building`, `Protagonist`, `Walk`, `Festival`, `Taxes`, `Reset`, `City`). El archivo más largo tiene 88 líneas.
+- `game.css` se ha repartido con un script en `layout/shell.css`, `hud/status-bar.css`, `hud/panel-tabs.css`, `toolbar/toolbar.css`, `toolbar/asset-drawer.css`, `layers/legend.css`, `panels/panels.css` y `notify/toasts.css` **sin cambiar ningún valor** (cada regla, también dentro de `@media`, va al archivo de su componente, en el mismo orden). `missions.css` → `missions/mission-card.css`. `styles/tokens.css` declara los tokens de UI-SPEC §3 (sin usar).
+- `happy-dom` como `devDependency` (probar componentes sin navegador; ligera y sin binarios). Se activa solo en `ui/components.test.ts` con el comentario `@vitest-environment` (Vitest 5 ya no tiene `environmentMatchGlobs` y el proyecto no tiene config de Vitest; así no hace falta crearla).
+
+### Pruebas
+- `npm run build` y `npm test`: **250 tests** correctos (9 nuevos: `PanelHost` deja un solo panel y ejecuta las limpiezas, `Toasts`, `StatusBar` pinta dinero y población, `AssetDrawer` una tarjeta por ítem, `GameUI` un solo panel, `closeAll()`, `toggleLayers()`, `decisionClosed` al cerrar la previsión, `notify` con prioridad).
+- **Sin cambio visual, comprobado de forma automática:** con `main` (puerto 5175) y la rama (5176) en `?demo`, un script compara estilo calculado (21 propiedades) y posición de **todos** los elementos de la interfaz en 9 estados: 1280 × 720 (reposo, Serveis, Indicadors, Capes, Impostos) y 844 × 390 (reposo, Serveis, Indicadors, previsión de la Terrassa). Resultado: **0 diferencias** (sin contar el aviso, que depende del tiempo).
+  - La primera pasada sí encontró una: los botones de las pestañas de la derecha eran más anchos, porque el CSS base se cargaba después que el de los componentes. Se arregló importando primero `common` y `layout/shell.css` en `GameUI.ts`.
+- Capturas en móvil, antes y después (iguales): `img/021-mobil-abans.jpg`, `img/021-mobil-despres.jpg`.
+
+### Decisiones
+- **Esc se queda en `GameUI`** (ahora llama a `closeAll()`) hasta que la 027 lo pase a `app/shortcuts.ts`, para no perderlo mientras tanto. **La 027 debe quitar ese listener.**
+- Las regiones son envoltorios con `display: contents`: los componentes conservan su posición absoluta y el orden del DOM (y del apilado) es el mismo que antes. La fila de utilidades sigue en la región `top` porque hoy está arriba a la izquierda; la 023 la mueve.
+- `ConflictCard`, `IncidentCard`, `PetitionCard`, `AssemblyChat`, `MandateReview`, `DemandBars` y `HappinessBar` se quedan donde estaban (los usan `app/convivencia.ts`, `civic/preview.ts` y `dev/harness.ts`).
 
 ## Revisión del supervisor
-_(Vacío.)_
+Hecha e integrada por el supervisor. Desbloquea la ola 2 (022–027).
