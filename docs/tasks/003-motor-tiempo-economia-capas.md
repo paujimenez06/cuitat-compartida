@@ -1,6 +1,6 @@
 # Tarea 003 — Motor: estado, tiempo, economía y capas
 
-**Estado:** En revisión (Claude)
+**Estado:** Integrada
 **Carpeta de trabajo:** `~/hackeps/cuitat-003` (worktree ya creado, rama `task/003-motor` ya activa: **no cambies de rama**).
 **Carpetas permitidas:** `frontend/src/engine/` **excepto `grid.ts`** (lo hace la tarea 002 en paralelo).
 **No toques:** `core/`, `config/`, `render/`, `main.ts`, backend.
