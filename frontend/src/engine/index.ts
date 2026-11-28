@@ -1,12 +1,12 @@
 import { EventBus } from '../core/events';
-import type { Cell, Franja, GameState, Impact, MapData, PolicyScope, Side, Speed } from '../core/contracts';
+import type { Cell, CityIndicators, Franja, GameState, Impact, MapData, PolicyScope, Side, Speed } from '../core/contracts';
 import { normalizeCity, removeBuilding, removeRoads } from './city';
 import * as economy from './economy';
 import { computeLayers, type LayerOptions } from './layers';
 import * as persistence from './save';
 import { createGame, defaultConfig, type EngineConfig } from './state';
 import * as clock from './time';
-import { applyHappiness, computeHappiness, computeIndicators, recordHappinessDay } from './happiness';
+import { applyHappiness, combineIndicators, computeHappiness, computeIndicators, computeLayerIndicators, recordHappinessDay, type LayerIndicators } from './happiness';
 import { checkMilestone } from './milestones';
 import { computeTargets, type SatisfactionTargets } from './satisfaction';
 import { applyRents, assignWealth, computeLandValue, wealthGrid } from './land';
@@ -29,6 +29,9 @@ export * from './city';
 export * from './land';
 export * from './calendar';
 
+/** Task 036: safety net for the cached layer indicators (every real change already invalidates them). */
+export const INDICATOR_REFRESH_GAME_SECONDS = 5;
+
 export class Engine {
   state: GameState;
   targets: SatisfactionTargets;
@@ -49,8 +52,9 @@ export class Engine {
       bus.on('conflictResolved', () => this.refreshHappiness()),
       bus.on('assemblyOpened', ({ conflictId }) => this.pause(`assembly:${conflictId}`)),
       bus.on('assemblyClosed', ({ conflictId }) => { this.resume(`assembly:${conflictId}`); this.refreshHappiness(); }),
-      bus.on('buildingsChanged', () => { assignWealth(this.map, this.state, this.config); this.refreshHappiness(); }),
-      bus.on('reactionsReceived', () => this.refreshHappiness()),
+      // Task 036: growth can change many buildings in one frame; recompute once, at the start of the next advance.
+      bus.on('buildingsChanged', () => { this.version++; this.wealthDirty = true; this.targetsDirty = true; }),
+      bus.on('reactionsReceived', () => { this.version++; this.targetsDirty = true; }),
     ];
   }
 
@@ -63,10 +67,43 @@ export class Engine {
     this.bus.emit('milestoneReached', { milestone: reached });
   }
   refreshHappiness(immediate = false): void {
+    this.version++;
+    this.flushPending(false);
     this.targets = computeTargets(this.map, this.state, this.state.time.period, this.config);
+    this.stats.targetPasses++;
     applyHappiness(this.state, this.targets, 0, this.config, immediate);
-    this.state.indicators = computeIndicators(this.map, this.state, this.config);
+    this.state.indicators = this.indicators();
     this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
+  }
+
+  // --- Task 036: compute layers and satisfaction only when the city changed (docs/RENDIMENT.md). ---
+  /** Bumped by every change that can move layers, population or satisfaction. */
+  private version = 0;
+  private wealthDirty = false;
+  private targetsDirty = false;
+  private layerIndicators: { version: number; period: Franja; at: number; value: LayerIndicators } | null = null;
+  /** How many times the expensive parts ran (for tests and the ?fps overlay). */
+  readonly stats = { targetPasses: 0, layerIndicatorPasses: 0 };
+
+  /** Apply the recalculations queued by `buildingsChanged` / `reactionsReceived` (once, however many events came). */
+  private flushPending(refresh = true): void {
+    if (this.wealthDirty) { this.wealthDirty = false; assignWealth(this.map, this.state, this.config); }
+    if (this.targetsDirty) { this.targetsDirty = false; if (refresh) this.refreshHappiness(); }
+  }
+
+  /**
+   * Indicators: the layer-based part is reused while the city, the period and the game minute are the same
+   * (safety net: at least every INDICATOR_REFRESH_GAME_SECONDS of game time); the happiness/money part is fresh every time.
+   */
+  private indicators(options: economy.EconomyOptions = {}): CityIndicators {
+    const now = (this.state.time.day + this.state.time.dayProgress) * this.config.balance.time.daySeconds;
+    const cached = this.layerIndicators;
+    if (!cached || cached.version !== this.version || cached.period !== this.state.time.period || now - cached.at >= INDICATOR_REFRESH_GAME_SECONDS || now < cached.at) {
+      this.layerIndicators = { version: this.version, period: this.state.time.period, at: now,
+        value: computeLayerIndicators(this.map, this.state, this.config) };
+      this.stats.layerIndicatorPasses++;
+    }
+    return combineIndicators(this.layerIndicators!.value, this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
   }
 
   private progress(gameSeconds: number, options: economy.EconomyOptions): clock.TimeAdvance {
@@ -95,9 +132,10 @@ export class Engine {
 
   advance(realSeconds: number, options: economy.EconomyOptions = {}): clock.TimeAdvance {
     if (!Number.isFinite(realSeconds) || realSeconds < 0) throw new RangeError('Invalid elapsed time');
+    this.flushPending();
     const result = this.progress(realSeconds * this.state.time.speed, options);
     this.checkMilestone();
-    this.state.indicators = computeIndicators(this.map, this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
+    this.state.indicators = this.indicators(options);
     this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
     this.bus.emit('timeTick', { ...this.state.time });
     return result;
@@ -105,7 +143,7 @@ export class Engine {
 
   skipToPeriod(period: Franja, options: economy.EconomyOptions = {}): clock.TimeAdvance {
     const result = this.progress(clock.secondsUntilPeriod(this.state, period, this.config.balance), options);
-    this.state.indicators = computeIndicators(this.map, this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
+    this.state.indicators = this.indicators(options);
     this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
     this.bus.emit('timeTick', { ...this.state.time });
     return result;
@@ -149,7 +187,7 @@ export class Engine {
     const { next, active } = festivalStatus(this.state, this.config);
     if (!next || active) return null;
     const result = this.progress(secondsUntilDay(this.state, this.state.time.day + festivalStatus(this.state, this.config).daysUntil, this.config) + 0.01, options);
-    this.state.indicators = computeIndicators(this.map, this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
+    this.state.indicators = this.indicators(options);
     this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
     this.bus.emit('timeTick', { ...this.state.time });
     return result;

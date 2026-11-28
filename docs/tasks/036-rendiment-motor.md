@@ -1,6 +1,6 @@
 # Tarea 036 — Rendimiento del motor: no recalcular capas y satisfacción en cada frame
 
-**Estado:** Pendiente
+**Estado:** Integrada (hecha por Claude)
 **Ola:** en paralelo con la 022 (Codex) y la 030 (Claude).
 **Carpeta de trabajo:** `~/hackeps/cuitat-036` · **Rama:** `task/036-rendiment-motor`
 **Carpetas permitidas:** `frontend/src/engine/` (sobre todo `index.ts` → `advance()` y `refreshHappiness()`, `layers.ts`, `satisfaction.ts`, el cálculo de indicadores) y sus tests; `docs/RENDIMENT.md` (añadir la fila "después").
@@ -25,8 +25,21 @@ Base: la medición de la tarea 033. El perfil muestra que casi todo el tiempo es
 
 ---
 
-## Informe de Codex
-_(Rellenar al terminar.)_
+## Informe (hecha por Claude; Codex no llegó a empezarla)
+
+### Qué se ha hecho
+- **`engine/happiness.ts`:** `computeIndicators` se parte en `computeLayerIndicators` (lo caro: dos evaluadores de satisfacción, la franja actual y la noche, que calculan las capas) y `combineIndicators` (lo barato: convivencia, inclusión y coste, que dependen de la felicidad y el dinero). `computeIndicators` sigue existiendo y da exactamente lo mismo.
+- **`engine/index.ts`:**
+  - `version`: sube en `refreshHappiness` y con `buildingsChanged`/`reactionsReceived`; cualquier cambio que mueva capas, población o satisfacción la sube.
+  - Los indicadores de capas se reutilizan mientras no cambien la versión ni la franja; red de seguridad: como mucho cada `INDICATOR_REFRESH_GAME_SECONDS` = 5 s de juego. La parte barata se recalcula en cada frame.
+  - `buildingsChanged` y `reactionsReceived` ya no recalculan al momento: marcan pendiente y `advance()` hace **un solo** `assignWealth` + `refreshHappiness` al empezar el siguiente frame, aunque lleguen muchos (el crecimiento emite varios seguidos).
+  - `engine.stats` (`targetPasses`, `layerIndicatorPasses`) para tests y medición.
+- No se toca la pausa por conflicto (030) ni `Engine.computeLayers()` (lo usan `ai/`, `civic/` y `app/walk` en momentos puntuales; cachearlo no hacía falta para el presupuesto y abría riesgo de capas viejas).
+
+### Pruebas
+- `npm run build` y `npm test`: **368 tests**; **ningún test existente cambia** (los números del juego son los mismos). 4 nuevos en `engine/performance.test.ts`: 60 frames sin cambios → ≤ 1 cálculo de capas; tras construir, los indicadores ya lo incluyen (iguales a `computeIndicators` sin caché); 5 `buildingsChanged` en un frame → 1 recálculo; con el tiempo corriendo, los indicadores en caché son iguales a los recalculados y se refrescan a los 5 s de juego.
+- Medición antes/después en `docs/RENDIMENT.md`: lógica **4,23 → 0,43 ms** (portátil) y **10,37 → 1,53 ms** (CPU ×4). Presupuesto ≤ 4 ms cumplido.
+- Pendiente: móvil real; picos puntuales de `sim` (crecimiento y tráfico).
 
 ## Revisión del supervisor
-_(Vacío.)_
+Hecha e integrada por el supervisor.

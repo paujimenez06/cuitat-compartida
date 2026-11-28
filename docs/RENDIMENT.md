@@ -41,10 +41,24 @@ Para la Lleida grande (tarea 034) habrá que medir con un fixture que genere sus
 | fps móvil | ≥ 30 | sin medir en móvil real; emulado ok (no fiable para GPU) |
 | fps portátil | ≥ 50 | ✅ 60 (p5 59) |
 | Llamadas de dibujo | ≤ 150 | ✅ 50 alta / 30 baja |
-| Lógica por frame | ≤ 4 ms | ⚠️ 3,7–4,2 ms en M5; ❌ ~6,8 ms con CPU ×4 |
+| Lógica por frame | ≤ 4 ms | ✅ tras la 036: 0,43 ms en M5; 1,53 ms con CPU ×4 (antes 3,7–4,2 / ~6,8–10,4) |
 | Agentes | ≤ 150 | ✅ 150 tope |
 
 ## Qué falta para cumplirlo
 1. **Lógica > 4 ms en móvil.** Perfil (CDP, 6 s): casi todo es `engine.advance` → `createLayerSampler` / `sampleLayers` / `createSatisfactionEvaluator` (`engine/satisfaction.ts`, `engine/layers.ts`), que recalculan satisfacción y capas **en cada frame**. Propuesta (tarea de `engine/`, fuera de la 033): recalcular satisfacción/capas como mucho 1–2 veces por segundo de juego o solo cuando cambian calles, edificios o servicios (marca de "sucio"), y cachear el `LayerSampler`.
 2. **Medir en un móvil real** de gama media (`--host`, calidad baja) y añadir la fila.
 3. Medir con la pestaña visible en un navegador normal para confirmar los fps de la tabla (headless está limitado a vsync).
+
+
+## Tarea 036 — el motor ya no recalcula capas y satisfacción en cada frame (28-11-2026)
+
+Medido con Playwright + el Chrome instalado (headless, Metal), `?fixture=city&n=400&fps`, 10 muestras de 1 s tras 6 s de carga. Misma máquina (Apple M5) y misma escena antes (main `42a7396`) y después (rama `task/036-rendiment-motor`).
+
+| Dispositivo | Lógica ms/frame antes | **después** | Máx. antes → después | fps |
+|---|---|---|---|---|
+| Portátil 1280×720 | 4,23 | **0,43** | 5,3 → 3,3 | 60 |
+| Móvil **emulado** (CPU ×4, 844×390) | 10,37 | **1,53** | 18,6 → 18,1 | 60 |
+
+Solo el motor (`engine.advance`, test sin navegador, partida `?demo`): **2,90 → 0,11 ms/frame**.
+
+**Presupuesto:** lógica ≤ 4 ms/frame ✅ también con CPU ×4. Los picos (~18 ms con CPU ×4) siguen: son el crecimiento y el tráfico de `sim` (cada pocos segundos) y el recálculo de satisfacción tras un cambio, no el bucle normal. Pendiente: medir en un móvil real.

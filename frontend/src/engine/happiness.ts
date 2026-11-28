@@ -20,8 +20,10 @@ export function computeHappiness(targets: SatisfactionTargets, config: EngineCon
     byGroup: { ...targets.byGroup }, byProtagonist: { ...targets.byProtagonist } };
 }
 
-export function computeIndicators(map: MapData, state: GameState, config: EngineConfig = defaultConfig,
-  options: EconomyOptions = {}): CityIndicators {
+/** Task 036: the indicators that need the layers (two satisfaction evaluators). Expensive: cached by the Engine. */
+export type LayerIndicators = Pick<CityIndicators, 'perceivedSafety' | 'noise' | 'cleanliness' | 'mobility' | 'publicSpaceUse' | 'activity'>;
+
+export function computeLayerIndicators(map: MapData, state: GameState, config: EngineConfig = defaultConfig): LayerIndicators {
   const current = createSatisfactionEvaluator(map, state, state.time.period, config);
   const night = state.time.period === 'nit' ? current : createSatisfactionEvaluator(map, state, 'nit', config);
   // Shares sum to each residential population; occupied merchants use their shop as their home.
@@ -34,18 +36,36 @@ export function computeIndicators(map: MapData, state: GameState, config: Engine
   publicCells.push(...state.roads.filter(road => road.type === 'vianants').map(road => road.cell));
   const streets = state.roads.map(road => road.cell);
   const uniquePublic = [...new Map(publicCells.map(cell => [`${cell.x},${cell.y}`, cell])).values()];
-  const economy = getEconomy(state, config, options);
   return {
-    coexistence: clamp(state.happiness.general - 5 * state.activeConflicts.length - 10 * state.protests.length),
     perceivedSafety: clamp(mean(home => needsFromLayers(night.sampler.home(home.cell), 'nit').safety)),
     noise: clamp(mean(home => current.sampler.home(home.cell).noise)),
     cleanliness: clamp(mean(home => current.sampler.home(home.cell).cleanliness)),
     mobility: clamp(mean(home => current.at(home.cell).mobility)),
-    inclusion: clamp(Math.min(...COLECTIVOS.map(id => state.happiness.byGroup[id]))),
     publicSpaceUse: sampleLayers(current.grid, uniquePublic.length ? uniquePublic : streets).activity,
     activity: sampleLayers(current.grid, streets).activity,
+  };
+}
+
+/** Task 036: the cheap indicators (happiness, conflicts, money), recomputed every frame, merged with the layer ones. */
+export function combineIndicators(layers: LayerIndicators, state: GameState, config: EngineConfig = defaultConfig,
+  options: EconomyOptions = {}): CityIndicators {
+  const economy = getEconomy(state, config, options);
+  return {
+    coexistence: clamp(state.happiness.general - 5 * state.activeConflicts.length - 10 * state.protests.length),
+    perceivedSafety: layers.perceivedSafety,
+    noise: layers.noise,
+    cleanliness: layers.cleanliness,
+    mobility: layers.mobility,
+    inclusion: clamp(Math.min(...COLECTIVOS.map(id => state.happiness.byGroup[id]))),
+    publicSpaceUse: layers.publicSpaceUse,
+    activity: layers.activity,
     cost: clamp(100 * Math.min(1, economy.maintenance / Math.max(economy.income, 0.01))),
   };
+}
+
+export function computeIndicators(map: MapData, state: GameState, config: EngineConfig = defaultConfig,
+  options: EconomyOptions = {}): CityIndicators {
+  return combineIndicators(computeLayerIndicators(map, state, config), state, config, options);
 }
 
 export function applyHappiness(state: GameState, targets: SatisfactionTargets, dt: number,
