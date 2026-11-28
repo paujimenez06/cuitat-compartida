@@ -29,4 +29,4 @@ IPO: **D3** (demanda donde se decide), **D10** (lo bloqueado al final), **H5**, 
 _(Rellenar al terminar.)_
 
 ## Revisión del supervisor
-_(Vacío.)_
+Revisada por Claude-021: **correcta, en espera de la 022.** Quita del montaje la fila de utilidades (Moure, Marxa, Qualitat, Balanç, Desar, Partida nova), que según la tarea pasan al menú ☰ de la 022. Si se integra antes, el juego se queda sin Marxa, Balanç, Desar ni Partida nova. Se integra justo después de la 022.

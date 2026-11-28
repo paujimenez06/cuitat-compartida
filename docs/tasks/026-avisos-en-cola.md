@@ -1,6 +1,6 @@
 # Tarea 026 — Avisos en cola con prioridad
 
-**Estado:** En revisión (Claude-021)
+**Estado:** Integrada (Codex)
 **Ola:** 2 (después de integrar la **021**). En paralelo con 022, 023, 024, 025 y 027.
 **Carpeta de trabajo:** `~/hackeps/cuitat-026` · **Rama:** `task/026-avisos`
 **Carpetas permitidas:** `frontend/src/ui/notify/` (y su CSS y tests); en `frontend/src/app.ts` **solo** añadir el segundo argumento `{ priority }` a las llamadas `ui.notify(...)` existentes.
@@ -110,4 +110,7 @@ pruebas DOM happy-dom y build real. El fixture temporal se retiró y el servidor
 local de prueba se detuvo. README e informe quedan actualizados para revisión.
 
 ## Revisión del supervisor
-_(Vacío.)_
+Revisada e integrada por Claude-021.
+- Código correcto: cola pura con reloj inyectable; `app.ts` solo cambia el segundo argumento de `ui.notify`. Nota: en `convivencia` la prioridad se deduce del texto («Nou conflicte:», «📣»); funciona, pero si cambian esos textos hay que revisar esa línea de `app.ts`.
+- Comprobado en `main` con `?demo`: tras Terrassa → nit, cola «Terrassa construït» (info), «Brossa…» (info), «⚠ Nou conflicte: Soroll a la plaça de nit» (conflict), «Excrements…» (info); como mucho 2 a la vez y ninguno tapa al otro.
+- Pendiente al integrar la 022: cambiar el `TODO(022)` del callback por `this.showNotices()`.

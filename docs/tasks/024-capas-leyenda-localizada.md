@@ -1,6 +1,6 @@
 # Tarea 024 — Columna de capas, leyenda visible y capa localizada en el radio
 
-**Estado:** HECHA por Codex; pendiente de revisión del integrador
+**Estado:** Integrada (Codex)
 **Ola:** 2 (después de integrar la **021**). En paralelo con 022, 023, 025, 026 y 027.
 **Carpeta de trabajo:** `~/hackeps/cuitat-024` · **Rama:** `task/024-capas`
 **Carpetas permitidas:** `frontend/src/ui/layers/` (y su CSS y tests), `frontend/src/render/overlays.ts` (solo colores y máscara del mapa de calor), y en `frontend/src/app.ts` **solo** el bloque del alcance de la tarea 014 (`scopeHeat`, `showScope`, capa automática por herramienta).
@@ -110,4 +110,6 @@ Commit de implementación `bc77240`; `git merge main --no-edit` incorporó `5538
   y queda fuera de los commits. README e imágenes auxiliares autorizados en coordinación.
 
 ## Revisión del supervisor
-_(Vacío.)_
+Revisada e integrada por Claude-021 (sin conflictos con 025, 027 y 031).
+- Código correcto: con una herramienta elegida y sin casilla destino no se tiñe el mapa (H1); la previsión usa la diferencia enmascarada al radio + 2; solo la selección manual de la columna muestra la capa completa. Azul/naranja y cividis en `heatPixels` (H11).
+- Comprobado en `main` con `?demo` a 1280 × 720: Terrassa → leyenda «Canvi · Soroll ▼ Pitjor · Igual · ▲ Millor» arriba a la izquierda junto a 👁 (x 64, y 104), panel a x 960, sin solaparse; sin errores en consola. 335 tests en `main`.
