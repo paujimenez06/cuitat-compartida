@@ -24,6 +24,10 @@ const SIZES: Record<string, { width: number; height: number }> = {
 };
 
 export const BIG_ITEM_IDS: ReadonlySet<string> = new Set(Object.keys(SIZES));
+/** Cells covered by a placed item (big items span several cells from their top-left cell). */
+export function itemFootprint(itemId: string): { width: number; height: number } {
+  return SIZES[itemId] ?? { width: 1, height: 1 };
+}
 
 type Add = ReturnType<typeof rotatedBuilder>;
 

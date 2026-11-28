@@ -11,6 +11,7 @@ export interface Part {
   sx: number;
   sy: number;
   sz: number;
+  rx?: number;
   ry?: number;
   rz?: number;
   surface?: Surface;
@@ -107,7 +108,7 @@ export class InstanceBatch {
       entries.forEach((part, index) => {
         this.dummy.position.set(part.x, part.y, part.z);
         this.dummy.scale.set(part.sx, part.sy, part.sz);
-        this.dummy.rotation.set(0, part.ry ?? 0, part.rz ?? 0);
+        this.dummy.rotation.set(part.rx ?? 0, part.ry ?? 0, part.rz ?? 0);
         this.dummy.updateMatrix();
         mesh.setMatrixAt(index, this.dummy.matrix);
         mesh.setColorAt(index, this.color.setHex(part.color));

@@ -1,5 +1,6 @@
 import type { AgentSnapshot, MapData, Road } from "../core/contracts";
 import { rotatedBuilder } from "./buildings";
+import { elevationAt, roadElevations } from "./elevation";
 import type { Part } from "./instances";
 import { GROUP_COLORS, GROUP_IDS } from "./models";
 import { worldX, worldZ } from "./terrain";
@@ -26,26 +27,16 @@ export function agentParts(
   roads: readonly Road[],
 ): Part[] {
   const parts: Part[] = [];
-  const bridges = new Set(
-    roads
-      .filter((road) =>
-        ["water", "bridge"].includes(
-          map.tiles[road.cell.y * map.width + road.cell.x],
-        ),
-      )
-      .map((road) => `${road.cell.x},${road.cell.y}`),
-  );
+  // Agents follow the street surface: bridge decks and the ramps up to them.
+  const elevations = roadElevations(map, roads);
 
   for (const agent of agents.slice(0, 150)) {
-    const bridge = bridges.has(
-      `${Math.round(agent.position.x)},${Math.round(agent.position.y)}`,
-    );
     const add = rotatedBuilder(
       parts,
       worldX(map, agent.position.x),
       worldZ(map, agent.position.y),
       -agent.heading,
-      bridge ? 0.56 : 0.08,
+      elevationAt(elevations, agent.position.x, agent.position.y) + 0.045,
     );
     const groupColor =
       GROUP_COLORS[Math.max(0, GROUP_IDS.indexOf(agent.groupId ?? ""))];

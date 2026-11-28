@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BIG_ITEM_IDS } from "./monuments";
+import { BIG_ITEM_IDS, itemFootprint } from "./monuments";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import { CameraKeys } from "./cameraKeys";
 import { TrafficLightLamps, type LightState } from "./trafficLights";
@@ -294,8 +294,24 @@ export class ThreeView implements ViewAdapter {
     this.frame = requestAnimationFrame(this.animate);
   }
 
+  /** Riverside trees and benches give way to whatever the city builds on their cell. */
+  private refreshPromenade(): void {
+    if (!this.river) return;
+    const blocked = new Set<string>();
+    const mark = (x: number, y: number, w = 1, h = 1) => {
+      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) blocked.add(`${x + dx},${y + dy}`);
+    };
+    for (const road of this.roads) mark(road.cell.x, road.cell.y);
+    for (const building of this.buildings) mark(building.cell.x, building.cell.y);
+    for (const zone of this.zones) mark(zone.cell.x, zone.cell.y);
+    for (const item of this.itemCells) mark(item.x, item.y, item.w, item.h);
+    this.river.setBlocked(blocked);
+  }
+  private itemCells: Array<{ x: number; y: number; w: number; h: number }> = [];
+
   paintRoads(roads: readonly Road[]): void {
     this.roads = roads;
+    this.refreshPromenade();
     this.terrainDirty = true;
     this.layers.roads.draw(roadParts(this.map, roads, this.lightCells));
     // Buildings without a saved `facing` turn towards the streets they touch.
@@ -312,6 +328,7 @@ export class ThreeView implements ViewAdapter {
     }
     this.densities = new Map(buildings.map((building) => [building.uid, building.density]));
     this.buildings = buildings;
+    this.refreshPromenade();
     this.terrainDirty = true;
     this.drawBuildings(now);
     this.buildingHeights.clear();
@@ -333,6 +350,7 @@ export class ThreeView implements ViewAdapter {
   }
   paintZones(zones: readonly Zone[]): void {
     this.zones = zones;
+    this.refreshPromenade();
     this.terrainDirty = true;
     this.layers.zones.draw(zoneParts(this.map, zones));
     this.layers.zones.group.traverse((object) => {
@@ -341,6 +359,12 @@ export class ThreeView implements ViewAdapter {
     });
   }
   paintItems(items: readonly PlacedItem[]): void {
+    // Items on a sidewalk (with a side) stand on a street cell already counted; the rest take their cell.
+    this.itemCells = items.filter((item) => !item.side).map((item) => {
+      const size = itemFootprint(item.itemId);
+      return { x: item.cell.x, y: item.cell.y, w: size.width, h: size.height };
+    });
+    this.refreshPromenade();
     this.layers.items.draw(itemParts(this.map, items));
     // Task 037: traffic lights — lamps, and stop lines on the streets around them.
     const lights = items.filter((item) => item.itemId === "semafor").map((item) => item.cell);

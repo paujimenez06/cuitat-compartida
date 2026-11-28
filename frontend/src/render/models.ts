@@ -7,6 +7,7 @@ import type {
 } from "../core/contracts";
 import type { Part, Surface } from "./instances";
 import { SIDE_ANGLE, rotatedBuilder } from "./buildings";
+import { GROUND_BASE, isDeckTile, rampParts, roadElevations } from "./elevation";
 import { worldX, worldZ } from "./terrain";
 import { bigItemParts } from "./monuments";
 import { agentParts as buildAgentParts } from "./agents";
@@ -105,16 +106,24 @@ export function roadParts(map: MapData, roads: readonly Road[], lights: Readonly
     const other = byKey.get(`${cx},${cy}`);
     return !!other && roadShape(keys, other, vehicleKeys).junction;
   };
+  // Bridges climb from the street on ramps instead of starting with a step.
+  const elevations = roadElevations(map, roads);
   for (const road of roads) {
     const { x, y } = road.cell;
-    const tile = map.tiles[y * map.width + x];
-    const water = tile === "water" || tile === "bridge";
-    const add = builder(parts, worldX(map, x), worldZ(map, y), water ? 0.48 : 0.035);
+    const water = isDeckTile(map, x, y);
     const shape = roadShape(keys, road, vehicleKeys);
     const width = road.type === "avinguda" ? 0.88 : 0.72;
     const half = width / 2;
     const arm = 0.5 - half;
     const asphalt = road.type === "vianants" ? 0xcac5ac : 0x626b70;
+    const elevation = elevations.get(`${x},${y}`) ?? { kind: "flat" as const, base: GROUND_BASE };
+    if (elevation.kind === "ramp") {
+      parts.push(...rampParts(map, road, elevation, width, asphalt));
+      continue;
+    }
+    const add = builder(parts, worldX(map, x), worldZ(map, y), elevation.base);
+    // A land cell raised to deck height stands on a stone embankment.
+    if (!water && elevation.base > GROUND_BASE) add("box", 0xc8bea7, 0, -elevation.base / 2, 0, 1.0, elevation.base, 1.0);
     // Sidewalk (whole cell), then the asphalt: centre square + one arm per neighbour.
     add("box", water ? 0xb1a58e : 0xddd8c6, 0, -0.005, 0, 1, 0.08, 1);
     add("box", asphalt, 0, 0.04, 0, width, 0.035, width);

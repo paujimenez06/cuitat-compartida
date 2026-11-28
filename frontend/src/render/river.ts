@@ -15,6 +15,10 @@ interface RiverSample {
 export class RiverDecoration {
   private readonly staticBatch: InstanceBatch;
   private readonly waterBatch: InstanceBatch;
+  /** Promenade trees, benches and lamps, per cell: cleared where the city builds. */
+  private readonly promenadeBatch: InstanceBatch;
+  private readonly promenade: PromenadeSpot[];
+  private blockedKey = "";
   private readonly samples: RiverSample[];
   private lastNightStep = -1;
 
@@ -25,6 +29,7 @@ export class RiverDecoration {
   ) {
     this.staticBatch = new InstanceBatch(resources);
     this.waterBatch = new InstanceBatch(resources);
+    this.promenadeBatch = new InstanceBatch(resources);
     this.samples = sampleRiver(map, 24);
 
     // Static sandy banks + riverside park promenade (plane trees, benches, streetlights)
@@ -46,13 +51,24 @@ export class RiverDecoration {
         });
       }
     }
-    addPromenadeParts(map, staticParts);
+    this.promenade = promenadeSpots(map);
     this.staticBatch.draw(staticParts);
+    this.setBlocked(new Set());
     this.scene.add(this.staticBatch.group);
+    this.scene.add(this.promenadeBatch.group);
     this.scene.add(this.waterBatch.group);
 
     // The water is static (no moving reflection strips): lighter on memory and on every frame.
     this.setDayProgress(0.3);
+  }
+
+  /** Hide the promenade props on cells now used by streets, buildings, zones or items ("x,y" keys). */
+  setBlocked(blocked: ReadonlySet<string>): void {
+    const visible = this.promenade.filter((spot) => !blocked.has(spot.key));
+    const signature = visible.map((spot) => spot.key).join("|");
+    if (signature === this.blockedKey && this.promenadeBatch.group.children.length) return;
+    this.blockedKey = signature;
+    this.promenadeBatch.draw(visible.flatMap((spot) => spot.parts));
   }
 
   setDayProgress(progress: number): void {
@@ -95,6 +111,7 @@ export class RiverDecoration {
     this.scene.remove(this.waterBatch.group);
     this.staticBatch.dispose();
     this.waterBatch.dispose();
+    this.promenadeBatch.dispose();
   }
 }
 
@@ -125,7 +142,14 @@ function sampleRiver(map: MapData, targetCount: number): RiverSample[] {
   return samples;
 }
 
-function addPromenadeParts(map: MapData, parts: Part[]): void {
+interface PromenadeSpot {
+  key: string;
+  parts: Part[];
+}
+
+function promenadeSpots(map: MapData): PromenadeSpot[] {
+  const spots: PromenadeSpot[] = [];
+  let total = 0;
   const waterCells: GridPoint[] = [];
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
@@ -134,12 +158,12 @@ function addPromenadeParts(map: MapData, parts: Part[]): void {
       }
     }
   }
-  if (!waterCells.length) return;
+  if (!waterCells.length) return spots;
 
   let count = 0;
   for (let y = 1; y < map.height - 1; y += 3) {
     for (let x = 1; x < map.width - 1; x += 2) {
-      if (parts.length > 230) return;
+      if (total > 230) return spots;
       if (map.tiles[y * map.width + x] !== "park") continue;
       let nearWater = false;
       for (const w of waterCells) {
@@ -150,6 +174,7 @@ function addPromenadeParts(map: MapData, parts: Part[]): void {
       }
       if (!nearWater) continue;
 
+      const parts: Part[] = [];
       const wx = worldX(map, x);
       const wz = worldZ(map, y);
       // Plane tree (plàtan) with rounded canopy
@@ -167,6 +192,9 @@ function addPromenadeParts(map: MapData, parts: Part[]): void {
         parts.push({ shape: "plane", color: 0xffdb8e, x: wx - 0.32, y: 0.08, z: wz, sx: 2.8, sy: 1, sz: 2.8, surface: "glow" });
       }
       count++;
+      total += parts.length;
+      spots.push({ key: `${x},${y}`, parts });
     }
   }
+  return spots;
 }
