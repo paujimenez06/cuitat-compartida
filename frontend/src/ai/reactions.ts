@@ -10,6 +10,7 @@ import { sampleLayers } from "../engine/layers";
 import { applyImpacts } from "../civic/effects";
 import { cellKey, distance, uniqueId } from "../civic/shared";
 import { client as defaultClient, type AIClient } from "./client";
+import { reactionsProvenance } from "./provenance";
 
 export class ReactionsService {
   private readonly off: Array<() => void>;
@@ -175,7 +176,7 @@ export class ReactionsService {
       });
     if (reactions.length) {
       this.engine.refreshHappiness(true);
-      this.bus.emit("reactionsReceived", { reactions });
+      this.bus.emit("reactionsReceived", { reactions, provenance: reactionsProvenance(response.source, layerChanges, change, people.map((entry) => entry.person)) });
     }
   }
   dispose(): void {

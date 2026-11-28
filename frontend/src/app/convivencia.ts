@@ -1,4 +1,5 @@
-import type { ChronicleResponse, Conflict, FeedPost, ViewAdapter } from '../core/contracts';
+import type { AiProvenance, ChronicleResponse, Conflict, FeedPost, Reaction, ViewAdapter } from '../core/contracts';
+import { aiBadge, aiFooter } from '../ui/ai/AiBadge';
 import type { Engine } from '../engine';
 import { createConvivencia } from '../civic';
 import { AssemblySession } from '../ai/assembly';
@@ -34,7 +35,10 @@ const INCIDENT_ICONS: Record<string, string> = {
 export function connectConvivencia(engine: Engine, host: ConvivenciaHost) {
   const bus = engine.bus;
   const civic = createConvivencia(engine, bus);
-  const posts: Array<FeedPost & { headline?: boolean }> = [];
+  const posts: Array<FeedPost & { headline?: boolean; provenance?: AiProvenance }> = [];
+  // Task 031: who wrote each AI text and what it looked at ("Per què?"). Frontend only, not saved.
+  const provenance = new Map<string, AiProvenance>();
+  const voices: Array<{ reaction: Reaction; name: string; provenance?: AiProvenance }> = [];
   let chat: AssemblyChat | null = null;
   let session: AssemblySession | null = null;
   const off: Array<() => void> = [];
@@ -46,7 +50,7 @@ export function connectConvivencia(engine: Engine, host: ConvivenciaHost) {
     host.openSheet(conflict.title, 'conflict', body => {
       const card = new ConflictCard((id, choice) => civic.director.resolve(id, choice));
       card.mount(body);
-      card.update({ conflict, protagonists: engine.state.protagonists });
+      card.update({ conflict, protagonists: engine.state.protagonists, provenance: provenance.get(conflict.id) ?? null });
     });
   };
 
@@ -97,6 +101,8 @@ export function connectConvivencia(engine: Engine, host: ConvivenciaHost) {
       const row = element('button', 'conv-row');
       row.append(element('strong', '', `⚠️ ${conflict.title}`),
         element('span', '', conflict.groupIds.map(id => GROUP_LABELS[id]).join(' · ')));
+      const badge = aiBadge(provenance.get(conflict.id)?.source);
+      if (badge) row.append(badge);
       row.addEventListener('click', () => showConflict(conflict));
       list.append(row);
     }
@@ -116,7 +122,7 @@ export function connectConvivencia(engine: Engine, host: ConvivenciaHost) {
   });
 
   host.setPanelProvider('feed', body => {
-    if (!posts.length) {
+    if (!posts.length && !voices.length) {
       body.append(element('p', 'game-empty', 'La Xarxa del Barri és a punt. Les primeres publicacions apareixeran aviat.'));
       return;
     }
@@ -124,9 +130,24 @@ export function connectConvivencia(engine: Engine, host: ConvivenciaHost) {
     for (const post of posts) {
       const item = element('article', post.headline ? 'conv-post conv-headline' : 'conv-post');
       item.append(element('strong', '', post.headline ? '📰 Diari del barri' : post.authorName), element('p', '', post.text));
+      const footer = aiFooter(post.provenance);
+      if (footer) item.append(footer);
       list.append(item);
     }
     body.append(list);
+    // Task 031: the neighbours' latest reactions, with who wrote them and why.
+    if (voices.length) {
+      body.append(element('h3', 'conv-voices-title', 'Les últimes veus'));
+      const recent = element('div', 'conv-feed');
+      for (const voice of voices) {
+        const item = element('article', 'conv-post');
+        item.append(element('strong', '', voice.name), element('p', '', voice.reaction.phrase));
+        const footer = aiFooter(voice.provenance);
+        if (footer) item.append(footer);
+        recent.append(item);
+      }
+      body.append(recent);
+    }
   });
 
   const openAssembly = (conflictId: string): void => {
@@ -155,8 +176,16 @@ export function connectConvivencia(engine: Engine, host: ConvivenciaHost) {
       host.changed();
     }),
     bus.on('assemblyOpened', ({ conflictId }) => openAssembly(conflictId)),
-    bus.on('reactionsReceived', ({ reactions }) => {
-      for (const reaction of reactions) host.view.showSpeechBubble(reaction.protagonistId, reaction.phrase);
+    bus.on('conflictProvenance', ({ conflictId, provenance: entry }) => { provenance.set(conflictId, entry); }),
+    bus.on('reactionsReceived', ({ reactions, provenance: entry }) => {
+      // Task 031: ✦ = written by the AI, ⚙ = local text (the full label and "Per què?" are in La Xarxa).
+      const mark = entry ? (entry.source === 'fallback' ? '⚙ ' : '✦ ') : '';
+      for (const reaction of reactions) {
+        host.view.showSpeechBubble(reaction.protagonistId, `${mark}${reaction.phrase}`);
+        const name = engine.state.protagonists.find(person => person.id === reaction.protagonistId)?.name ?? reaction.protagonistId;
+        voices.unshift({ reaction, name, provenance: entry });
+      }
+      voices.splice(8);
       host.changed();
     }),
     bus.on('incidentOpened', incident => {
@@ -172,12 +201,12 @@ export function connectConvivencia(engine: Engine, host: ConvivenciaHost) {
       host.notify('📣 Protesta veïnal: alguns carrers queden tallats una estona.');
       host.changed();
     }),
-    bus.on('feedPosted', ({ posts: fresh, headline }) => {
-      if (headline) posts.unshift({ id: `headline-${Date.now()}`, authorId: null, authorName: 'Diari', text: headline, headline: true });
-      posts.unshift(...fresh);
+    bus.on('feedPosted', ({ posts: fresh, headline, provenance: entry }) => {
+      if (headline) posts.unshift({ id: `headline-${Date.now()}`, authorId: null, authorName: 'Diari', text: headline, headline: true, provenance: entry });
+      posts.unshift(...fresh.map(post => ({ ...post, provenance: entry })));
       posts.splice(30);
     }),
-    bus.on('gameLoaded', () => { posts.length = 0; refreshMarkers(); }),
+    bus.on('gameLoaded', () => { posts.length = 0; voices.length = 0; provenance.clear(); refreshMarkers(); }),
     host.view.onAlertTap(id => { const conflict = conflictById(id); if (conflict) showConflict(conflict); }),
     host.view.onIncidentTap(id => showIncident(id)),
   );

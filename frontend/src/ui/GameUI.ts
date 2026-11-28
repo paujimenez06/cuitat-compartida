@@ -21,6 +21,8 @@ import { ProtagonistPanel } from './panels/ProtagonistPanel';
 import { showWalk } from './panels/WalkPanel';
 import { FestivalPanel } from './panels/FestivalPanel';
 import { showTaxes } from './panels/TaxesPanel';
+import { AI_HELP_EVENT } from './ai/AiBadge';
+import { fillAiHelp } from './ai/AiHelp';
 import { showReset } from './panels/ResetPanel';
 import { CityPanel } from './panels/CityPanel';
 import { AssetDrawer } from './toolbar/AssetDrawer';
@@ -79,6 +81,8 @@ export class GameUI {
     this.shell.mount('toasts',this.toasts.root);
     container.append(this.root);
     // Keyboard shortcuts (Esc included) live in app/shortcuts.ts (task 027).
+    // Task 031: any "Com funciona la IA →" link (cards, feed, assembly) opens the explanation page.
+    window.addEventListener(AI_HELP_EVENT,()=>this.showAiHelp(),{signal});
     this.cleanups.push(()=>this.layers.destroy());
     this.cleanups.push(bus.on('toolSelected',({itemId})=>{this.toolId=itemId;this.closePanels();this.drawer.root.hidden=Boolean(itemId);this.toolbar.hint.hidden=!itemId;
       this.toolbar.hint.textContent=itemId?this.toolHintFor(itemId):'';this.renderPalette();}));
@@ -114,6 +118,8 @@ export class GameUI {
   showWalk(name:string,summary:string,points:readonly WalkPoint[],itemName:(id:string)=>string):void{showWalk(this.ctx,name,summary,points,itemName);}
   showFestival():void{this.festival.show(this.ctx);}
   showTaxes():void{showTaxes(this.ctx);}
+  /** Task 031 (JURAT E1): "Com funciona la IA" (Ajuda in the ☰ menu, and every "Per què?"). */
+  showAiHelp():void{const {body}=this.openPanel('ai-help','Com funciona la IA',{icon:'✦',subtitle:'Transparència'});this.toolbar.hideHint();fillAiHelp(body);}
   /** Let the game fill the Conflictes / La Xarxa panels (convivencia, task 008). */
   setPanelProvider(kind:string,fill:(body:HTMLElement)=>void):void{this.city.setProvider(kind,fill);}
   /** Open the side panel with custom content (conflict, incident and petition cards). */

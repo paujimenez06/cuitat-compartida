@@ -1,4 +1,4 @@
-import type { ActivePolicy, AssemblyOutcome, Building, Cell, CivicIncident, Conflict, FeedPost, Franja, MilestoneId,
+import type { ActivePolicy, AiProvenance, ResponseSource, AssemblyOutcome, Building, Cell, CivicIncident, Conflict, FeedPost, Franja, MilestoneId,
   GameState, GameTime, HappinessSnapshot, IncidentResponse, MapLayerId, Perspective, ZoneType,
   PlacedItem, Reaction, Resolution, Road, Speed, Zone } from './contracts';
 
@@ -28,7 +28,10 @@ export interface GameEvents {
   missionCompleted: { missionId: string; reward: number };
   perspectiveSelected: Perspective | null;
   happinessUpdated: HappinessSnapshot;
-  reactionsReceived: { reactions: Reaction[] };
+  /** Task 031: `provenance` says whether the AI or the local text wrote them, and what it looked at. */
+  reactionsReceived: { reactions: Reaction[]; provenance?: AiProvenance };
+  /** Task 031: emitted just before `conflictOpened` (frontend only, the Conflict itself is unchanged). */
+  conflictProvenance: { conflictId: string; provenance: AiProvenance };
   conflictOpened: Conflict;
   conflictResolved: { conflictId: string; resolution: Resolution };
   assemblyOpened: { conflictId: string };
@@ -39,7 +42,7 @@ export interface GameEvents {
   policyDeactivated: { id: string };
   chronicleOpened: { day: number };
   milestoneReached: { milestone: MilestoneId };
-  feedPosted: { posts: FeedPost[]; headline: string | null };
+  feedPosted: { posts: FeedPost[]; headline: string | null; source?: ResponseSource; provenance?: AiProvenance };
   petitionOpened: { petitionId: string };
   protestStarted: { protestId: string };
   gameSaved: { version: 1 };

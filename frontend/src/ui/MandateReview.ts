@@ -1,3 +1,4 @@
+import { aiBadge } from './ai/AiBadge';
 import { COLECTIVOS, type ChronicleResponse, type CityIndicators, type ColectivoDeltas, type ColectivoScores,
   type DecisionRecord, type HappinessHistoryEntry } from '../core/contracts';
 
@@ -24,6 +25,12 @@ const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<st
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
   node.textContent = text; return node;
 };
+/** Task 031 (JURAT E3): questions for the classroom or a participatory session. */
+export const REFLECTION_QUESTIONS = [
+  'Qui ha guanyat amb les teves decisions? I qui hi ha perdut?',
+  'Qui no hi era a la taula quan vas decidir? Com ho podries saber?',
+  'Què faries diferent si tornessis a començar el mandat?',
+];
 const bounded = (value: number) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
 const deltaLabel = (value: number) => Math.abs(value) < 1e-8 ? '0'
   : `${value > 0 ? '+' : '−'}${Math.abs(value) < 0.05 ? '<0,1' : Math.abs(value).toLocaleString('ca-ES', { maximumFractionDigits: 1 })}`;
@@ -70,6 +77,27 @@ export class MandateReview {
       .mandate-footer p { margin:0;font-family:Georgia,serif;font-size:16px; }
       .mandate-footer button { background:#345c47;color:#fffdf4;border:0;border-radius:9px;min-height:40px;padding:8px 22px;font-weight:650;cursor:pointer; }
       .mandate-overlay :focus-visible { outline:3px solid #c0843f;outline-offset:3px; }
+      .mandate-footer .mandate-actions { display:flex;gap:8px;flex-shrink:0; }
+      .mandate-footer button.mandate-print { background:#fffef8;color:#345c47;border:1px solid #345c47; }
+      .mandate-questions { margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px;color:#2c453b; }
+      .mandate-voices-head { display:flex;align-items:center;gap:8px;margin:0 0 10px; }
+      .mandate-voices-head h2 { margin:0; }
+      .mandate-print-only { display:none; }
+      /* Task 031: printable report (A4, white, no game behind, no buttons). */
+      @media print {
+        @page { size: A4; margin: 14mm; }
+        body * { visibility:hidden !important; }
+        .mandate-overlay, .mandate-overlay * { visibility:visible !important; }
+        .mandate-overlay { position:absolute;inset:auto;left:0;top:0;width:100%;display:block;background:#fff;color:#111; }
+        .mandate-scroll { overflow:visible;padding:0; }
+        .mandate-grid { grid-template-columns:1fr 1fr;max-width:none; }
+        .mandate-card { break-inside:avoid;background:#fff;border-color:#bbb; }
+        .mandate-card p, .mandate-voices cite { color:#333; }
+        .mandate-header, .mandate-footer { background:#fff;padding:0 0 8px; }
+        .mandate-footer { padding-top:10px; }
+        .mandate-actions { display:none !important; }
+        .mandate-print-only { display:block;font-size:10px;color:#444;margin-top:12px; }
+      }
       @media(max-height:500px) { .mandate-header,.mandate-footer{padding:9px 18px}.mandate-header h1{font-size:22px}.mandate-scroll{padding:12px 18px}.mandate-grid{gap:12px}.mandate-card{padding:12px}.mandate-radar{max-height:200px}.mandate-footer p{font-size:14px} }
       @media(max-width:640px) { .mandate-grid{grid-template-columns:1fr}.mandate-wide{grid-column:1}.mandate-voices{grid-template-columns:1fr}.mandate-legend{grid-template-columns:repeat(2,minmax(0,1fr))}.mandate-footer p{font-size:12px} }
     `);
@@ -127,7 +155,10 @@ export class MandateReview {
       label.style.borderColor = COLORS[i]; legend.append(label);
     }
     timeline.append(legend);
-    const voices = el('section', '', 'mandate-card mandate-wide'); voices.append(el('h2', chronicle?.title ?? 'La crònica dels veïns'));
+    const voices = el('section', '', 'mandate-card mandate-wide');
+    const voicesHead = el('div', '', 'mandate-voices-head'); voicesHead.append(el('h2', chronicle?.title ?? 'La crònica dels veïns'));
+    const badge = aiBadge(chronicle?.source); if (badge) voicesHead.append(badge);
+    voices.append(voicesHead);
     if (!chronicle) voices.append(el('p', 'Els veïns encara estan escrivint…'));
     else {
       const quotes = el('div', '', 'mandate-voices');
@@ -136,10 +167,19 @@ export class MandateReview {
       }
       voices.append(quotes);
     }
-    grid.append(radar, decisions, timeline, voices); scroll.append(grid);
+    const questions = el('section', '', 'mandate-card mandate-wide'); questions.append(el('h2', 'Per pensar-hi'));
+    const questionList = el('ol', '', 'mandate-questions');
+    for (const question of REFLECTION_QUESTIONS) questionList.append(el('li', question));
+    questions.append(questionList);
+    grid.append(radar, decisions, timeline, voices, questions); scroll.append(grid);
     const footer = el('footer', '', 'mandate-footer'), button = el('button', 'Continuar'); button.type = 'button';
     button.addEventListener('click', () => this.continue());
-    footer.append(el('p', 'No hi ha resposta correcta. Conviure és decidir.'), button);
+    const print = el('button', 'Imprimir informe', 'mandate-print'); print.type = 'button';
+    print.addEventListener('click', () => window.print());
+    const actions = el('div', '', 'mandate-actions'); actions.append(print, button);
+    const note = el('p', `Ciutat Compartida · Informe del mandat · ${new Date().toLocaleDateString('ca-ES')} · Sense dades personals: els veïns són inventats i la partida només es guarda en aquest dispositiu.`, 'mandate-print-only');
+    footer.append(el('p', 'No hi ha resposta correcta. Conviure és decidir.'), actions);
+    scroll.append(note);
     this.content.replaceChildren(header, scroll, footer);
   }
   private radar(indicators: CityIndicators): SVGSVGElement {
