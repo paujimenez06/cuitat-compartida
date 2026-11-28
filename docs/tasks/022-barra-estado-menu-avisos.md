@@ -1,6 +1,6 @@
 # Tarea 022 — Barra de estado de 44 px, menú ☰ y campana 🔔
 
-**Estado:** Hecha · pendiente de revisión del supervisor
+**Estado:** Integrada (Codex)
 **Ola:** 2 (después de integrar la **021**). En paralelo con 023, 024, 025, 026 y 027.
 **Carpeta de trabajo:** `~/hackeps/cuitat-022` · **Rama:** `task/022-barra-estado`
 **Carpetas permitidas:** `frontend/src/ui/hud/`, `frontend/src/ui/panels/MenuPanel.ts`, `ui/panels/NoticesPanel.ts`, `ui/panels/MilestonePanel.ts` (nuevos) y sus CSS y tests.
@@ -76,4 +76,4 @@ Capturas revisadas visualmente después del merge: `022-status-desktop.png`, `02
 - No se ha probado en un móvil físico; las medidas móviles proceden de Chrome a los tamaños indicados. No quedan criterios de aceptación de esta tarea pendientes.
 
 ## Revisión del supervisor
-_(Vacío.)_
+Revisada e integrada por Claude-021, sin conflictos. Menú ☰ con las 8 entradas (Balanç, Indicadors, Marxa, Avançar, Desar, Partida nova, Ajustos, Ajuda con «Com funciona la IA»), 🔔 con conflictos y La Xarxa (usa los proveedores de `convivencia`, con las insignias de la 031) y `showNotices()` conectado a los avisos de conflicto de la 026.

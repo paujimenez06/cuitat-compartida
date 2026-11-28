@@ -1,5 +1,5 @@
 /* Task 015: mission card, walk sheet. Separate file so it does not collide with the G4 restyle of game.css. */
-.game-mission { pointer-events:auto; position:fixed; left:calc(env(safe-area-inset-left,0px) + 10px); top:96px; width:min(270px,34vw); z-index:15;
+.game-mission { pointer-events:auto; position:fixed; left:calc(env(safe-area-inset-left,0px) + 64px); top:62px; width:min(270px,34vw); z-index:15;
   background:var(--paper-solid,#fbf8f0); border:1px solid var(--line-strong,#c2b8a2); border-radius:var(--radius-md,10px); box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.15)); padding:6px 10px 8px; font:12px var(--font-sans,system-ui); }
 .game-mission p { margin:5px 0; }
 .game-shell .game-mission .game-mission-head { all:unset; box-sizing:border-box; cursor:pointer; font-weight:700; display:block; width:100%; padding:2px 0; }

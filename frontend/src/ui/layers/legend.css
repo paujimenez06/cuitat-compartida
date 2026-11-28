@@ -1,5 +1,5 @@
 .game-legend {
-  position: absolute; top: 104px; left: calc(env(safe-area-inset-left, 0px) + 64px);
+  position: absolute; top: 62px; left: calc(env(safe-area-inset-left, 0px) + 64px);
   width: 224px; max-width: calc(100vw - 420px); padding: 10px 12px;
   display: grid; gap: 7px; z-index: 23; pointer-events: auto;
   border-radius: var(--ui-radius, 10px); background: var(--ui-glass, #121b21e0);
@@ -21,6 +21,6 @@
 .game-shell.has-layer-legend .game-mission,
 .game-shell.layers-open .game-mission { display: none !important; }
 @media (max-height: 430px) {
-  .game-legend { top: 90px; width: 180px; padding: 8px 10px; }
+  .game-legend { top: 52px; width: 180px; padding: 8px 10px; }
   .game-shell.layers-open .game-legend { left: calc(env(safe-area-inset-left, 0px) + 180px); }
 }

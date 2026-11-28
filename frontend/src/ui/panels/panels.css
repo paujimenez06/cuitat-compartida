@@ -2,10 +2,10 @@
 /* Side sheet */
 .game-sheet {
   position: absolute;
-  top: 104px;
+  top: 62px; /* under the 44 px status bar (tasks 022–023: no utility row any more) */
   right: 12px;
   width: 320px;
-  max-height: calc(100dvh - 170px);
+  max-height: calc(100dvh - 136px);
   display: flex;
   flex-direction: column;
   background: var(--paper-solid);
@@ -239,7 +239,7 @@
 }
 
 @media (max-height: 430px) {
-  .game-sheet { top: 90px; right: 6px; width: min(300px, 40vw); max-height: calc(100dvh - 144px); }
+  .game-sheet { top: 52px; right: 6px; width: min(300px, 40vw); max-height: calc(100dvh - 116px); }
   .game-sheet-icon { width: 30px; height: 30px; font-size: 15px; }
   .game-sheet-header { padding: 7px 10px 5px; }
   .game-sheet-header h2 { font-size: 16px; }
@@ -248,7 +248,7 @@
 }
 
 @media (max-width: 640px) {
-  .game-sheet { width: 40vw; right: 6px; top: 120px; max-height: calc(100dvh - 178px); }
+  .game-sheet { width: 40vw; right: 6px; top: 52px; max-height: calc(100dvh - 116px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

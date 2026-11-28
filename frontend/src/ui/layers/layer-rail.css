@@ -1,6 +1,6 @@
 .layer-rail {
   position: absolute;
-  top: 104px;
+  top: 62px; /* under the 44 px status bar (task 022) */
   left: calc(env(safe-area-inset-left, 0px) + 10px);
   z-index: 22;
   pointer-events: auto;
@@ -36,7 +36,7 @@
 .layer-rail-perspective { display: grid; gap: 7px; margin-top: 5px; padding-top: 8px; border-top: 1px solid #ffffff20; font-size: 11px; }
 .layer-rail select { min-height: 36px; width: 100%; background: #1b292f; color: #eef2ef; border: 1px solid #ffffff40; border-radius: 7px; font-size: 12px; }
 @media (max-height: 430px) {
-  .layer-rail { top: 90px; }
+  .layer-rail { top: 52px; }
   .layer-rail.is-open { width: 160px; }
   .layer-rail-body { max-height: calc(100dvh - 194px); }
   .game-shell .layer-rail-body button { min-height: 44px; }

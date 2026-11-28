@@ -1,11 +1,12 @@
 import type { ZoneType } from "../core/contracts";
+import "./DemandBars.css";
 
 /** Small self-contained DOM widget; no global styles or game state ownership. */
 export class DemandBars {
   private root: HTMLElement | null = null;
   private readonly bars = new Map<
     ZoneType,
-    { meter: HTMLElement; fill: HTMLElement }
+    { meter: HTMLElement; fill: HTMLElement; value: HTMLElement }
   >();
   private demand: Record<ZoneType, number> = {
     residential: 50,
@@ -71,9 +72,12 @@ export class DemandBars {
       const text = document.createElement("span");
       text.textContent = letter;
       meter.append(fill, midpoint);
-      column.append(meter, text);
+      const value = document.createElement("span");
+      value.className = "demand-value";
+      value.setAttribute("aria-hidden", "true");
+      column.append(meter, text, value);
       root.append(column);
-      this.bars.set(type, { meter, fill });
+      this.bars.set(type, { meter, fill, value });
     }
     container.append(root);
     this.root = root;
@@ -94,6 +98,7 @@ export class DemandBars {
       elements.meter.setAttribute("aria-valuenow", value.toFixed(1));
       elements.meter.title = `${labels[type]}: ${value.toFixed(0)} %`;
       elements.fill.style.height = `${value}%`;
+      elements.value.textContent = `${Math.round(value)}%`;
     }
   }
   destroy(): void {
