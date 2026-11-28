@@ -27,4 +27,7 @@ Antes del commit: `npm run build` sin errores.
 Commits pequeños (`ui: design tokens and fonts`, `ui: restyle HUD`, …). Dos capturas (escritorio y móvil) en `docs/tasks/img/G4-escriptori.png` y `docs/tasks/img/G4-mobil.png`. Informe de 3–5 líneas abajo.
 
 ## Informe
-*(Rellenar al terminar.)*
+- Afegides les fonts de Google *Fraunces* (títols) i *Inter* (interfície) a `frontend/index.html` i definit el sistema de variables CSS (`--paper`, `--green`, `--terracotta`, R/C/T, radis, ombres, espaiats) a `:root, .game-shell` dins `game.css`.
+- Redissenyats el HUD superior en píndoles translúcides amb `backdrop-filter: blur`, la paleta inferior amb scroll tàctil i cadenat (`::after`) als ítems bloquejats, el panell lateral, les targetes cíviques (`cards.css`), l'assemblea (`assembly.css`), els indicadors ▲/▼ (`components.css`) i `preview.css`.
+- Afegides microanimacions suaus (150–180 ms) amb suport de `@media (prefers-reduced-motion: reduce)`, focus visible (`:focus-visible`) i ajustos per a mòbil horitzontal (`max-height: 430px`) amb botons ≥ 36 px.
+- Verificat a `http://localhost:5190/?demo` (escriptori 1280×800 i mòbil 844×390), `npm run build` i `npm test` (26 fitxers, 232 tests passats). Captures a `docs/tasks/img/G4-escriptori.png` i `docs/tasks/img/G4-mobil.png`.
