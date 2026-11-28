@@ -8,7 +8,12 @@ interface PointerStart {
   y: number;
   cell: Cell | null;
   moved: boolean;
+  /** Task 027: the long press already fired, so releasing is not a tap. */
+  held?: boolean;
 }
+
+/** Task 027: touch hold that opens the information of what is under the finger. */
+export const LONG_PRESS_MS = 500;
 
 /** Input emits cell coordinates only. No placement rules or engine imports. */
 export class GridInput {
@@ -20,6 +25,7 @@ export class GridInput {
   private down: PointerStart | null = null;
   private drag: { start: Cell; end: Cell } | null = null;
   private readonly abort = new AbortController();
+  private holdTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -31,6 +37,7 @@ export class GridInput {
     private readonly trace: (start: Cell, end: Cell, done: boolean) => void,
     private readonly cancelPreview: () => void,
     private readonly beginGesture: () => void,
+    private readonly longPress: (cell: Cell) => void = () => {},
   ) {
     const options = { capture: true, signal: this.abort.signal };
     canvas.addEventListener("pointerdown", this.pointerDown, options);
@@ -78,6 +85,10 @@ export class GridInput {
       cell,
       moved: false,
     };
+    if (cell && event.pointerType !== "mouse") {
+      const pointer = event.pointerId;
+      this.holdTimer = setTimeout(() => this.fireLongPress(pointer), LONG_PRESS_MS);
+    }
     if (cell && this.roadActive()) {
       this.drag = { start: cell, end: cell };
       // MapControls still records touches, so adding a second finger can rotate/zoom.
@@ -89,8 +100,10 @@ export class GridInput {
     if (!this.down || event.pointerId !== this.down.id) return;
     if (
       Math.hypot(event.clientX - this.down.x, event.clientY - this.down.y) > 6
-    )
+    ) {
       this.down.moved = true;
+      this.clearHold();
+    }
     if (!this.drag) return;
     const cell = this.cellAt(event.clientX, event.clientY);
     if (!cell) return;
@@ -104,6 +117,8 @@ export class GridInput {
   private pointerUp = (event: PointerEvent): void => {
     this.pointers.delete(event.pointerId);
     if (!this.down || event.pointerId !== this.down.id) return;
+    this.clearHold();
+    if (this.down.held) { this.down = null; return; }
     if (this.drag) {
       const { start, end } = this.drag;
       this.drag = null;
@@ -126,7 +141,21 @@ export class GridInput {
     if (this.down?.id === event.pointerId || this.pointers.size === 0)
       this.cancel();
   };
+  private fireLongPress(pointer: number): void {
+    this.holdTimer = undefined;
+    const down = this.down;
+    if (!down || down.id !== pointer || down.moved || this.pointers.size !== 1 || !down.cell) return;
+    // A hold is "show me what is here", not the start of a street.
+    if (this.drag) { this.drag = null; this.controls.enablePan = true; this.cancelPreview(); }
+    down.held = true;
+    this.longPress(down.cell);
+  }
+  private clearHold(): void {
+    clearTimeout(this.holdTimer);
+    this.holdTimer = undefined;
+  }
   cancel(): void {
+    this.clearHold();
     this.down = null;
     this.drag = null;
     this.controls.enablePan = true;
