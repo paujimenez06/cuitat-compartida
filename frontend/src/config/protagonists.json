@@ -53,10 +53,12 @@
       "cleanliness": 0.7,
       "mobility": 0.5
     },
-    "personality": "Mestra jubilada. Vol una plaça viva de dia i descans de nit perquè té insomni. Defensa el jovent quan no fa soroll i és dialogant, tot i que es cansa de no ser escoltada.",
+    "personality": "Mestra jubilada, viu davant de la plaça de tota la vida. Vol una plaça amb vida de dia i descans de nit, perquè dorm malament; defensa el jovent quan l'escolten i s'enfada quan decideixen per ella. Parla pausada, amb paciència de mestra i alguna ironia.",
     "relationships": {
-      "jordi": "Tensió pels horaris del bar",
-      "amina": "Apreci i ganes de conversar"
+      "jordi": "El coneix de petit; s'estimen, però discuteixen per l'hora de tancar la terrassa",
+      "pau": "Va ser la seva mestra i encara li corregeix el català, amb afecte",
+      "amina": "Li fa classes de conversa els dimecres i en són amigues",
+      "josep": "Companys de banc a la plaça al matí"
     },
     "memory": [],
     "satisfaction": 60,
@@ -121,8 +123,12 @@
       "cleanliness": 0.4,
       "mobility": 0.5
     },
-    "personality": "Estudiant que patina. Busca espais per trobar-se i no vol que el facin fora de tot arreu. També es queixa de la brutícia i ajuda a cuidar la plaça.",
-    "relationships": {},
+    "personality": "Estudiant de batxillerat que patina amb la colla. Busca llocs per trobar-se sense que els facin fora de tot arreu, i és dels primers a recollir llaunes quan la plaça queda bruta. Parla ràpid, directe i amb humor, però escolta si el tracten d'igual a igual.",
+    "relationships": {
+      "montse": "La respecta: va ser la seva mestra i sap que l'escolta",
+      "jordi": "Hi va a berenar i li deu un favor pel campionat de skate",
+      "laia": "Comparteixen colla i ganes de festa major"
+    },
     "memory": [],
     "satisfaction": 60,
     "aiModifier": 0,
@@ -185,8 +191,12 @@
       "cleanliness": 0.8,
       "mobility": 0.6
     },
-    "personality": "Porta el bar i vol clients i terrasses. Li preocupen les limitacions horàries, però viu sobre el bar i també pateix el soroll. Està disposat a parlar de solucions.",
-    "relationships": {},
+    "personality": "Porta el bar de la plaça i hi viu a sobre. Vol clients i terrassa, sobretot per Festa Major, però també pateix el soroll quan tanca tard. Parla clar i proposa tractes: si se li explica el perquè, cedeix.",
+    "relationships": {
+      "montse": "Se la coneix des de petit i li sap greu molestar-la; la tensió és pels horaris",
+      "pau": "Li ha deixat el bar per organitzar un campionat de skate",
+      "ramon": "Junts a l'associació de comerciants, tot i que no sempre hi estan d'acord"
+    },
     "memory": [],
     "satisfaction": 60,
     "aiModifier": 0,
@@ -251,8 +261,12 @@
       "cleanliness": 0.4,
       "mobility": 0.5
     },
-    "personality": "Universitària. Vol tornar segura de nit i evita els trams foscos i buits. Li agrada l’ambient nocturn quan és segur i no vol que la seguretat signifiqui buidar els carrers.",
-    "relationships": {},
+    "personality": "Universitària que torna sovint de nit de la biblioteca o de festa. Vol carrers amb llum i gent, no buits ni vigilats; li agrada la vida nocturna de la ciutat i no vol que la seguretat signifiqui tancar-ho tot. Concreta i observadora: assenyala el tram fosc exacte i proposa solucions.",
+    "relationships": {
+      "pau": "Amics de colla des de l'institut",
+      "marta": "Es creuen de matinada pel camí del riu i s'avisen quan hi ha trams foscos",
+      "amina": "Fa de cangur dels seus fills alguns caps de setmana"
+    },
     "memory": [],
     "satisfaction": 60,
     "aiModifier": 0,
@@ -313,8 +327,12 @@
       "cleanliness": 0.7,
       "mobility": 0.5
     },
-    "personality": "Fa servir caminador. Necessita voreres lliures, bancs amb respatller, rampes i bus. Les terrasses i els patinets al pas li dificulten moure’s, però gaudeix veient gent a la plaça.",
-    "relationships": {},
+    "personality": "Ferroviari jubilat que camina amb caminador. Necessita voreres lliures, bancs amb respatller i un bus que passi a prop; li agrada veure la plaça plena, però li costa passar entre taules i patinets. Parla amb calma, recorda com era el barri i no es queixa per queixar-se: dona dades.",
+    "relationships": {
+      "montse": "Companys de banc al matí; comenten el diari",
+      "amina": "Els seus fills li porten el pa quan plou",
+      "ramon": "Antic client de la botiga i amic de la família"
+    },
     "memory": [],
     "satisfaction": 60,
     "aiModifier": 0,
@@ -378,8 +396,12 @@
       "cleanliness": 0.8,
       "mobility": 0.6
     },
-    "personality": "Administrativa i mare de dos infants; va arribar a Lleida fa dos anys. Vol escola, joc i centre cívic i sentir-se part del barri. Fa de pont entre famílies, aprèn català i ja el parla amb el veïnat.",
-    "relationships": {},
+    "personality": "Administrativa i mare de dos infants; va arribar a Lleida fa dos anys i ja parla català amb el veïnat. Vol escola, parcs i un centre cívic on trobar-se, i li preocupa que pugin els lloguers del barri. Fa de pont entre famílies; parla amb tacte i sap posar d'acord gent diferent.",
+    "relationships": {
+      "montse": "Amigues: practiquen català plegades i s'intercanvien receptes",
+      "josep": "Els seus fills l'ajuden amb la compra",
+      "laia": "La seva cangur de confiança"
+    },
     "memory": [],
     "satisfaction": 60,
     "aiModifier": 0,
@@ -442,8 +464,11 @@
       "cleanliness": 0.5,
       "mobility": 0.9
     },
-    "personality": "Infermera de torn de nit. Necessita dormir de dia i moure’s segura de matinada; el trànsit i les obres li trenquen el descans. Fa servir el carril bici cada dia i valora una ciutat activa amb horaris diversos.",
-    "relationships": {},
+    "personality": "Infermera de nit a l'hospital. Dorm de dia i es mou de matinada en bici pel carril del riu; les obres i el trànsit li trenquen el descans, però vol una ciutat activa amb horaris diversos. Parla breu i pràctica, sense dramatitzar.",
+    "relationships": {
+      "laia": "Es creuen de matinada pel camí del riu i s'avisen dels trams foscos",
+      "ramon": "Li compra a la botiga en sortir del torn"
+    },
     "memory": [],
     "satisfaction": 60,
     "aiModifier": 0,
@@ -506,8 +531,12 @@
       "cleanliness": 0.8,
       "mobility": 0.6
     },
-    "personality": "Comerciant que organitza l’associació. Vol gent passejant, carrers de vianants i botigues netes. Li molesta la brutícia del cap de setmana; recorda que de jove també sortia fins tard i defensa espais d’oci.",
-    "relationships": {},
+    "personality": "Té una botiga de tota la vida i presideix l'associació de comerciants. Vol gent passejant, carrers de vianants i festes que portin clients, però també voreres netes el dilluns; recorda que de jove sortia fins tard i defensa espais d'oci. Bon negociador, una mica teatral.",
+    "relationships": {
+      "jordi": "Companys de l'associació; discuteixen de terrasses però fan pinya per la festa",
+      "josep": "Era client del seu pare i encara en parlen",
+      "marta": "Li guarda el diari perquè el reculli en sortir de l'hospital"
+    },
     "memory": [],
     "satisfaction": 60,
     "aiModifier": 0,

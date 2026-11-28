@@ -12,4 +12,4 @@ Los protagonistas alimentan a la IA (reacciones, asambleas, conflictos), así qu
 Valida el JSON con Node y luego `cd frontend && npm test`.
 
 ## Informe
-*(Rellenar al terminar.)*
+Fet per Claude (Gemini es va quedar sense crèdits): personalitats de 2–3 frases amb matisos i manera de parlar pròpia, i relacions concretes i coherents en els dos sentits (Montse–Pau, Montse–Jordi, Laia–Marta, Amina–Montse…). Sense canvis d’ids, rutines ni necessitats. `npm test` en verde.
