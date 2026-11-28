@@ -15,4 +15,6 @@
 `npm run dev -- --port 5190 --bypass-lock`, abre `http://localhost:5190/?demo`, acerca la cámara al turó de Gardeny (abajo a la izquierda) y a la Seu Vella: deben verse claramente distintos. `npm run build` y `npm test` sin errores. Captura en `docs/tasks/img/G5-gardeny.png`.
 
 ## Informe
-*(Rellenar al terminar.)*
+- Creat `frontend/src/render/landmarks.ts` amb `seuVellaParts(x, z)` (codi original sense canvis), `gardenyParts(x, z)` (turó més baix i ample, casa-fortalesa rectangular de pedra rosada amb merlets i dues espitlleres, església romànica amb teulada a dues aigües i absis semicircular, muralla baixa amb trams trencats i pins al vessant, 33 peces sense campanar octogonal) i `landmarkParts(map)` amb model genèric de reserva.
+- Actualitzat `landmarkParts` a `frontend/src/render/terrain.ts` per delegar a `landmarks.ts`.
+- Verificat a `http://localhost:5190/?demo` (captura a `docs/tasks/img/G5-gardeny.png`), `npm run build` i `npm test` (26 fitxers, 232 tests passats).
