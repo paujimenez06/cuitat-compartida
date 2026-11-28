@@ -52,6 +52,7 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 ## Siguientes pasos
 0. **Tanda IPO 021–033 completa e integrada** (main `2b8e1ed`): interfaz en componentes, barra de 44 px con ☰ y 🔔, herramientas y cajón, capas localizadas y leyenda, un solo panel, avisos en cola, cámara con teclado, mapa y luz, ritmo sin pausas, transparencia de la IA e informe imprimible, accesibilidad AA, tests en navegador (`npm run test:e2e`, 8/8) y rendimiento de la interfaz. 364 tests unitarios.
 1. **036 Rendimiento del motor: integrada** (Claude). Lógica 4,23 → 0,43 ms/frame en portátil y 10,4 → 1,5 ms con CPU ×4 (`docs/RENDIMENT.md`).
+1b. **037 Sistema de carreteras: integrada** (Claude, `docs/tasks/037-sistema-carreteres.md`): calles que se detienen ante obstáculos (el mobiliario ya no bloquea), alertas ⛔ para todo lo no permitido, semáforos, cruces con cebras, tráfico por tiempo y congestión, agentes en carril con curvas, frenada y semáforos, iconos 🚗 de atasco, río sin animación. 391 tests + e2e 8/8.
 2. **IA real** con la clave en `backend/.env`: comprobar ✦ IA, grabar el modo demo (`RECORD_DEMO=true` y luego `DEMO_MODE=true`) y sacar el PDF del informe impreso.
 3. **Antes del jurado:** actualizar `docs/DEMO.md` al guion de `docs/JURAT.md` §4, probar en un móvil real (fps, gestos, pulsación larga) y ensayar.
 4. **Después:** rediseñar el tutorial, prueba con 5 personas + SUS (`IPO.md` §5), pasada con lector de pantalla, `MapData.camera` al contrato, 034 (Lleida gran) y 035 (relieve).
