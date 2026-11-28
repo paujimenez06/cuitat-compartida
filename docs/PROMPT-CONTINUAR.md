@@ -1,5 +1,7 @@
 # Prompt para continuar en otra cuenta de Claude (preparar tareas para Codex)
 
+> **Hecho (28-11-2026):** FUTUR.md, tareas 021–033 y CODEX_PROMPT.md ya están escritos. Las antiguas 021/022 pasan a 034/035. Ver `docs/HANDOFF.md`.
+
 Copia esto en una sesión nueva de Claude Code abierta en `~/hackeps/cuitat-compartida`:
 
 ---

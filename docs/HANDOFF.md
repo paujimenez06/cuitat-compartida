@@ -3,7 +3,7 @@
 > Léelo junto con `CLAUDE.md` (reglas), `AGENTS.md` (reglas para Codex) y `docs/tasks/README.md` (lista de tareas). El diseño completo está en `docs/GDD.md`; balance en `docs/BALANCE.md`; guion de demo en `docs/DEMO.md`.
 
 ## Cómo trabajamos
-- **Claude hace todas las tareas él mismo** (ya no se usa Codex): escribe la tarea en `docs/tasks/NNN-*.md` (corta), contratos en `frontend/src/core/`, código, tests, prueba en el navegador, informe e integración en `main`.
+- **Tanda IPO (021–033): vuelve Codex.** Claude escribe las tareas y revisa/integra; Codex las implementa en su worktree y rama (`docs/CODEX_PROMPT.md`). Hasta la tanda 020 y la final, Claude lo hacía todo él mismo.
 - **Gemini** (Antigravity, carpeta `~/hackeps/cuitat-gemini`, rama `task/gemini-datos`) hace en paralelo solo tareas pequeñas de datos/textos (`docs/tasks/gemini/`). Claude las revisa e integra cuando Pau avise, y puede escribir más tareas pequeñas para Gemini que no toquen los mismos archivos que la tarea en curso.
 - **Gemini G4–G6 en curso:** G4 es dueña de `ui/*.css` y `civic/cards.css` (el CSS nuevo de Claude va en archivos nuevos, p. ej. `ui/calendar.css`); G5 de `render/landmarks.ts` y `landmarkParts` de `render/terrain.ts`; G6 crea `config/missions.json` (formato fijado en la tarea, lo usa la 015).
 - **Paralelismo:** cada tarea en su propio worktree: `git worktree add -b task/NNN-x ~/hackeps/cuitat-NNN main`. Avisar siempre a Pau de qué tareas pueden ir en paralelo y en qué carpeta. Dos tareas no pueden tocar los mismos archivos.
@@ -42,6 +42,14 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 - Pinch y rotación con dos dedos en un móvil real.
 - Repo con nombre `cuitat-compartida` (propuesto renombrar a `ciutat-compartida`; decisión del equipo).
 
-## Tanda de diseño (IPO) — en preparación
-- Hecho: `docs/ipo/IPO.md` (investigación y evaluación), `docs/ipo/UI-SPEC.md` (interfaz nueva), `docs/JURAT.md` (estrategia para el jurado), `docs/maqueta/` (captura de la maqueta, `overlay.js`, `huerta-terrain.patch`).
-- Falta: `docs/FUTUR.md`, las tareas 021–033 para Codex y `docs/CODEX_PROMPT.md`. Instrucciones exactas en `docs/PROMPT-CONTINUAR.md`.
+## Tanda de diseño (IPO) — preparada para Codex
+- Hecho: `docs/ipo/IPO.md`, `docs/ipo/UI-SPEC.md`, `docs/JURAT.md`, `docs/maqueta/`, **`docs/FUTUR.md`** (Lleida real y app), **tareas 021–033** y **`docs/CODEX_PROMPT.md`** (prompt y orden).
+- Las antiguas 021 (Lleida gran) y 022 (relieve) se han renumerado a **034** y **035** para no chocar con la numeración de IPO/UI-SPEC/JURAT.
+- **Olas** (detalle en `docs/tasks/README.md`): 1 = 021 ‖ 028 · 2 = 022 ‖ 023 ‖ 024 ‖ 025 ‖ 026 ‖ 027 · 3 = 030 ‖ 031 · 4 = 029 ‖ 033 (+ 032, integrar la última).
+- Contrato clave de la 021 para la ola 2: la API pública de `GameUI` no cambia; añade `closeAll()`, `toggleLayers()`, `notify(text, { priority })` y `PanelHost.open/close/current`.
+- La 028 pedirá en `CONTRACT_REQUESTS.md` el campo opcional `MapData.camera` (cámara inicial desde datos).
+
+## Siguientes pasos
+1. Pau crea los worktrees de la ola 1 (021, 028) y lanza Codex con el prompt de `docs/CODEX_PROMPT.md`.
+2. Claude revisa e integra cada una; al cerrar la ola 1, se lanza la ola 2 (seis en paralelo), etc.
+3. Al final de la tanda: rehacer la demo según `JURAT.md` §4, prueba con 5 personas + SUS (`IPO.md` §5) y rediseñar el tutorial (fuera de esta tanda).

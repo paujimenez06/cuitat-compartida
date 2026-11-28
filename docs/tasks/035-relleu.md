@@ -1,6 +1,6 @@
-# Tarea 022 — Relieve y laderas (después de la final)
+# Tarea 035 — Relieve y laderas (antes 022; después de la tanda IPO)
 
-**Estado:** Pendiente (después de la 021 o junto con ella).
+**Estado:** Pendiente (después de la 034 o junto con ella).
 
 ## Objetivo
 Que el turó de la Seu Vella, Gardeny y la bajada hacia el Segre tengan **altura de verdad**, con casas en las laderas (como alrededor de la Seu), y que la pendiente sea una decisión de convivencia.

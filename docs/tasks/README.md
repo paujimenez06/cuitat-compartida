@@ -45,9 +45,40 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 Siguientes (tanda 2): 020 economía (valor del suelo, alquileres, salarios, riqueza, impuestos), 019 calendario y fiestas de Lleida, 016 catálogo urbano y monumentos. Tanda 3: 014 ver el alcance e iconos de problema, 015 marxa exploratòria y misiones.
 
 
-## Después de la final
+## Tanda IPO — interfaz limpia, accesible y medida (Codex)
+
+Base: `docs/ipo/IPO.md` (hallazgos H1–H14, decisiones D1–D10), `docs/ipo/UI-SPEC.md`, `docs/JURAT.md`. Prompt para Codex: `docs/CODEX_PROMPT.md`.
+
+| # | Tarea | Ola | Archivos principales | IPO | Estado |
+|---|---|---|---|---|---|
+| 021 | [Partir GameUI en componentes + tests de DOM](021-ui-componentes.md) | 1 | `ui/**`, `package.json` (happy-dom) | D1, H5 | Pendiente |
+| 028 | [Mapa y luz: huerta, cámara inicial, noche, tejados](028-mapa-y-luz.md) | 1 | `render/terrain.ts`, `render/buildings.ts`, `ThreeView.ts` (luz) | D9, H3 | Pendiente |
+| 022 | [Barra de estado 44 px, ☰ y 🔔](022-barra-estado-menu-avisos.md) | 2 | `ui/hud/`, `ui/panels/{Menu,Notices,Milestone}Panel.ts` | D2, D3, H5, H10 | Pendiente |
+| 023 | [Barra de herramientas, cajón y Properament](023-barra-herramientas-cajon.md) | 2 | `ui/toolbar/`, `ui/DemandBars.ts` | D3, D10, H7, H9 | Pendiente |
+| 024 | [Capas, leyenda y capa localizada](024-capas-leyenda-localizada.md) | 2 | `ui/layers/`, `render/overlays.ts`, `app.ts` (bloque alcance) | D4, H1, H11 | Pendiente |
+| 025 | [PanelHost: un solo panel](025-panel-host.md) | 2 | `ui/panels/PanelHost.ts` + paneles, `preview.ts`, tarjetas | D1, H4, H6, H8 | Pendiente |
+| 026 | [Avisos en cola con prioridad](026-avisos-en-cola.md) | 2 | `ui/notify/`, `app.ts` (solo `ui.notify`) | D5, H2 | Pendiente |
+| 027 | [Cámara con teclado, atajos y gestos](027-camara-y-atajos.md) | 2 | `render/input.ts`, `ThreeView.ts` (cámara), `app/shortcuts.ts` | D6, H12 | Pendiente |
+| 030 | [Ritmo sin cortes y feedback después](030-ritmo-y-feedback.md) | 3 | `engine/index.ts`, `app.ts`, `render/overlays.ts`, `ui/notify/Celebration.ts` | D5, D8, H13, H14 | Pendiente |
+| 031 | [Transparencia IA, informe imprimible, taller](031-transparencia-ia-y-taller.md) | 3 | `ui/ai/`, tarjetas, `AssemblyChat`, `MandateReview`, `ai/`, `docs/TALLER.md` | JURAT E1, E3 | Pendiente |
+| 029 | [Accesibilidad WCAG 2.2 AA](029-accesibilidad.md) | 4 | `ui/**` (CSS, ARIA), `SettingsPanel` | D7, H11, JURAT E2 | Pendiente |
+| 033 | [Rendimiento: UI a 1 Hz y fps medidos](033-rendimiento.md) | 4 | `app.ts` (bucle), `dev/`, `docs/RENDIMENT.md` | — | Pendiente |
+| 032 | [Tests de interfaz en navegador](032-tests-de-interfaz.md) | 4–5 | `e2e/`, `playwright.config.ts` | D1, D2, D7, H4, H5 | Pendiente |
+
+### Paralelismo y orden
+- **Ola 1:** 021 ‖ 028. (La 021 bloquea toda la ola 2.)
+- **Ola 2** (cuando 021 y 028 estén en `main`): 022 ‖ 023 ‖ 024 ‖ 025 ‖ 026 ‖ 027 — seis a la vez, cada una en su carpeta de `ui/`.
+  - **Único archivo compartido:** `app.ts`, en bloques distintos (024: alcance; 026: llamadas `ui.notify`; 027: instalar atajos). Integrar en este orden: **024 → 026 → 027**; los conflictos, si los hay, son de pocas líneas.
+  - 024 y 027 comparten carpeta `render/` pero no archivos (`overlays.ts` vs `input.ts` + `ThreeView.ts`).
+- **Ola 3:** 030 ‖ 031.
+- **Ola 4:** 029 ‖ 033; la 032 se puede escribir a la vez, pero **se integra la última**.
+- Ruta crítica: 021 → (ola 2) → 030/031 → 029 → 032.
+
+## Después de la tanda IPO
 
 | # | Tarea | Módulos | Estado |
 |---|---|---|---|
-| 021 | [Lleida gran](021-lleida-gran.md) | scripts, config/map, engine/layers, render, sim | Pendiente |
-| 022 | [Relieve y laderas (desniveles suaves)](022-relleu.md) | core, scripts, engine, render | Pendiente |
+| 034 | [Lleida gran](034-lleida-gran.md) (antes 021) | scripts, config/map, engine/layers, render, sim | Pendiente |
+| 035 | [Relieve y laderas (desniveles suaves)](035-relleu.md) (antes 022) | core, scripts, engine, render | Pendiente |
+
+Plan general para la Lleida real y la app: `docs/FUTUR.md`.

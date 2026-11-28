@@ -1,7 +1,7 @@
-# Tarea 021 — Lleida gran (después de la final)
+# Tarea 034 — Lleida gran (antes 021; después de la tanda IPO)
 
 **Estado:** Pendiente (no empezar antes de integrar 016, 014, 015 y la tarea final).
-**Va con:** la 022 (relieve). Se pueden hacer juntas: primero el mapa grande, luego la altura.
+**Va con:** la 035 (relieve). Se pueden hacer juntas: primero el mapa grande, luego la altura.
 
 ## Objetivo
 Un mapa más grande y reconocible como Lleida, hasta un límite que vaya fluido en un móvil.
