@@ -32,7 +32,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 
 | # | Tarea | Módulos | Estado |
 |---|---|---|---|
-| 012 | [Reglas de construcción tipo Skylines y Enderrocar](012-construccion-skylines-y-enderrocar.md) | sim, engine, app, ui/GameUI | Pendiente |
+| 012 | [Reglas de construcción tipo Skylines y Enderrocar](012-construccion-skylines-y-enderrocar.md) | sim, engine, app, ui/GameUI | Integrada (Claude) |
 | 013 | [Edificios variados por nivel y mobiliario en la acera](013-edificios-variados-y-acera.md) | render | Pendiente |
 | 018 | [Mapa de Lleida de 96 × 72](018-mapa-96x72.md) | scripts, config/map, demo | Pendiente |
 
