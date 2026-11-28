@@ -7,3 +7,16 @@ La tarea permite llevar los temporizadores fuera de `GameState`. La implementaci
 Para que guardar/cargar preserve exactamente esos avances, se propone que el integrador añada en una tarea de persistencia un campo opcional con datos equivalentes a `growthRemainder` y `buildingTimers: Record<uid, { happySeconds, unhappySeconds, baseResidents }>` y sus validadores/espejos. Hasta entonces, `resetGrowth(state)` permite reiniciar explícitamente el módulo y los estados distintos mantienen sus contadores aislados.
 
 No se modifica `core/`, `GameState`, la versión del guardado ni el backend en la tarea 004. Esta petición no bloquea el crecimiento en una sesión ni los criterios de aceptación de la tarea.
+
+
+## Tarea 010 — Tipos derivados de tráfico y balance, y parámetros de movilidad
+
+`BusLine` y `GameState.busLines` ya existen y se usan sin modificar contratos. Faltan tipos compartidos para comunicar los resultados derivados entre `sim`, `citizens`, las capas y la UI del balance.
+
+Se propone trasladar al contrato común las estructuras equivalentes a `TrafficGrid` / `TrafficTrip` y `MandateReviewData` de esta tarea: dimensiones, franja, intensidad por casilla (`Float32Array`, datos de ejecución), viajes agregados con modo/ruta/personas/colectivo, líneas válidas y estadísticas de porcentajes/tiempo; y el resumen de mandato con felicidad inicial/final/diferencia, decisiones clasificadas, indicadores e historial. Son resultados derivados: no se propone añadirlos al guardado ni cambiar su versión.
+
+Hasta esa revisión, `citizens/AgentTrafficInput`, `engine/TrafficLayerInput` y las props de `ui/MandateReview.ts` son adaptadores estructurales locales basados en los tipos existentes de `core/`. `TrafficGrid` se define dentro de `sim/traffic.ts`; solo el banco de pruebas hace la conexión. Los módulos no importan entre sí nuevos contratos ajenos a `core/`. La dependencia explícita de tráfico de `engine/population.ts` para el reparto ya estaba autorizada por la tarea. No se ha editado `core/` ni el backend.
+
+También se propone mover los parámetros provisionales a `balance.json` y `BalanceConfig`: velocidades a pie/bici/coche/bus 0,8/1,8/2,2/1,6 casillas por segundo de juego; pesos de carga 0,15/0,25/1,4/3; escala de intensidad 2; ocupación de coche 1,5; distancia a pie 8 y acceso al bus 3; proporción de cuidados 15 %; espera de bus 3 s y parada de 1 s; factores de viajes por franja/colectivo y muestreo de madrugada. El ruido 0,4 × tráfico y ×1,5 de noche aplica exactamente la tarea; el indicador provisional del banco usa 100 − 2 × tiempo medio de viaje. Los valores y decisiones están documentados en README/informe.
+
+Esta petición no bloquea las rutas, los agentes, las capas ni el balance en esta tarea. El integrador conectará el resultado a `app.ts`, a la satisfacción por rutas y a la economía con `busLines.length`, después de las tareas 006/008.

@@ -268,6 +268,15 @@ describe('spatial layers', () => {
 });
 
 describe('persistence', () => {
+  it('loads older saves without busLines, groupModifiers or incomeModifiers', () => {
+    const state = createGame(map());
+    const old = JSON.parse(serialize(state)) as Record<string, unknown>;
+    delete old.busLines; delete old.groupModifiers; delete old.incomeModifiers;
+    const loaded = deserialize(JSON.stringify(old));
+    expect(loaded.busLines).toEqual([]);
+    expect(loaded.groupModifiers).toEqual({});
+    expect(loaded.incomeModifiers).toEqual([]);
+  });
   it('roundtrips all contract state through JSON and injected storage', () => {
     const state = createGame(map());
     buyItem(state, 'bin', { x: 3, y: 2 });

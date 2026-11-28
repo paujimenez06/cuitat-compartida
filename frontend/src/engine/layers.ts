@@ -9,11 +9,16 @@ export const BASE_LAYERS: Readonly<LayerValues> = {
 };
 export const ROAD_TRAFFIC = { carrer: 10, avinguda: 20, vianants: 0 } as const;
 export type LayerGrid = Record<LayerId, Float32Array> & { width: number; height: number };
-export interface LayerOptions { base?: Partial<LayerValues> }
+export interface TrafficLayerInput { width: number; height: number; period: Franja; values: Float32Array }
+export interface LayerOptions { base?: Partial<LayerValues>; traffic?: TrafficLayerInput }
 
 export function computeLayers(map: MapData, state: GameState, period: Franja,
   config: EngineConfig = defaultConfig, options: LayerOptions = {}): LayerGrid {
   const { width, height } = map;
+  const traffic = options.traffic;
+  if (traffic && (traffic.width !== width || traffic.height !== height || traffic.values.length !== width * height || traffic.period !== period)) {
+    throw new Error('Traffic dimensions or period do not match layers');
+  }
   const grid = { width, height } as LayerGrid;
   for (const layer of LAYER_IDS) grid[layer] = new Float32Array(width * height).fill(options.base?.[layer] ?? BASE_LAYERS[layer]);
   const catalog = new Map(config.catalog.map(item => [item.id, item]));
@@ -38,7 +43,11 @@ export function computeLayers(map: MapData, state: GameState, period: Franja,
   for (const item of state.items) catalogEffects(item.itemId, item.cell);
   for (const road of state.roads) {
     catalogEffects(road.type, road.cell);
-    add('traffic', road.cell, 0, ROAD_TRAFFIC[road.type]);
+    if (!traffic) add('traffic', road.cell, 0, ROAD_TRAFFIC[road.type]);
+    else {
+      const intensity = traffic.values[road.cell.y * width + road.cell.x] ?? 0;
+      add('noise', road.cell, 2, 0.4 * intensity * (period === 'nit' || period === 'matinada' ? 1.5 : 1));
+    }
     if (road.bikeLane) catalogEffects('bike_lane', road.cell);
   }
   for (const building of state.buildings) {
@@ -73,6 +82,14 @@ export function computeLayers(map: MapData, state: GameState, period: Franja,
   for (const layer of LAYER_IDS) {
     const values = grid[layer];
     for (let i = 0; i < values.length; i++) values[i] = Math.min(100, Math.max(0, values[i]));
+  }
+  // Observed traffic is authoritative; catalog reductions must not be counted a second time.
+  if (traffic) {
+    grid.traffic.fill(0);
+    for (const road of state.roads) {
+      const index = road.cell.y * width + road.cell.x;
+      grid.traffic[index] = Math.min(100, Math.max(0, traffic.values[index] ?? 0));
+    }
   }
   return grid;
 }

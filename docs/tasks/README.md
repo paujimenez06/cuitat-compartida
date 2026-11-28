@@ -12,7 +12,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 004 | [Zonas, demanda y crecimiento](004-zonas-y-crecimiento.md) | sim, dev, ui/DemandBars | Integrada |
 | 006 | [Interfaz completa y juego conectado](006-interfaz-y-juego-conectado.md) | app, ui, main | Integrada |
 | 008 | [Cliente de IA, conflictos, incidencias y organización ciudadana](008-ia-conflictos-incidencias.md) | ai, civic, tarjetas de ui | Pendiente |
-| 010 | [Rutas, tráfico, agentes, buses y Balanç del mandat](010-trafico-buses-y-balance.md) | sim, citizens, engine/layers, ui/MandateReview, dev | Pendiente |
+| 010 | [Rutas, tráfico, agentes, buses y Balanç del mandat](010-trafico-buses-y-balance.md) | sim, citizens, engine/layers, ui/MandateReview, dev | Integrada |
 
 **En paralelo ahora:** 006, 008 y 010, cada una en su carpeta (`cuitat-006`, `cuitat-008`, `cuitat-010`).
 

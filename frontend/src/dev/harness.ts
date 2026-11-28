@@ -1,13 +1,10 @@
 import type {
-  AgentKind,
-  AgentSnapshot,
   CatalogItem,
   Cell,
   GameState,
   Heatmap,
   MapData,
   Protagonist,
-  Road,
   ViewAdapter,
 } from "../core/contracts";
 import { COLECTIVOS } from "../core/contracts";
@@ -22,18 +19,17 @@ import {
   unpaintZones,
 } from "../sim";
 import { DemandBars } from "../ui/DemandBars";
+import { createTrafficSimulation, createBusLine, removeBusLine, type TrafficGrid } from '../sim';
+import { createAgentSimulation, type AgentSimulation } from '../citizens';
+import { computeLayers } from '../engine/layers';
+import { computeTargets } from '../engine/satisfaction';
+import { applyHappiness, computeIndicators, recordHappinessDay } from '../engine/happiness';
+import { buildMandateReview } from '../engine/mandate';
+import { MandateReview } from '../ui/MandateReview';
 
-interface Walker {
-  kind: AgentKind;
-  from: Cell;
-  to: Cell;
-  previous: Cell | null;
-  progress: number;
-  speed: number;
-}
 const key = (cell: Cell): string => `${cell.x},${cell.y}`;
 
-/** Temporary zone-growth driver and street-neighbour walks; no Engine facade or traffic simulation. */
+/** Disposable integration driver: growth, routed traffic, visible samples and mandate review. */
 export function createHarness(
   ui: HTMLElement,
   view: ViewAdapter,
@@ -47,11 +43,16 @@ export function createHarness(
   root.className = "harness";
   root.innerHTML = `
     <header class="topbar"><div class="identity"><span class="city-mark" aria-hidden="true">◈</span><div><h1>Ciutat Compartida</h1><p>El poble, al peu de la Seu</p></div></div>
-      <div class="view-actions" role="toolbar" aria-label="Vista del mapa"><button type="button" data-action="growth-speed" aria-pressed="false">×4</button><button type="button" data-action="day" aria-pressed="false">☾ Nit</button><button type="button" data-action="heat" aria-pressed="false">◉ Soroll</button><button type="button" data-action="quality" aria-pressed="false">Qualitat alta</button></div></header>
+      <div class="view-actions" role="toolbar" aria-label="Vista del mapa"><button type="button" data-action="growth-speed" aria-pressed="false">×4</button><button type="button" data-action="day" aria-pressed="false">☾ Nit</button><button type="button" data-action="heat" aria-pressed="false">◉ Soroll</button><button type="button" data-action="traffic" aria-pressed="false">Trànsit</button><button type="button" data-action="mandate">Balanç del mandat</button><button type="button" data-action="quality" aria-pressed="false">Qualitat alta</button></div></header>
     <aside class="growth-stats" style="position:absolute;left:16px;top:85px;display:flex;align-items:center;gap:12px;background:#fbf8edf2;border:1px solid #d8d4c2;border-radius:10px;padding:5px 12px;color:#35524b;pointer-events:auto"><div style="font-size:11px"><strong data-stat="population" aria-label="Població" style="font-size:22px;font-variant-numeric:tabular-nums">50</strong> habitants<br><span data-stat="buildings">21</span> edificis</div><div data-stat="demand"></div></aside>
     <div class="map-status"><span class="status-dot"></span><span data-stat="status">Arrossega per moure’t · roda per apropar · botó dret per girar</span><output data-stat="fps" aria-label="Rendiment">— fps</output></div>
     <div class="heat-legend" hidden><span>Menys soroll</span><i></i><span>Més soroll</span></div><div class="toast" role="status" aria-live="polite"></div>
-    <nav class="tools" role="toolbar" aria-label="Eines de construcció"></nav><label class="bridge-toggle"><input type="checkbox" data-action="bridges"> Permetre ponts</label>`;
+    <nav class="tools" role="toolbar" aria-label="Eines de construcció"></nav><label class="bridge-toggle"><input type="checkbox" data-action="bridges"> Permetre ponts</label>
+    <section class="bus-builder" hidden aria-label="Crear una línia de bus"><h2>Línia de bus</h2><p>Toca carrers o parades en ordre.</p><label>Parada <select aria-label="Parada de bus disponible"></select></label><button type="button" data-action="add-stop">Afegir parada</button><ol data-stat="stops"></ol><div><button type="button" data-action="create-line">Crear línia</button><button type="button" data-action="cancel-line">Cancel·lar</button></div><p data-stat="lines"></p><button type="button" data-action="remove-line">Retirar darrera línia</button></section>
+    <section class="bus-builder bike-builder" hidden aria-label="Afegir carril bici"><h2>Carril bici</h2><p>Arrossega sobre un carrer o tria els extrems.</p><label>Inici <select aria-label="Inici del carril bici"></select></label><br><label>Final <select aria-label="Final del carril bici"></select></label><br><button type="button" data-action="add-bike">Afegir carril</button></section>
+    <style>
+      .harness .topbar{top:8px;left:12px;right:12px;gap:10px}.harness .identity{padding:7px 10px;white-space:nowrap}.harness .identity h1{font-size:18px}.harness .identity p{display:none}.harness .city-mark{font-size:24px}.harness .view-actions{overflow-x:auto;white-space:nowrap;max-width:calc(100% - 215px)}.harness .view-actions button{font-size:11px;padding:7px 9px;flex-shrink:0}.harness .growth-stats{top:64px!important;left:12px!important}.harness .tools{bottom:22px}.harness .tools button{min-width:66px;padding:7px 8px;font-size:10px}.harness .heat-legend{top:67px;right:12px}.bus-builder{position:absolute;right:12px;top:110px;width:252px;max-height:calc(100% - 212px);overflow:auto;padding:13px;background:#fffdf2f5;border:1px solid #cbd5c4;border-radius:12px;pointer-events:auto;font-size:11px;box-shadow:0 5px 25px #294f3522}.bus-builder h2{font-size:15px;margin:0 0 4px}.bus-builder p{margin:5px 0 9px}.bus-builder select{max-width:160px;font-size:11px}.bus-builder button{font-size:11px;min-height:30px;border:1px solid #b8c9b6;border-radius:6px;background:#f5f5e7;color:#33523e;padding:4px 8px;margin:3px 2px 0 0}.bus-builder ol{margin:8px 0;padding-left:22px}.bus-builder [data-action=create-line]{background:#365c46;color:white}
+    </style>`;
   ui.append(root);
   const status = root.querySelector<HTMLElement>('[data-stat="status"]')!;
   const fps = root.querySelector<HTMLOutputElement>('[data-stat="fps"]')!;
@@ -163,6 +164,7 @@ export function createHarness(
     unsubscribeDrag: (() => void) | null = null;
   let night = false,
     heatVisible = false,
+    trafficVisible = false,
     lowQuality = false;
   let toastTimer: ReturnType<typeof setTimeout> | undefined,
     previewTimer: ReturnType<typeof setTimeout> | undefined;
@@ -170,13 +172,8 @@ export function createHarness(
     last = performance.now(),
     fpsStart = last,
     frames = 0,
-    progress = 0.35,
-    seed = 2026;
+    progress = 0.35;
   let transition: { from: number; to: number; start: number } | null = null;
-  const random = (): number => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
   const notify = (text: string): void => {
     clearTimeout(toastTimer);
     toast.textContent = text;
@@ -200,40 +197,134 @@ export function createHarness(
   };
   occupyItems();
   syncCounts();
-  const noiseMap = (): Heatmap => {
-    const values = new Array<number>(map.width * map.height).fill(5);
-    for (const road of roads.values())
-      for (let dy = -3; dy <= 3; dy++)
-        for (let dx = -3; dx <= 3; dx++) {
-          const x = road.cell.x + dx,
-            y = road.cell.y + dy,
-            distance = Math.hypot(dx, dy);
-          if (
-            x >= 0 &&
-            y >= 0 &&
-            x < map.width &&
-            y < map.height &&
-            distance < 3.5
-          )
-            values[y * map.width + x] +=
-              (road.type === "avinguda"
-                ? 17
-                : road.type === "vianants"
-                  ? 2
-                  : 10) *
-              (1 - distance / 3.5);
-        }
-    return {
-      layer: "noise",
-      perspective: null,
-      values,
-      width: map.width,
-      height: map.height,
-    };
+  const trafficSimulation = createTrafficSimulation(terrainMap);
+  let traffic: TrafficGrid | null = null, agents: AgentSimulation | null = null, lastAgentTime = 0;
+  let busEditing = false, reviewOpen = false;
+  const selectedStops: Cell[] = [];
+  const review = new MandateReview();
+  const builder = root.querySelector<HTMLElement>('[aria-label="Crear una línia de bus"]')!;
+  const bikeBuilder = root.querySelector<HTMLElement>('.bike-builder')!;
+  const stopSelect = root.querySelector<HTMLSelectElement>('[aria-label="Parada de bus disponible"]')!;
+  const lineLabel = root.querySelector<HTMLElement>('[data-stat="lines"]')!;
+  const trafficButton = root.querySelector<HTMLButtonElement>('[data-action="traffic"]')!;
+  const updateHeat = (): void => {
+    if ((!heatVisible && !trafficVisible) || !traffic) { view.setHeatmap(null); return; }
+    const layers = computeLayers(terrainMap, simulation, simulation.time.period, undefined, { traffic });
+    const heatmap: Heatmap = { layer: trafficVisible ? 'traffic' : 'noise', perspective: null,
+      values: Array.from(trafficVisible ? layers.traffic : layers.noise), width: map.width, height: map.height };
+    view.setHeatmap(heatmap);
   };
-  const updateHeat = (): void =>
-    view.setHeatmap(heatVisible ? noiseMap() : null);
+  const refreshTraffic = (): void => {
+    const next = trafficSimulation.update(simulation);
+    if (next === traffic) return;
+    traffic = next;
+    agents = createAgentSimulation(simulation, traffic);
+    agents.update(gameSecondsElapsed);
+    lastAgentTime = gameSecondsElapsed;
+    const targets = computeTargets(terrainMap, simulation);
+    applyHappiness(simulation, targets, 0, undefined, true);
+    simulation.indicators = computeIndicators(terrainMap, simulation, undefined, { busLineCount: simulation.busLines.length });
+    const layers = computeLayers(terrainMap, simulation, simulation.time.period, undefined, { traffic });
+    const homes = simulation.buildings.filter(building => building.residents > 0);
+    const population = homes.reduce((sum, home) => sum + home.residents, 0);
+    simulation.indicators.noise = population ? homes.reduce((sum, home) => sum + home.residents * layers.noise[home.cell.y * map.width + home.cell.x], 0) / population : 0;
+    simulation.indicators.mobility = Math.max(0, 100 - traffic.stats.averageTripSeconds * 2);
+    lineLabel.textContent = `${simulation.busLines.length} línies · ${traffic.stats.modePercent.bus.toFixed(0)} % de viatges en bus`;
+    status.dataset.trafficRevision = String(trafficSimulation.recalculations);
+    status.dataset.tripModes = JSON.stringify(traffic.stats.modeTrips);
+    status.dataset.busLines = String(simulation.busLines.length);
+    status.dataset.averageTripSeconds = traffic.stats.averageTripSeconds.toFixed(2);
+    updateHeat();
+  };
+  const recordAction = (kind: string, summary: string, before: GameState['happiness']['byGroup']): void => {
+    refreshTraffic();
+    simulation.decisions.push({ id: `harness-${simulation.decisions.length}`, day: simulation.time.day, kind, summary,
+      impacts: COLECTIVOS.flatMap(id => {
+        const delta = simulation.happiness.byGroup[id] - before[id];
+        return Math.abs(delta) > 0.001 ? [{ target: { kind: 'colectivo' as const, id }, delta, memory: null }] : [];
+      }) });
+  };
+  const updateStops = (): void => {
+    const list = root.querySelector<HTMLOListElement>('[data-stat="stops"]')!;
+    list.replaceChildren(...selectedStops.map((stop, index) => {
+      const row = document.createElement('li'); row.textContent = `Parada ${index + 1} · ${stop.x}, ${stop.y}`; return row;
+    }));
+    root.querySelector<HTMLButtonElement>('[data-action="create-line"]')!.disabled = selectedStops.length < 2;
+    view.showBuildPreview(selectedStops.length ? { itemId: 'bus_stop', cells: selectedStops, valid: true, cost: 0, radius: 0 } : null);
+  };
+  const addStop = (cell: Cell): void => {
+    const road = roads.get(key(cell));
+    const placed = items.find(item => item.itemId === 'bus_stop' && key(item.cell) === key(cell));
+    const stop = road && road.type !== 'vianants' ? road.cell : placed ? trafficSimulation.network.entrances(cell, 'bus')[0] : undefined;
+    if (!stop) { notify('Tria una parada al costat d’un carrer per on pugui passar el bus.'); return; }
+    if (selectedStops.some(existing => key(existing) === key(stop))) { notify('Aquesta parada ja és a la línia.'); return; }
+    selectedStops.push({ ...stop }); updateStops();
+  };
+  const fillRoadSelect = (select: HTMLSelectElement): void => {
+    select.replaceChildren();
+    for (const road of [...roads.values()].sort((a,b) => a.cell.y - b.cell.y || a.cell.x - b.cell.x)) {
+      const option = document.createElement('option'); option.value = key(road.cell); option.textContent = `Carrer ${road.cell.x}, ${road.cell.y}`; select.append(option);
+    }
+  };
+  const openBikeBuilder = (): void => {
+    for (const select of bikeBuilder.querySelectorAll<HTMLSelectElement>('select')) fillRoadSelect(select);
+    bikeBuilder.hidden = false;
+  };
+  root.querySelector<HTMLButtonElement>('[data-action="add-bike"]')!.addEventListener('click', () => {
+    const [start, end] = Array.from(bikeBuilder.querySelectorAll<HTMLSelectElement>('select')).map(select => {
+      const [x,y] = select.value.split(',').map(Number); return { x, y };
+    });
+    previewTrace(start, end, true);
+  }, { signal: abort.signal });
+  const openBuilder = (): void => {
+    selectedStops.length = 0; stopSelect.replaceChildren();
+    for (const road of [...roads.values()].filter(road => road.type !== 'vianants').sort((a,b) => a.cell.y - b.cell.y || a.cell.x - b.cell.x)) {
+      const option = document.createElement('option'); option.value = key(road.cell); option.textContent = `Carrer ${road.cell.x}, ${road.cell.y}`; stopSelect.append(option);
+    }
+    busEditing = true; builder.hidden = false; updateStops();
+  };
+  const closeBuilder = (): void => { busEditing = false; builder.hidden = true; view.showBuildPreview(null); };
+  root.querySelector<HTMLButtonElement>('[data-action="add-stop"]')!.addEventListener('click', () => {
+    const [x, y] = stopSelect.value.split(',').map(Number); addStop({ x, y });
+  }, { signal: abort.signal });
+  root.querySelector<HTMLButtonElement>('[data-action="create-line"]')!.addEventListener('click', () => {
+    const line = createBusLine(simulation, selectedStops, trafficSimulation.network);
+    if (!line) { notify('No hi ha un camí complet entre aquestes parades.'); return; }
+    refreshTraffic(); closeBuilder(); notify(`${line.name} creada amb ${line.stops.length} parades.`);
+  }, { signal: abort.signal });
+  root.querySelector<HTMLButtonElement>('[data-action="cancel-line"]')!.addEventListener('click', closeBuilder, { signal: abort.signal });
+  root.querySelector<HTMLButtonElement>('[data-action="remove-line"]')!.addEventListener('click', () => {
+    const line = simulation.busLines.at(-1); if (!line) return;
+    removeBusLine(simulation, line.id); refreshTraffic(); notify('Línia retirada.');
+  }, { signal: abort.signal });
+  trafficButton.addEventListener('click', () => {
+    trafficVisible = !trafficVisible; heatVisible = false;
+    heatButton.setAttribute('aria-pressed', 'false'); trafficButton.setAttribute('aria-pressed', String(trafficVisible));
+    legend.hidden = !trafficVisible;
+    legend.querySelectorAll('span').forEach((node, i) => { node.textContent = i ? 'Més trànsit' : 'Menys trànsit'; });
+    updateHeat();
+  }, { signal: abort.signal });
+  root.querySelector<HTMLButtonElement>('[data-action="mandate"]')!.addEventListener('click', () => {
+    closeBuilder(); bikeBuilder.hidden = true; reviewOpen = true; refreshTraffic();
+    const savedSpeed = simulation.time.speed; simulation.time.speed = 0;
+    review.update({ review: buildMandateReview(simulation, Math.max(0, simulation.time.day - 6), simulation.time.day), chronicle: null,
+      protagonistNames: Object.fromEntries(initialPeople.map(person => [person.id, person.name])),
+      onContinue: () => { simulation.time.speed = savedSpeed; reviewOpen = false; } });
+    review.mount(ui);
+  }, { signal: abort.signal });
   const previewTrace = (start: Cell, end: Cell, done: boolean): void => {
+    if (done) status.dataset.lastCell = key(end);
+    if (tool?.bikeLane) {
+      const cells = straightLine(start, end), valid = cells.every(cell => roads.has(key(cell)));
+      view.showBuildPreview({ itemId: tool.id, cells, valid, cost: tool.cost * cells.length, radius: 0 });
+      if (!done) return;
+      view.showBuildPreview(null);
+      if (!valid) { notify('El carril bici s’afegeix sobre un carrer existent.'); return; }
+      const before = { ...simulation.happiness.byGroup };
+      for (const cell of cells) roads.get(key(cell))!.bikeLane = true;
+      simulation.roads = [...roads.values()]; view.paintRoads(simulation.roads);
+      recordAction('buyBikeLane', `Carril bici en ${cells.length} caselles`, before); bikeBuilder.hidden = true; notify('Carril bici afegit.'); return;
+    }
     if (tool?.zoneType) {
       const cells = straightLine(start, end);
       const plan = planZonePaint(
@@ -301,6 +392,7 @@ export function createHarness(
       );
       return;
     }
+    const before = { ...simulation.happiness.byGroup };
     for (const cell of cells) {
       roads.set(key(cell), {
         cell: { ...cell },
@@ -317,7 +409,7 @@ export function createHarness(
     simulation.roads = [...roads.values()];
     unpaintZones(simulation, cells);
     paintSimulation();
-    updateHeat();
+    recordAction("buyRoad", `Construcció: ${tool.name}`, before);
     syncCounts();
     bus.emit("roadDrawn", { roads: [...roads.values()] });
     notify(`Carrer traçat: ${cells.length} caselles.`);
@@ -327,6 +419,8 @@ export function createHarness(
     ["carrer", "▤", "Carrer"],
     ["avinguda", "═", "Avinguda"],
     ["vianants", "⋮", "Vianants"],
+    ["bike_lane", "↔", "Carril bici"],
+    ["bus_line", "▣", "Línia de bus"],
     ["residential", "R", "Residencial"],
     ["commercial", "C", "Comercial"],
     ["work", "T", "Treball"],
@@ -355,7 +449,10 @@ export function createHarness(
       unsubscribeDrag = null;
       view.showBuildPreview(null);
       clearTimeout(previewTimer);
+      closeBuilder(); bikeBuilder.hidden = true;
       tool = catalog.find((entry) => entry.id === itemId) ?? null;
+      if (itemId === "bus_line") openBuilder();
+      if (itemId === "bike_lane") openBikeBuilder();
       tools
         .querySelectorAll<HTMLButtonElement>("button")
         .forEach((button) =>
@@ -364,9 +461,9 @@ export function createHarness(
             String(button.dataset.tool === (itemId ?? "move")),
           ),
         );
-      if (tool?.roadType || tool?.zoneType)
+      if (tool?.roadType || tool?.zoneType || tool?.bikeLane)
         unsubscribeDrag = view.onStraightDrag(previewTrace);
-      status.textContent = tool?.zoneType
+      status.textContent = tool?.bikeLane ? "Arrossega sobre un carrer per afegir un carril bici" : tool?.zoneType
         ? "Arrossega per pintar zones fins a dues caselles d’un carrer"
         : tool?.roadType
           ? "Arrossega per traçar un carrer recte"
@@ -376,6 +473,8 @@ export function createHarness(
     }),
     view.onCellTap((cell) => {
       status.dataset.lastCell = key(cell);
+      if (busEditing) { addStop(cell); return; }
+      if (tool?.bikeLane) { previewTrace(cell, cell, true); return; }
       if (tool?.zoneType) {
         previewTrace(cell, cell, true);
         return;
@@ -417,12 +516,14 @@ export function createHarness(
         itemId: tool.id,
         cell: { ...cell },
       };
+      const before = { ...simulation.happiness.byGroup };
       items.push(placed);
       unpaintZones(simulation, cells);
       occupyItems();
       view.paintItems(items);
       paintSimulation();
       syncCounts();
+      recordAction("buyItem", `Construcció: ${tool.name}`, before);
       bus.emit("constructionCompleted", placed);
       notify(`${tool.name}: col·locat.`);
     }),
@@ -485,6 +586,10 @@ export function createHarness(
     "click",
     () => {
       night = !night;
+      const target = night ? 0.5 : 0;
+      const current = (gameSecondsElapsed / balance.time.daySeconds) % 1;
+      let delta = target - current; if (delta <= 0) delta += 1;
+      gameSecondsElapsed += delta * balance.time.daySeconds;
       root.classList.toggle("night", night);
       transition = {
         from: progress,
@@ -500,7 +605,9 @@ export function createHarness(
   heatButton.addEventListener(
     "click",
     () => {
-      heatVisible = !heatVisible;
+      heatVisible = !heatVisible; trafficVisible = false;
+      trafficButton.setAttribute('aria-pressed', 'false');
+      legend.querySelectorAll('span').forEach((node, i) => { node.textContent = i ? 'Més soroll' : 'Menys soroll'; });
       heatButton.setAttribute("aria-pressed", String(heatVisible));
       legend.hidden = !heatVisible;
       updateHeat();
@@ -519,38 +626,16 @@ export function createHarness(
     },
     { signal: abort.signal },
   );
-  const eligibleRoads = (kind: AgentKind): Road[] =>
-    [...roads.values()].filter(
-      (road) =>
-        kind === "pedestrian" || kind === "bike" || road.type !== "vianants",
-    );
-  const walkers: Walker[] = Array.from({ length: 60 }, (_, index) => {
-    const kind: AgentKind =
-      index < 47
-        ? "pedestrian"
-        : index < 57
-          ? "car"
-          : index < 59
-            ? "bike"
-            : "bus";
-    const list = eligibleRoads(kind),
-      cell = list[Math.floor(random() * list.length)].cell;
-    return {
-      kind,
-      from: cell,
-      to: cell,
-      previous: null,
-      progress: 1,
-      speed: kind === "pedestrian" ? 0.65 + random() * 0.5 : 1.2 + random(),
-    };
-  });
+  refreshTraffic(); recordHappinessDay(simulation);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let firstFrame = true;
   const animate = (now: number): void => {
-    const dt = Math.min(0.06, (now - last) / 1000);
+    // The first RAF timestamp can precede initialization within the same browser frame.
+    const dt = Math.max(0, Math.min(0.06, (now - last) / 1000));
     last = now;
-    const elapsed = dt * simulation.time.speed;
+    const elapsed = reviewOpen ? 0 : dt * simulation.time.speed;
     gameSecondsElapsed += elapsed;
+    const previousPeriod = simulation.time.period;
     const dayProgress =
       (gameSecondsElapsed % balance.time.daySeconds) / balance.time.daySeconds;
     simulation.time = {
@@ -566,6 +651,13 @@ export function createHarness(
           )
         ],
     };
+    if (previousPeriod !== simulation.time.period) {
+      night = simulation.time.period === 'nit' || simulation.time.period === 'matinada';
+      transition = { from: progress, to: { mati: 0.35, tarda: 0.55, nit: 0.83, matinada: 0.05 }[simulation.time.period], start: now };
+      dayButton.textContent = night ? '☀ Dia' : '☾ Nit';
+      dayButton.setAttribute('aria-pressed', String(night));
+      status.dataset.period = simulation.time.period;
+    }
     const growth = growthTick(
       simulation,
       terrainMap,
@@ -581,6 +673,7 @@ export function createHarness(
       paintSimulation();
       bus.emit("buildingsChanged", { buildings: simulation.buildings });
     }
+    refreshTraffic(); recordHappinessDay(simulation);
     if (transition) {
       const t = Math.min(1, (now - transition.start) / 1400),
         smooth = t * t * (3 - 2 * t);
@@ -589,48 +682,13 @@ export function createHarness(
       if (t === 1) transition = null;
     }
     if (!reduceMotion || firstFrame) {
-      const snapshots: AgentSnapshot[] = walkers.map((walker, index) => {
-        walker.progress += dt * walker.speed;
-        if (walker.progress >= 1) {
-          const candidates = eligibleRoads(walker.kind);
-          if (!candidates.some((road) => key(road.cell) === key(walker.to)))
-            walker.from = walker.to = candidates[0]?.cell ?? walker.from;
-          const adjacent = candidates.filter(
-            (road) =>
-              Math.abs(road.cell.x - walker.to.x) +
-                Math.abs(road.cell.y - walker.to.y) ===
-              1,
-          );
-          const forward = adjacent.filter(
-              (road) =>
-                !walker.previous || key(road.cell) !== key(walker.previous),
-            ),
-            next = forward.length ? forward : adjacent;
-          walker.previous = walker.from;
-          walker.from = walker.to;
-          walker.to = next.length
-            ? next[Math.floor(random() * next.length)].cell
-            : walker.from;
-          walker.progress = 0;
-        }
-        return {
-          id: `sample-${index}`,
-          kind: walker.kind,
-          groupId:
-            walker.kind === "pedestrian"
-              ? COLECTIVOS[index % COLECTIVOS.length]
-              : null,
-          position: {
-            x: walker.from.x + (walker.to.x - walker.from.x) * walker.progress,
-            y: walker.from.y + (walker.to.y - walker.from.y) * walker.progress,
-          },
-          heading: Math.atan2(
-            walker.to.y - walker.from.y,
-            walker.to.x - walker.from.x,
-          ),
-        };
-      });
+      agents?.update(Math.max(0, gameSecondsElapsed - lastAgentTime));
+      lastAgentTime = gameSecondsElapsed;
+      const snapshots = agents?.snapshot() ?? [];
       view.setAgents(snapshots);
+      status.dataset.agentKinds = snapshots.map(agent => agent.kind).filter((kind, index, all) => all.indexOf(kind) === index).join(',');
+      status.dataset.agentCount = String(snapshots.length);
+      status.dataset.agentSample = JSON.stringify(snapshots.slice(0, 4));
       firstFrame = false;
     }
     frames++;
@@ -652,6 +710,7 @@ export function createHarness(
     unsubscribeDrag?.();
     unsubscribers.forEach((unsubscribe) => unsubscribe());
     demandBars.destroy();
+    review.destroy();
     root.remove();
   };
 }

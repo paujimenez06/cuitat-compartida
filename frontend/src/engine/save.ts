@@ -20,7 +20,8 @@ function validate(value: unknown): asserts value is GameState {
     || time.period !== ['mati', 'tarda', 'nit', 'matinada'][Math.floor(time.dayProgress * 4)]) throw new Error('Invalid saved time');
   if (!finite(value.money) || !finite(value.randomSeed)
     || !['poble', 'vila', 'ciutat_petita', 'ciutat', 'capital'].includes(value.milestone as string)) throw new Error('Invalid saved state');
-  for (const key of ['roads', 'items', 'zones', 'buildings', 'activePolicies', 'protagonists', 'activeConflicts',
+  if (!object(value.groupModifiers) || !Object.values(value.groupModifiers).every(finite)) throw new Error('Invalid saved groupModifiers');
+  for (const key of ['roads', 'busLines', 'incomeModifiers', 'items', 'zones', 'buildings', 'activePolicies', 'protagonists', 'activeConflicts',
     'resolvedConflicts', 'incidents', 'petitions', 'protests', 'decisions', 'happinessHistory']) {
     if (!Array.isArray(value[key]) || !value[key].every(object)) throw new Error(`Invalid saved ${key}`);
   }
@@ -40,8 +41,17 @@ export function serialize(state: GameState): string {
   });
 }
 
+/** Fields added after the first saves; older saves get safe defaults before validation. */
+function normalize(value: unknown): void {
+  if (!object(value)) return;
+  value.busLines ??= [];
+  value.groupModifiers ??= {};
+  value.incomeModifiers ??= [];
+}
+
 export function deserialize(json: string): GameState {
   const state: unknown = JSON.parse(json);
+  normalize(state);
   validate(state);
   return state;
 }
