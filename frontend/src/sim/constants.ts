@@ -9,7 +9,6 @@ export const WORK_GAP_WEIGHT = 100;
 // The task also requires initial R > 50, although its formula yields 11.
 export const STARTER_POPULATION_LIMIT = 50;
 export const STARTER_RESIDENTIAL_FLOOR = 58;
-export const ZONE_ROAD_DISTANCE = 2;
 export const GROWTH_INTERVAL = 4;
 export const GROWTH_DEMAND_THRESHOLD = 50;
 export const DEMAND_PER_ADDITIONAL_BUILDING = 15;

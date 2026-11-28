@@ -6,8 +6,8 @@ import type {
   Zone,
   ZoneType,
 } from "../core/contracts";
-import { inBounds, tileAt } from "../engine/grid";
-import { EPSILON, ZONE_ROAD_DISTANCE } from "./constants";
+import { SIDES, hasFrontage, inBounds, neighbour, tileAt } from "../engine/grid";
+import { EPSILON } from "./constants";
 import type { SimConfig } from "./types";
 
 export const cellKey = (cell: Cell): string => `${cell.x},${cell.y}`;
@@ -47,7 +47,25 @@ export function canZoneCell(
     )
       return false;
   }
-  return distanceToRoad(state.roads, cell) <= ZONE_ROAD_DISTANCE;
+  // Skylines rule: every lot touches a street (carrer, avinguda or vianants; not a bridge).
+  return hasFrontage(state.roads, cell, map);
+}
+
+/**
+ * Cells to zone when the player drags along a street: both sidewalks of every road cell
+ * in the line. Non-road cells in the line are kept as they are (dragging along a row).
+ */
+export function zoneCellsAlongRoad(state: GameState, line: readonly Cell[]): Cell[] {
+  const roads = new Set(state.roads.map((road) => cellKey(road.cell)));
+  const out = new Map<string, Cell>();
+  for (const cell of line) {
+    if (!roads.has(cellKey(cell))) { out.set(cellKey(cell), { ...cell }); continue; }
+    for (const side of SIDES) {
+      const next = neighbour(cell, side);
+      if (!roads.has(cellKey(next))) out.set(cellKey(next), next);
+    }
+  }
+  return [...out.values()];
 }
 
 export interface ZonePaintPlan {

@@ -1,6 +1,6 @@
 # Tarea 012 — Reglas de construcción tipo Skylines y Enderrocar
 
-**Estado:** Pendiente
+**Estado:** Integrada
 **Carpeta de trabajo:** `~/hackeps/cuitat-012` (worktree ya creado, rama `task/012-construccion` ya activa: **no cambies de rama**).
 **Carpetas permitidas:** `frontend/src/sim/`, `frontend/src/engine/` (incluido `grid.ts`), `frontend/src/app.ts`, `frontend/src/app/`, `frontend/src/ui/GameUI.ts`, `frontend/src/ui/game.css`, `frontend/src/ui/README.md`, y los tests de esos módulos.
 **No toques:** `core/` (contratos ya preparados), `config/`, `render/`, `src/demo/`, `dev/`, backend. En paralelo trabajan la **013** (`render/`) y la **018** (`config/map.json`, `scripts/`, `src/demo/`).
@@ -60,8 +60,28 @@ El dibujo de los edificios variados y del mobiliario en la acera (013), el mapa 
 
 ---
 
-## Informe de Codex
-*(Rellenar al terminar.)*
+## Informe (hecha por Claude, a petición de Pau)
+
+### Qué se ha hecho
+- **Fachada obligatoria** (`engine/grid.ts`): `frontageSide` / `hasFrontage` (4 vecinos ortogonales; los puentes no cuentan; prioridad avinguda > carrer > vianants, empate n, e, s, w). Zonas (`sim/zones.ts`) y elementos de terreno solo con fachada. Se elimina `ZONE_ROAD_DISTANCE`: no hay segunda fila.
+- **Zonas arrastrando por la calle** (`zoneCellsAlongRoad`): cada casilla de calle de la línea aporta sus dos aceras. Si se arrastra por césped, se pinta esa fila.
+- **Crecimiento** (`sim/growth.ts`): solo en lotes con fachada; cada edificio nuevo recibe `facing` y `variant` (hash FNV-1a del `uid`, sin consumir la semilla aleatoria, para no cambiar la ciudad que crece). Reocupar exige fachada.
+- **Mobiliario en la acera** (`sidewalkSides`, `sidewalkSpot`): sobre una casilla de calle, en un lado que da a acera (calle horizontal n/s, vertical e/w, final de calle también el extremo, cruce cualquiera), máximo 2 por casilla; también **dentro de un parque/plaza** (casilla `park`, uno por casilla), como los bancos y árboles de la plaza. `canPlaceItem` rechaza el mobiliario en terreno. En el juego: tocar una calle lo coloca en el primer lado libre; arrastrar pone uno cada 2 casillas en el mismo lado.
+- **Normalización** (`engine/city.ts`, `normalizeCity`): al crear partida rellena `facing`/`variant` y mueve el mobiliario del mapa a la acera (sin devolución ni vaciado: el mapa es del juego); al **cargar** una partida, además vacía edificios sin calle y retira con 50 % el mobiliario que no se pueda recolocar.
+- **Enderrocar** (`engine/city.ts` + `app/demolish.ts` + botón ⛏ en la barra): un toque quita, por orden, los elementos de la casilla, el edificio (la zona queda pintada) o el tramo de calle; arrastrando, varios tramos en línea recta. Previsualización en rojo, aviso de casas sin acceso, previsión ▲▼ y registro en las decisiones. Eventos `roadRemoved`, `buildingRemoved`, `constructionRemoved` y `buildingsChanged`.
+- **Incidencias cívicas** (`civic/incidents.ts`, fuera de las carpetas previstas pero necesario): la respuesta "infraestructura" coloca papeleras, farolas o aparcamientos de patinetes en la acera más cercana.
+
+### Pruebas
+- `npm run build` y `npm test`: **214 tests** correctos (8 nuevos en `engine/city.test.ts` y `engine/grid.test.ts`, `sim/zones.test.ts` reescrito para la regla nueva, `app/build.test.ts` adaptado al mobiliario en la acera). Los tests que comprobaban las reglas antiguas (zonas a distancia 2, bancos en terreno) se han reescrito para comprobar las nuevas.
+- En el navegador (servidor de esta rama): banco sobre la calle (50 €); Enderrocar quita primero el banco ("es recuperen 25 €") y luego la calle; arrastrar 7 casillas de la calle del medio avisa **"4 cases es quedaran sense accés i es buidaran"** con previsión; arrastrar por la calle pinta **las dos aceras**; las farolas del pueblo aparecen solas en la acera.
+
+### Equilibrio
+Medido con el mapa actual pintando las dos aceras de las calles existentes y 4 calles nuevas: **Vila (200 hab.) a los ~31 s reales a ×4**. Con 181 casillas con fachada no hace falta compensar nada; no se han tocado las constantes.
+
+### Notas para la integración
+- El mobiliario aún se dibuja en el centro de la casilla de calle: la **013** lo pondrá en su acera (`side`).
+- La partida de demo se regenerará al final (018 + integrador). Hoy sus tests siguen pasando.
+- El toque elige el primer lado libre (la vista solo informa de la casilla, no del punto exacto tocado).
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+Hecha e integrada por el supervisor.

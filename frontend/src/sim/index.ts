@@ -1,5 +1,5 @@
 export { computeDemand } from "./demand";
-export { paintZones, unpaintZones, planZonePaint } from "./zones";
+export { paintZones, unpaintZones, planZonePaint, zoneCellsAlongRoad, canZoneCell } from "./zones";
 export { growthTick, resetGrowth } from "./growth";
 export type { Demand, GrowthChanges, SimConfig } from "./types";
 export * from './routes';

@@ -4,7 +4,11 @@ import { map, catalog, protagonists } from "../config";
 import {
   canPlaceItem,
   canPlaceRoad,
+  frontageSide,
+  hasFrontage,
   inBounds,
+  sidewalkSides,
+  sidewalkSpot,
   isAdjacentToRoad,
   straightLine,
   tileAt,
@@ -27,7 +31,8 @@ const road = (x: number, y: number): Road => ({
   type: "carrer",
   bikeLane: false,
 });
-const bench = catalog.find((item) => item.id === "bench")!;
+/** A 1×1 land item (benches now go on the sidewalk). */
+const fountain = catalog.find((item) => item.id === "fountain")!;
 
 describe("grid utilities", () => {
   it("checks integer coordinates and reads tiles row by row", () => {
@@ -92,19 +97,19 @@ describe("grid utilities", () => {
     expect(canPlaceRoad(grid, [{ x: 6, y: 1 }])).toBe(false);
     expect(canPlaceRoad(grid, [])).toBe(false);
   });
-  it("requires an unoccupied, road-adjacent item footprint", () => {
+  it("requires an unoccupied land footprint touching a street", () => {
     const grid = blank(),
       roads = [road(2, 1)];
     grid.tiles[8] = "road";
-    expect(canPlaceItem(grid, roads, [], { x: 2, y: 2 }, bench)).toBe(true);
-    expect(canPlaceItem(grid, roads, [], { x: 4, y: 4 }, bench)).toBe(false);
-    expect(canPlaceItem(grid, roads, [], { x: 2, y: 1 }, bench)).toBe(false);
+    expect(canPlaceItem(grid, roads, [], { x: 2, y: 2 }, fountain)).toBe(true);
+    expect(canPlaceItem(grid, roads, [], { x: 4, y: 4 }, fountain)).toBe(false);
+    expect(canPlaceItem(grid, roads, [], { x: 2, y: 1 }, fountain)).toBe(false);
     const items: PlacedItem[] = [
-      { uid: "one", itemId: "bench", cell: { x: 2, y: 2 } },
+      { uid: "one", itemId: "fountain", cell: { x: 2, y: 2 } },
     ];
-    expect(canPlaceItem(grid, roads, items, { x: 2, y: 2 }, bench)).toBe(false);
+    expect(canPlaceItem(grid, roads, items, { x: 2, y: 2 }, fountain)).toBe(false);
     grid.tiles[14] = "water";
-    expect(canPlaceItem(grid, roads, [], { x: 2, y: 2 }, bench)).toBe(false);
+    expect(canPlaceItem(grid, roads, [], { x: 2, y: 2 }, fountain)).toBe(false);
   });
   it("checks all cells of large footprints and existing large objects", () => {
     const grid = blank(),
@@ -127,12 +132,39 @@ describe("grid utilities", () => {
         [road(2, 3)],
         existing,
         { x: 2, y: 2 },
-        bench,
+        fountain,
         catalog,
       ),
     ).toBe(false);
-    const standalone: CatalogItem = { ...bench, requiresRoad: false };
+    const standalone: CatalogItem = { ...fountain, requiresRoad: false };
     expect(canPlaceItem(free, [], [], { x: 4, y: 4 }, standalone)).toBe(true);
+  });
+  it("never places street furniture on land; it goes on a sidewalk side or inside a park", () => {
+    const grid = blank(),
+      roads = [road(1, 1), road(2, 1), road(3, 1)],
+      bin = catalog.find((item) => item.id === "bin")!;
+    grid.tiles[7] = "road";
+    grid.tiles[8] = "road";
+    grid.tiles[9] = "road";
+    expect(canPlaceItem(grid, roads, [], { x: 2, y: 2 }, bin)).toBe(false);
+    // Horizontal street: the sidewalks are north and south.
+    expect(sidewalkSides(roads, { x: 2, y: 1 }, grid)).toEqual(["n", "s"]);
+    const first = sidewalkSpot(grid, roads, [], catalog, { x: 2, y: 1 });
+    expect(first.spot).toEqual({ cell: { x: 2, y: 1 }, side: "n" });
+    const items: PlacedItem[] = [{ uid: "a", itemId: "bin", cell: { x: 2, y: 1 }, side: "n" }];
+    expect(sidewalkSpot(grid, roads, items, catalog, { x: 2, y: 1 }).spot?.side).toBe("s");
+    items.push({ uid: "b", itemId: "bench", cell: { x: 2, y: 1 }, side: "s" });
+    expect(sidewalkSpot(grid, roads, items, catalog, { x: 2, y: 1 }).reason).toBe("Aquesta vorera ja és plena.");
+    // Inside a park: allowed once, without side.
+    grid.tiles[4 * 6 + 4] = "park";
+    expect(sidewalkSpot(grid, roads, [], catalog, { x: 4, y: 4 }).spot).toEqual({ cell: { x: 4, y: 4 } });
+    // On buildable grass: refused.
+    expect(sidewalkSpot(grid, roads, [], catalog, { x: 1, y: 4 }).spot).toBeNull();
+  });
+  it("frontageSide prefers the highest street and ignores diagonals", () => {
+    const roads = [road(2, 1), { cell: { x: 3, y: 2 }, type: "avinguda" as const, bikeLane: false }];
+    expect(frontageSide(roads, { x: 2, y: 2 })).toBe("e");
+    expect(frontageSide([road(3, 3)], { x: 2, y: 2 })).toBeNull();
   });
 });
 
@@ -257,21 +289,18 @@ describe("initial Lleida map", () => {
       );
     }
   });
-  it("places catalog items without overlaps and beside roads", () => {
+  it("places land items without overlaps beside roads; street furniture sits in a park or next to a street", () => {
     const placed: PlacedItem[] = [];
     for (const item of map.initialItems) {
       const definition = catalog.find((entry) => entry.id === item.itemId)!;
       expect(definition).toBeDefined();
-      expect(
-        canPlaceItem(
-          map,
-          map.initialRoads,
-          placed,
-          item.cell,
-          definition,
-          catalog,
-        ),
-      ).toBe(true);
+      if (definition.placement === "sidewalk") {
+        // In a park it stays; on land next to a street the engine moves it to the sidewalk.
+        const inPark = tileAt(map, item.cell) === "park";
+        expect(inPark || hasFrontage(map.initialRoads, item.cell, map)).toBe(true);
+        continue;
+      }
+      expect(canPlaceItem(map, map.initialRoads, placed, item.cell, definition, catalog)).toBe(true);
       placed.push(item);
     }
   });

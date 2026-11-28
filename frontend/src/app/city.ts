@@ -40,7 +40,7 @@ export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>,
   };
   const mark = () => { dirty = true; };
   const off = [engine.bus.on('timeTick', tick), engine.bus.on('periodChanged', () => { mark(); tick(); }),
-    engine.bus.on('roadDrawn', mark), engine.bus.on('buildingsChanged', mark), engine.bus.on('zonePainted', mark),
+    engine.bus.on('roadDrawn', mark), engine.bus.on('roadRemoved', mark), engine.bus.on('buildingRemoved', mark), engine.bus.on('buildingsChanged', mark), engine.bus.on('zonePainted', mark),
     engine.bus.on('constructionCompleted', mark), engine.bus.on('constructionRemoved', mark),
     engine.bus.on('policyActivated', mark), engine.bus.on('policyDeactivated', mark),
     engine.bus.on('gameLoaded', () => {

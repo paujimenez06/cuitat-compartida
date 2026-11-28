@@ -18,8 +18,14 @@ const park=catalog.find(item=>item.id==='small_park')!;
 describe('game placement boundary',()=>{
   it('requires a road beside items and validates their entire footprint',()=>{
     const {map,state}=fixture();
-    expect(assessPlacement(map,state,bench,[{x:1,y:2}],catalog).reason).toBeNull();
-    expect(assessPlacement(map,state,bench,[{x:6,y:6}],catalog).reason).toContain("al costat d'un carrer");
+    // Benches are street furniture: on the street's sidewalk (road at 1,3), never on land.
+    expect(assessPlacement(map,state,bench,[{x:1,y:3}],catalog).reason).toBeNull();
+    expect(assessPlacement(map,state,bench,[{x:1,y:3}],catalog).spots[0].side).toBeDefined();
+    expect(assessPlacement(map,state,bench,[{x:6,y:6}],catalog).reason).toContain('vorera');
+    const fountain=catalog.find(item=>item.id==='fountain')!;
+    state.milestone='capital';
+    expect(assessPlacement(map,state,fountain,[{x:1,y:2}],catalog).reason).toBeNull();
+    expect(assessPlacement(map,state,fountain,[{x:6,y:6}],catalog).reason).toContain("al costat d'un carrer");
     expect(assessPlacement(map,state,park,[{x:7,y:7}],catalog).preview.valid).toBe(false);
     expect(assessPlacement(map,state,park,[{x:0,y:1}],catalog).preview.cells).toHaveLength(4);
   });
@@ -33,14 +39,18 @@ describe('game placement boundary',()=>{
     expect(occupiedMap(map,state,catalog).tiles[3*8+1]).toBe('road');
     expect(map).toEqual(original);
   });
-  it('blocks occupied item cells and roads',()=>{
-    const {map,state}=fixture();state.items.push({uid:'seat',itemId:'bench',cell:{x:1,y:2}});
-    expect(assessPlacement(map,state,bench,[{x:1,y:2}],catalog).preview.valid).toBe(false);
-    expect(assessPlacement(map,state,bench,[{x:1,y:3}],catalog).preview.valid).toBe(false);
+  it('allows two street-furniture items per road cell, one per sidewalk',()=>{
+    const {map,state}=fixture();
+    const first=assessPlacement(map,state,bench,[{x:1,y:3}],catalog).spots[0];
+    state.items.push({uid:'seat',itemId:'bench',cell:first.cell,side:first.side});
+    const second=assessPlacement(map,state,bench,[{x:1,y:3}],catalog).spots[0];
+    expect(second.side).not.toBe(first.side);
+    state.items.push({uid:'bin',itemId:'bin',cell:second.cell,side:second.side});
+    expect(assessPlacement(map,state,bench,[{x:1,y:3}],catalog).reason).toContain('plena');
   });
   it('checks milestone locks and money before confirmation',()=>{
     const {map,state}=fixture();state.money=10;
-    expect(assessPlacement(map,state,bench,[{x:1,y:2}],catalog).reason).toContain('diners');
+    expect(assessPlacement(map,state,bench,[{x:1,y:3}],catalog).reason).toContain('diners');
     expect(assessPlacement(map,state,catalog.find(i=>i.id==='terrace')!,[{x:1,y:2}],catalog).reason).toContain('desbloquejat');
     expect(isUnlocked('vila','poble')).toBe(false);
     expect(isUnlocked('vila','ciutat_petita')).toBe(true);

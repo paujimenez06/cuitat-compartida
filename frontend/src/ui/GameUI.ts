@@ -105,7 +105,7 @@ export class GameUI {
     this.hud.append(finances,population,happiness,demand,this.clock,speeds,this.skip);
     const utilities=element('nav','game-utilities');utilities.setAttribute('aria-label','Opcions de partida');
     this.qualityButton=button('◈ Alta','',()=>actions.quality());this.qualityButton.setAttribute('aria-label','Canviar qualitat gràfica');
-    utilities.append(button('✋ Moure','',()=>actions.cancel()),this.qualityButton,button('Balanç del mandat','',()=>actions.mandate()),button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
+    utilities.append(button('✋ Moure','',()=>actions.cancel()),button('⛏ Enderrocar','',()=>{actions.cancel();this.bus.emit('toolSelected',{itemId:'demolish'});}),this.qualityButton,button('Balanç del mandat','',()=>actions.mandate()),button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
     const panels=element('nav','game-panel-tabs');panels.setAttribute('aria-label','Panells de ciutat');
     for(const [label,kind] of [['Indicadors','indicators'],['Conflictes','conflicts'],['La Xarxa','feed'],['Capes','layers']]){
       panels.append(button(label,'',()=>{
@@ -127,7 +127,7 @@ export class GameUI {
     window.addEventListener('keydown',event=>{if(event.key==='Escape'){actions.cancel();this.closePanels();this.category=null;this.renderPalette();}}, {signal:this.abort.signal});
     this.cleanups.push(bus.on('layerSelected',value=>{this.selectedLayer=value;}),bus.on('perspectiveSelected',value=>{this.selectedPerspective=value;}));
     this.cleanups.push(bus.on('toolSelected',({itemId})=>{this.toolId=itemId;this.closePanels();this.palette.hidden=Boolean(itemId);this.toolHint.hidden=!itemId;
-      this.toolHint.textContent=itemId ? `${catalog.find(item=>item.id===itemId)?.name??(itemId==='bus_line'?'Línia de bus':'Treure zona')} · Tria una casella · Esc per sortir` : '';this.renderPalette();}));
+      this.toolHint.textContent=itemId ? `${catalog.find(item=>item.id===itemId)?.name??(itemId==='bus_line'?'Línia de bus':itemId==='demolish'?'Enderrocar':'Treure zona')} · ${itemId==='demolish'?'Toca un element, un edifici o un carrer (arrossega per a diversos trams)':catalog.find(item=>item.id===itemId)?.placement==='sidewalk'?'Toca un carrer (o arrossega-hi per posar-ne una filera) o un parc':'Tria una casella'} · Esc per sortir` : '';this.renderPalette();}));
   }
 
   update(state:GameState, economy:{net:number}, needs:Record<string,NeedWeights>, gameSeconds:number, demand?:Record<ZoneType,number>):void {

@@ -10,7 +10,8 @@ import type {
 } from "../core/contracts";
 import type { EventBus } from "../core/events";
 import type { Engine } from "../engine";
-import { canPlaceItem, inBounds } from "../engine/grid";
+import { canPlaceItem, inBounds, sidewalkSpot } from "../engine/grid";
+import type { Side } from "../core/contracts";
 import { sampleLayers } from "../engine/layers";
 import { milestones } from "../config";
 import { applyResolution } from "./effects";
@@ -245,11 +246,22 @@ export class IncidentsService {
         impacts: [],
       }));
   }
-  private infrastructureCell(incident: CivicIncident): Cell | null {
+  private infrastructureCell(incident: CivicIncident): { cell: Cell; side?: Side } | null {
     const item = this.engine.config.catalog.find(
       (item) => item.id === INCIDENT_INFRASTRUCTURE[incident.type],
     );
     if (!item) return null;
+    if (item.placement === "sidewalk") {
+      // Street furniture (bins, lamps, scooter parking) goes on the nearest free sidewalk.
+      const roads = [...this.engine.state.roads].sort(
+        (a, b) => distance(a.cell, incident.cell) - distance(b.cell, incident.cell) || a.cell.y - b.cell.y || a.cell.x - b.cell.x,
+      );
+      for (const road of roads.slice(0, 40)) {
+        const { spot } = sidewalkSpot(this.engine.map, this.engine.state.roads, this.engine.state.items, this.engine.config.catalog, road.cell);
+        if (spot) return spot;
+      }
+      return null;
+    }
     const cells: Cell[] = [];
     for (let dy = -6; dy <= 6; dy++)
       for (let dx = -6; dx <= 6; dx++)
@@ -260,26 +272,14 @@ export class IncidentsService {
         a.y - b.y ||
         a.x - b.x,
     );
-    return (
-      cells.find(
-        (cell) =>
-          canPlaceItem(
-            this.engine.map,
-            this.engine.state.roads,
-            this.engine.state.items,
-            cell,
-            item,
-            this.engine.config.catalog,
-          ) &&
-          !this.engine.state.buildings.some(
-            (b) =>
-              b.cell.x >= cell.x &&
-              b.cell.x < cell.x + item.size.width &&
-              b.cell.y >= cell.y &&
-              b.cell.y < cell.y + item.size.height,
-          ),
-      ) ?? null
+    const cell = cells.find(
+      (cell) =>
+        canPlaceItem(this.engine.map, this.engine.state.roads, this.engine.state.items, cell, item, this.engine.config.catalog) &&
+        !this.engine.state.buildings.some(
+          (b) => b.cell.x >= cell.x && b.cell.x < cell.x + item.size.width && b.cell.y >= cell.y && b.cell.y < cell.y + item.size.height,
+        ),
     );
+    return cell ? { cell } : null;
   }
   respond(id: string, response: IncidentResponse): IncidentActionResult {
     this.clock.flush();
@@ -334,8 +334,8 @@ export class IncidentsService {
           resolved: false,
           reason: "No hi ha prou diners per a la infraestructura.",
         };
-      const cell = this.infrastructureCell(incident);
-      if (!cell || !this.engine.buyItem(item.id, cell))
+      const spot = this.infrastructureCell(incident);
+      if (!spot || !this.engine.buyItem(item.id, spot.cell, spot.side))
         return {
           ok: false,
           resolved: false,
