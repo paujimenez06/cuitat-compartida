@@ -18,6 +18,8 @@ import { GROUP_LABELS } from './ui/labels';
 import { computeDemand, levelUpNeeds, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones, zoneCellsAlongRoad } from './sim';
 import { applyDemolish, demolishCells, demolishTarget, describeDemolish, forecastDemolish, type DemolishTarget } from './app/demolish';
 import { createCityFixture } from './app/fixtures';
+import { AFTER_MARKERS_MS, COIN_EVERY_MS, afterMarkers, coinMarkers, dailySummary, daySnapshot } from './app/feedback';
+import { Celebration } from './ui/notify/Celebration';
 import { UiRefresh } from './app/uiRefresh';
 import { FpsMeter, type DrawInfo } from './dev/fps';
 import { trackMissions } from './app/missions';
@@ -95,8 +97,18 @@ export function startGame(): GameSession {
     if (engine.state.decisions.length > count) {
       undoSnapshot = { state: before, label: engine.state.decisions.at(-1)!.summary };
       ui.setUndo(undoSnapshot.label);
+      showAfterMarkers();
     }
     return result;
+  };
+  // Task 030 (H14): the ▲▼ of the decision being confirmed stay 3 s over the homes and neighbours.
+  let lastForecast: MapMarker[] = [];
+  let afterTimer: ReturnType<typeof setTimeout> | undefined;
+  const showAfterMarkers = (): void => {
+    const markers = afterMarkers(lastForecast);
+    if (!markers.length) return;
+    clearTimeout(afterTimer); view.setMarkers('after', markers);
+    afterTimer = setTimeout(() => view.setMarkers('after', []), AFTER_MARKERS_MS);
   };
   const clearUndo = (): void => { if (undoSnapshot) { undoSnapshot = null; ui.setUndo(null); } };
   // Task 014: the scope of the decision being previewed (difference map + ▲▼ over homes and neighbours).
@@ -118,7 +130,7 @@ export function startGame(): GameSession {
   };
   const clearScope = (): void => {
     if (scopeHeat) { scopeHeat = null; dirty = true; ui.setLegend(!autoLayer && layer ? LAYER_NAMES[layer] : null, layer === 'noise' || layer === 'traffic'); }
-    view.setMarkers('forecast', []);
+    view.setMarkers('forecast', []); lastForecast = [];
     lastProblems = 0;
   };
   const showScope = (prediction: BuildForecast, after: GameState | null, scopeLayer: LayerId | null): string => {
@@ -136,7 +148,7 @@ export function startGame(): GameSession {
         tone: delta > 0 ? 'up' : 'down', title: `${person.name}: ${delta > 0 ? '+' : ''}${delta.toFixed(1)}` });
     }
     view.setMarkers('problems', []);
-    view.setMarkers('forecast', markers);
+    view.setMarkers('forecast', markers); lastForecast = markers;
     if (after && scopeLayer && autoLayer) {
       // Show the moment of the day when this layer changes the most (a terrace at night, not in the morning).
       let values: number[] = [], strongest = -1;
@@ -372,9 +384,21 @@ export function startGame(): GameSession {
     },
   });
   const city = createCity(engine, view, () => { dirty = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const celebration = new Celebration(overlay);
+  let dayStart = daySnapshot(engine.state);
+  listeners.push(bus.on('gameLoaded', () => { dayStart = daySnapshot(engine.state); }));
+  // Task 030: a few shops show "+€" while time runs (not in pause, not with reduced motion).
+  const coinTimer = matchMedia('(prefers-reduced-motion: reduce)').matches ? undefined : setInterval(() => {
+    if (!engine.state.time.speed || document.hidden) return;
+    view.setMarkers('coins', coinMarkers(engine.state.buildings, Math.random));
+    setTimeout(() => view.setMarkers('coins', []), 1600);
+  }, COIN_EVERY_MS);
+  listeners.push(() => { clearInterval(coinTimer); clearTimeout(afterTimer); });
+  listeners.push(() => celebration.clear());
   listeners.push(bus.on('milestoneReached', ({ milestone }) => {
     const reached = milestones.find(entry => entry.id === milestone);
     ui.notify(`🎉 La ciutat ja és ${reached?.name ?? milestone}! Nous elements i nous veïns.`, { priority: 'reward' });
+    celebration.show(reached?.name ?? milestone, 'Nous elements i nous veïns'); // Task 030
     allDirty = true; dirty = true; updateUI();
   }));
   const convivencia = connectConvivencia(engine, {
@@ -484,6 +508,9 @@ export function startGame(): GameSession {
       view.setPeriod(current); markChanged(); clearUndo();
       // Task 019: announce festivals and refresh the streets (more people) when one starts or ends.
       if (current === 'mati') {
+        // Task 030 (D8): "Com ho estic fent?" — one line, no score.
+        ui.notify(dailySummary(dayStart, daySnapshot(engine.state)));
+        dayStart = daySnapshot(engine.state);
         const status = festivalStatus(engine.state, engine.config);
         if (status.active && status.activeDay === 1) { ui.notify(`🎉 Comença ${status.active.name}!`); city.invalidate(); }
         else if (!status.active && status.next && status.daysUntil === engine.config.balance.calendar.preparationDays) ui.notify(`🎉 ${status.next.name} d’aquí a ${status.daysUntil} dies: ja pots preparar-la.`);

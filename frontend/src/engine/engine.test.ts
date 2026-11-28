@@ -358,24 +358,30 @@ describe('event facade', () => {
     engine.advance(60);
     expect(engine.state.money).toBeCloseTo(4880);
   });
-  it('pauses at a boundary when a conflict opens, and requires both modal reasons to close', () => {
+  it('a conflict slows down to ×1 without pausing; the assembly pauses; a manual pause stays (task 030)', () => {
     const engine = new Engine(map());
     const conflict = config.scriptedConflicts[0];
     const speeds: number[] = [];
     engine.bus.on('speedChanged', speed => speeds.push(speed));
-    engine.bus.on('periodChanged', () => engine.bus.emit('conflictOpened', conflict));
-    engine.advance(180);
-    expect(engine.state.time.dayProgress).toBe(0.25);
+    engine.setSpeed(4);
+    engine.bus.emit('conflictOpened', conflict);
+    expect(engine.state.time.speed).toBe(1);
+    expect(engine.advance(1).gameSeconds).toBeGreaterThan(0);
     engine.bus.emit('assemblyOpened', { conflictId: conflict.id });
-    engine.bus.emit('assemblyClosed', { conflictId: conflict.id, outcome: 'consens' });
     expect(engine.state.time.speed).toBe(0);
+    engine.bus.emit('assemblyClosed', { conflictId: conflict.id, outcome: 'consens' });
+    expect(engine.state.time.speed).toBe(1);
     engine.bus.emit('conflictResolved', { conflictId: conflict.id,
       resolution: { summary: '', impacts: [], layerEffects: [], headline: null, resolved: true } });
     expect(engine.state.time.speed).toBe(1);
-    expect(speeds).toEqual([0, 1]);
-    engine.dispose();
-    engine.bus.emit('conflictOpened', conflict);
+    expect(speeds).toEqual([4, 1, 0, 1]);
+    // A manual pause is not undone by a conflict, and ×1 is not raised.
+    engine.setSpeed(0); engine.bus.emit('conflictOpened', conflict); expect(engine.state.time.speed).toBe(0);
+    engine.setSpeed(1); engine.bus.emit('conflictOpened', conflict); expect(engine.state.time.speed).toBe(1);
+    // While a decision modal pauses the game, the speed to restore is lowered instead.
+    engine.setSpeed(4); engine.pause('decision'); engine.bus.emit('conflictOpened', conflict); engine.resume('decision');
     expect(engine.state.time.speed).toBe(1);
+    engine.dispose();
   });
   it('emits saved/loaded events and leaves state intact on failed loading', () => {
     const engine = new Engine(map());

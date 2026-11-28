@@ -1,6 +1,6 @@
 # Tarea 030 — Ritmo sin cortes y feedback después de decidir
 
-**Estado:** Pendiente
+**Estado:** Integrada (hecha por Claude)
 **Ola:** 3 (después de integrar la ola 2: usa la cola de avisos de la 026 y los colores de la 024). En paralelo con la **031**.
 **Carpeta de trabajo:** `~/hackeps/cuitat-030` · **Rama:** `task/030-ritme`
 **Carpetas permitidas:** `frontend/src/engine/index.ts` y `engine/time.ts` (solo la pausa por conflicto), `frontend/src/app.ts`, `frontend/src/render/overlays.ts` (▲▼ flotantes y monedas), `frontend/src/ui/notify/Celebration.ts` (nuevo) y su CSS; tests. Si hace falta un evento nuevo, pídelo en `docs/CONTRACT_REQUESTS.md` y usa los que ya hay.
@@ -27,8 +27,21 @@ IPO: **D5** (feedback en tres tiempos), **D8** (ritmo sin interrupciones duras),
 
 ---
 
-## Informe de Codex
-_(Rellenar al terminar.)_
+## Informe (hecha por Claude)
+
+### Qué se ha hecho
+- **Los conflictos no pausan (D8, H13):** `engine/time.ts` → `slowDown(state, max)` y `Engine.slowDown()`. Al abrirse un conflicto, el juego baja a **×1** si iba más rápido; una pausa manual se respeta, y si hay un modal (decisión) se baja la velocidad que se recuperará al cerrarlo. La **asamblea sí pausa** (pide respuesta) y las decisiones de construir también, como antes.
+- **▲▼ que se quedan 3 s (H14):** `app.ts` guarda las marcas de la previsión y, al confirmar (`decide` registra la decisión), las vuelve a poner en el grupo `after` durante `AFTER_MARKERS_MS` = 3 s, con fundido al final. `ThreeView.setMarkers` añade la clase `marker-<grupo>` para poder animar cada grupo.
+- **Colores de las marcas:** ▲ azul `#2c6f9f`, ▼ naranja `#b55f12` (antes verde/rojo; H11), contraste suficiente con texto blanco.
+- **Monedas:** cada 3,5 s con el tiempo en marcha, unos pocos comercios abiertos (1 por cada 6, máx. 8) muestran **+€** que sube y se desvanece en 1,6 s. Etiquetas DOM ligeras (no hace falta geometría nueva); nada en pausa, con la pestaña oculta ni con *reduce motion*.
+- **"Com ho estic fent?" (D8):** al empezar cada mañana, un aviso `info` de una línea: benestar general ▲▼, el colectivo que más ha cambiado y el dinero desde ayer, **sin nota** (`app/feedback.ts`, puro).
+- **Subida de hito:** `ui/notify/Celebration.ts`: "🎉 Vila · Nous elements i nous veïns", 1,9 s, sin bloquear clics (`pointer-events: none`), decorativa (`aria-hidden`; el aviso `reward` de la 026 ya lo anuncia). Con *reduce motion* no se muestra.
+- Contrato: `MapMarker.tone` admite `"coin"` (integrador).
+
+### Pruebas
+- `npm run build` y `npm test`: **340 tests** (nuevos: `slowDown` con ×4, pausa manual, modal y asamblea; marcas después de confirmar; monedas solo en comercios abiertos y con máximo; resumen diario sin nota y "es manté"; celebración ≤ 2 s, no bloquea, nada con *reduce motion*). Se reescribió el test del motor que comprobaba la pausa por conflicto y se ajustó uno de orquestación (ahora espera ×1).
+- En el navegador con `?demo`: Terrassa → Confirmar deja **4 marcas naranjas** (3 casas ▼1 y "Montse ▼") que desaparecen a los 3 s → `img/030-fletxes-despres.jpg`; a ×4 aparecen hasta 5 monedas; avanzar a la noche abre "Soroll a la plaça de nit" y la velocidad pasa de **×4 a ×1** sin pausa.
+- No probado en el navegador: la celebración (la demo no sube de hito); cubierta por test.
 
 ## Revisión del supervisor
-_(Vacío.)_
+Hecha e integrada por el supervisor.

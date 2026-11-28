@@ -596,7 +596,8 @@ export interface MapMarker {
   id: string;
   cell: Cell;
   text: string;
-  tone: "up" | "down" | "problem";
+  /** Task 030: "coin" = a shop that just charged (floating +€). */
+  tone: "up" | "down" | "problem" | "coin";
   /** Tooltip / accessible label. */
   title?: string;
 }
