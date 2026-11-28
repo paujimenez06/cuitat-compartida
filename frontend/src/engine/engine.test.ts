@@ -326,9 +326,10 @@ describe('event facade', () => {
     let ticks = 0;
     engine.bus.on('periodChanged', event => periods.push(event.current));
     engine.bus.on('timeTick', () => ticks++);
-    const net = engine.getEconomy().net;
+    const comparison = new Engine(map());
+    for (let i = 0; i < 120; i++) comparison.advance(1);
     engine.setSpeed(4); engine.advance(30);
-    expect(engine.state.money).toBeCloseTo(5000 + 120 * net);
+    expect(engine.state.money).toBeCloseTo(comparison.state.money);
     expect(periods).toEqual(['tarda', 'nit']);
     engine.pause('decision'); const before = engine.state.money;
     engine.advance(60);

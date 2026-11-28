@@ -5,6 +5,8 @@ import { computeLayers, type LayerOptions } from './layers';
 import * as persistence from './save';
 import { createGame, defaultConfig, type EngineConfig } from './state';
 import * as clock from './time';
+import { applyHappiness, computeHappiness, computeIndicators, recordHappinessDay } from './happiness';
+import { computeTargets, type SatisfactionTargets } from './satisfaction';
 
 export { createGame, defaultConfig } from './state';
 export type { EngineConfig } from './state';
@@ -12,27 +14,58 @@ export * from './economy';
 export * from './layers';
 export * from './save';
 export * from './time';
+export * from './population';
+export * from './satisfaction';
+export * from './happiness';
+export * from './forecast';
+export * from './perspective';
 
 export class Engine {
   state: GameState;
+  targets: SatisfactionTargets;
   private readonly unsubscribe: Array<() => void>;
 
   constructor(readonly map: MapData, readonly config: EngineConfig = defaultConfig, readonly bus = new EventBus()) {
     this.state = createGame(map, config);
+    this.targets = computeTargets(map, this.state, this.state.time.period, config);
+    applyHappiness(this.state, this.targets, 0, config, true);
+    this.state.indicators = computeIndicators(map, this.state, config);
+    recordHappinessDay(this.state);
     this.unsubscribe = [
       bus.on('skipToPeriod', period => this.skipToPeriod(period)),
       bus.on('conflictOpened', conflict => this.pause(`conflict:${conflict.id}`)),
-      bus.on('conflictResolved', ({ conflictId }) => this.resume(`conflict:${conflictId}`)),
+      bus.on('conflictResolved', ({ conflictId }) => { this.resume(`conflict:${conflictId}`); this.refreshHappiness(); }),
       bus.on('assemblyOpened', ({ conflictId }) => this.pause(`assembly:${conflictId}`)),
-      bus.on('assemblyClosed', ({ conflictId }) => this.resume(`assembly:${conflictId}`)),
+      bus.on('assemblyClosed', ({ conflictId }) => { this.resume(`assembly:${conflictId}`); this.refreshHappiness(); }),
+      bus.on('buildingsChanged', () => this.refreshHappiness()),
+      bus.on('reactionsReceived', () => this.refreshHappiness()),
     ];
+  }
+
+  /** Call after applying external simulation/AI state changes; no AI effects are invented here. */
+  refreshHappiness(immediate = false): void {
+    this.targets = computeTargets(this.map, this.state, this.state.time.period, this.config);
+    applyHappiness(this.state, this.targets, 0, this.config, immediate);
+    this.state.indicators = computeIndicators(this.map, this.state, this.config);
+    this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
   }
 
   private progress(gameSeconds: number, options: economy.EconomyOptions): clock.TimeAdvance {
     const before = this.state.time.speed;
     return clock.advanceGameSeconds(this.state, gameSeconds, this.config.balance,
-      seconds => { this.state.money += this.getEconomy(options).net * seconds; },
+      seconds => {
+        const target = computeHappiness(this.targets, this.config).general;
+        const duration = this.config.balance.happiness.smoothingGameSeconds;
+        // Integrate the exponential happiness curve exactly, so income is independent of frame size.
+        const average = duration > 0 && seconds > 0 ? target + (this.state.happiness.general - target)
+          * duration * -Math.expm1(-seconds / duration) / seconds : target;
+        const averageState = { ...this.state, happiness: { ...this.state.happiness, general: average } };
+        this.state.money += economy.getEconomy(averageState, this.config, options).net * seconds;
+        applyHappiness(this.state, this.targets, seconds, this.config);
+      },
       change => {
+        this.refreshHappiness();
+        recordHappinessDay(this.state);
         this.bus.emit('periodChanged', { previous: change.previous, current: change.current });
         // A speed change raised by a listener takes effect at that exact boundary.
         return before === this.state.time.speed;
@@ -42,12 +75,16 @@ export class Engine {
   advance(realSeconds: number, options: economy.EconomyOptions = {}): clock.TimeAdvance {
     if (!Number.isFinite(realSeconds) || realSeconds < 0) throw new RangeError('Invalid elapsed time');
     const result = this.progress(realSeconds * this.state.time.speed, options);
+    this.state.indicators = computeIndicators(this.map, this.state, this.config, options);
+    this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
     this.bus.emit('timeTick', { ...this.state.time });
     return result;
   }
 
   skipToPeriod(period: Franja, options: economy.EconomyOptions = {}): clock.TimeAdvance {
     const result = this.progress(clock.secondsUntilPeriod(this.state, period, this.config.balance), options);
+    this.state.indicators = computeIndicators(this.map, this.state, this.config, options);
+    this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
     this.bus.emit('timeTick', { ...this.state.time });
     return result;
   }
@@ -69,27 +106,27 @@ export class Engine {
   }
   buyRoad(itemId: string, cells: readonly Cell[]) {
     const roads = economy.buyRoad(this.state, itemId, cells, this.config);
-    if (roads) this.bus.emit('roadDrawn', { roads });
+    if (roads) { this.refreshHappiness(); this.bus.emit('roadDrawn', { roads }); }
     return roads;
   }
   buyItem(itemId: string, cell: Cell) {
     const item = economy.buyItem(this.state, itemId, cell, this.config);
-    if (item) this.bus.emit('constructionCompleted', item);
+    if (item) { this.refreshHappiness(); this.bus.emit('constructionCompleted', item); }
     return item;
   }
   removeItem(uid: string): boolean {
     const removed = economy.removeItem(this.state, uid, this.config);
-    if (removed) this.bus.emit('constructionRemoved', { uid });
+    if (removed) { this.refreshHappiness(); this.bus.emit('constructionRemoved', { uid }); }
     return removed;
   }
   activatePolicy(id: string, scope: PolicyScope = { kind: 'city' }) {
     const active = economy.activatePolicy(this.state, id, scope, this.config);
-    if (active) this.bus.emit('policyActivated', active);
+    if (active) { this.refreshHappiness(); this.bus.emit('policyActivated', active); }
     return active;
   }
   deactivatePolicy(id: string): boolean {
     const removed = economy.deactivatePolicy(this.state, id, this.config);
-    if (removed) this.bus.emit('policyDeactivated', { id });
+    if (removed) { this.refreshHappiness(); this.bus.emit('policyDeactivated', { id }); }
     return removed;
   }
   saveGame(storage: persistence.SaveStorage): void {
@@ -100,6 +137,7 @@ export class Engine {
     const state = persistence.loadGame(storage);
     if (!state) return false;
     this.state = state;
+    this.refreshHappiness();
     this.bus.emit('gameLoaded', state);
     return true;
   }

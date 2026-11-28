@@ -1,12 +1,13 @@
 import * as defaults from '../config';
 import { COLECTIVOS, type BalanceConfig, type CatalogItem, type GameState, type MapData,
-  type Policy, type Protagonist } from '../core/contracts';
+  type ColectivoProfile, type Policy, type Protagonist } from '../core/contracts';
 
 export interface EngineConfig {
   balance: BalanceConfig;
   catalog: readonly CatalogItem[];
   policies: readonly Policy[];
   protagonists: readonly Protagonist[];
+  colectivos?: readonly ColectivoProfile[];
   randomSeed?: number;
 }
 
