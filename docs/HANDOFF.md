@@ -51,6 +51,6 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 
 ## Siguientes pasos
 0. **Ola 1 cerrada:** 021, 028 y 033 **integradas** (033: HUD a 1 Hz, `?fps`, `docs/RENDIMENT.md`; pendiente móvil real y bajar la lógica del motor por frame). La 028 (Codex) se integró con un ajuste: el suelo solo se repinta si cambian las casillas ocupadas. Coordinación entre sesiones: `~/hackeps/COORDINACION.txt` (fuera de git).
-1. **Ola 2 lista para lanzar:** 022, 023, 024, 025, 026 y 027 (ya no espera a nada).
+1. **Ola 2 en curso:** 025 **integrada** (Claude). 022, 023, 024, 026 y 027 con Codex en `~/hackeps/cuitat-NNN`. Integrar las que tocan `app.ts` en orden 024 → 026 → 027; `GameUI.ts` lo tocan varias (solo montaje): resolver conflictos al fusionar.
 2. Claude revisa e integra cada una; al cerrar la ola 1, se lanza la ola 2 (seis en paralelo), etc.
 3. Al final de la tanda: rehacer la demo según `JURAT.md` §4, prueba con 5 personas + SUS (`IPO.md` §5) y rediseñar el tutorial (fuera de esta tanda).
