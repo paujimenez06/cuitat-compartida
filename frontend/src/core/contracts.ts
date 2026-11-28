@@ -70,13 +70,32 @@ export interface Landmark {
   size: Size;
 }
 
+/** A named area of the map (e.g. Centre Històric, Cappont). */
+export interface District {
+  id: string;
+  name: string;
+  /** "a" = bank where the game starts; "b" = far bank, reachable only by bridge. */
+  bank: "a" | "b";
+  cells: Array<Cell>;
+}
+
+/** Fractional grid coordinates, used for smooth curves and moving agents. */
+export interface GridPoint {
+  x: number;
+  y: number;
+}
+
 export interface MapData {
   width: number;
   height: number;
   tiles: Array<TileType>;
   initialRoads: Array<Road>;
   initialBuildings: Array<Building>;
+  initialItems: Array<PlacedItem>;
   landmarks: Array<Landmark>;
+  districts: Array<District>;
+  /** River centre line, drawn as a smooth curve; water tiles stay the logical truth. */
+  riverPath: Array<GridPoint>;
 }
 
 export interface CatalogLayerEffect {
@@ -485,20 +504,52 @@ export interface Heatmap {
 export type AssemblyRequest = AssemblyTurnRequest;
 export type AssemblyResponse = AssemblyTurnResponse;
 
+export type AgentKind = "pedestrian" | "car" | "bus" | "bike";
+
+/** One visible moving agent; produced by `citizens`, drawn by `render`. */
+export interface AgentSnapshot {
+  id: string;
+  kind: AgentKind;
+  groupId: ColectivoId | null;
+  position: GridPoint;
+  /** Radians on the grid plane; 0 = +x. */
+  heading: number;
+}
+
+export interface ProtagonistMarker {
+  id: string;
+  name: string;
+  position: GridPoint;
+}
+
+export type RenderQuality = "high" | "low";
+
 /** Implemented by render; callbacks report logical grid coordinates. */
 export interface ViewAdapter {
-  initialize(map: MapData): void;
+  initialize(container: HTMLElement, map: MapData): void;
   paintRoads(roads: readonly Road[]): void;
   paintItems(items: readonly PlacedItem[]): void;
   paintBuildings(buildings: readonly Building[]): void;
+  paintZones(zones: readonly Zone[]): void;
   setPeriod(period: Franja): void;
+  /** Continuous lighting within the day, in [0, 1]. */
+  setDayProgress(progress: number): void;
   setHeatmap(heatmap: Heatmap | null): void;
   showBuildPreview(preview: BuildPreview | null): void;
+  setAgents(agents: readonly AgentSnapshot[]): void;
+  setProtagonists(markers: readonly ProtagonistMarker[]): void;
   showSpeechBubble(protagonistId: string, text: string): void;
   showAlert(id: string, cell: Cell, text: string): void;
   clearAlert(id: string): void;
+  setIncidents(incidents: readonly CivicIncident[]): void;
+  focusCell(cell: Cell): void;
+  setQuality(quality: RenderQuality): void;
   onCellTap(callback: (cell: Cell) => void): () => void;
-  onStraightDrag(callback: (start: Cell, end: Cell) => void): () => void;
+  /** Fires while dragging (preview) and on release (`done = true`); `end` is already snapped to a straight line. */
+  onStraightDrag(callback: (start: Cell, end: Cell, done: boolean) => void): () => void;
+  onProtagonistTap(callback: (protagonistId: string) => void): () => void;
+  onAlertTap(callback: (id: string) => void): () => void;
+  onIncidentTap(callback: (incidentId: string) => void): () => void;
   dispose(): void;
 }
 
