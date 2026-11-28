@@ -1,0 +1,236 @@
+/* Split from game.css (task 021) without changing any value. */
+/* Side sheet */
+.game-sheet {
+  position: absolute;
+  top: 104px;
+  right: 12px;
+  width: min(330px, 34vw);
+  max-height: calc(100dvh - 170px);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  animation: ui-pop-in 180ms ease-out;
+}
+
+.game-sheet-header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.game-sheet-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.15;
+  flex: 1;
+}
+
+.game-shell .game-close {
+  border: 0;
+  background: transparent;
+  padding: 4px 8px;
+  font-size: 20px;
+  min-height: 36px;
+  min-width: 36px;
+  border-radius: var(--radius-pill);
+}
+
+.game-sheet-body {
+  padding: 10px 14px 14px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.game-sheet-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-tint);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  flex-shrink: 0;
+}
+
+.game-sheet-footer:empty {
+  display: none;
+}
+
+.game-shell .game-primary {
+  background: var(--green);
+  color: #fffdf8;
+  border-color: var(--green);
+  font-weight: 600;
+}
+
+.game-shell .game-primary:hover:not(:disabled) {
+  background: var(--green-hover);
+  border-color: var(--green-hover);
+}
+
+.game-decision-detail {
+  font-size: var(--text-sm);
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-sheet .cc-forecast {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.game-sheet .cc-heading {
+  font-size: 14px;
+}
+
+.game-error {
+  font-size: var(--text-sm);
+  color: var(--error);
+  background: var(--error-soft);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  margin: 8px 0 0;
+}
+
+.game-empty {
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.65;
+}
+
+.game-select-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 14px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.game-select-label select {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.game-sheet-body > select {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  padding: 4px 8px;
+}
+
+.game-bus-stops { padding-left: 20px; font-size: var(--text-sm); }
+
+.game-bus-line { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin: 7px 0; font-size: var(--text-sm); }
+
+.game-bus-line button { font-size: 10px; padding: 4px 8px; }
+
+/* Convivencia lists (Conflictes / La Xarxa tabs) */
+.conv-list,
+.conv-feed {
+  display: grid;
+  gap: 8px;
+}
+
+.conv-row {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  font: inherit;
+  padding: 10px 12px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.conv-row:hover {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.conv-row span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.conv-post {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.conv-post p {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+
+.conv-headline {
+  background: var(--terracotta-soft);
+  border-color: #e3b99f;
+}
+
+.game-building-economy {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 10px 0;
+  font-size: 12px;
+  padding: 8px 10px;
+  background: var(--surface-tint);
+  border-radius: var(--radius-sm);
+}
+
+.game-building-economy dt { color: var(--muted); }
+
+.game-building-economy dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+.game-building-needs { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
+
+.game-select-label input[type=range] { width: 100%; accent-color: var(--green); }
+
+.game-tax-forecast p { margin: 3px 0; font-size: 12px; }
+
+@media (max-height: 430px) {
+  .game-sheet { top: 90px; right: 6px; width: min(300px, 34vw); max-height: calc(100dvh - 144px); }
+  .game-sheet-header { padding: 7px 10px 5px; }
+  .game-sheet-header h2 { font-size: 16px; }
+  .game-sheet-body { padding: 6px 10px 8px; }
+  .game-sheet-footer { padding: 6px 10px; }
+}
+
+@media (max-width: 640px) {
+  .game-sheet { width: 42vw; right: 6px; top: 120px; max-height: calc(100dvh - 178px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-sheet { animation: none; }
+}
+
+.game-preparation { border:1px solid var(--line-strong); border-radius:var(--radius-md); padding:8px 10px; margin:8px 0; font-size:12px; background:var(--paper-solid); }
+
+.game-preparation p { margin:4px 0; }
+
+.game-preparation-groups { display:flex; flex-wrap:wrap; gap:6px; font-size:11px; }

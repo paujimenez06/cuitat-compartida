@@ -51,7 +51,7 @@ Base: `docs/ipo/IPO.md` (hallazgos H1–H14, decisiones D1–D10), `docs/ipo/UI-
 
 | # | Tarea | Ola | Archivos principales | IPO | Estado |
 |---|---|---|---|---|---|
-| 021 | [Partir GameUI en componentes + tests de DOM](021-ui-componentes.md) | 1 | `ui/**`, `package.json` (happy-dom) | D1, H5 | Pendiente |
+| 021 | [Partir GameUI en componentes + tests de DOM](021-ui-componentes.md) | 1 | `ui/**`, `package.json` (happy-dom) | D1, H5 | Integrada (Claude) |
 | 028 | [Mapa y luz: huerta, cámara inicial, noche, tejados](028-mapa-y-luz.md) | 1 | `render/terrain.ts`, `render/buildings.ts`, `ThreeView.ts` (luz) | D9, H3 | Pendiente |
 | 022 | [Barra de estado 44 px, ☰ y 🔔](022-barra-estado-menu-avisos.md) | 2 | `ui/hud/`, `ui/panels/{Menu,Notices,Milestone}Panel.ts` | D2, D3, H5, H10 | Pendiente |
 | 023 | [Barra de herramientas, cajón y Properament](023-barra-herramientas-cajon.md) | 2 | `ui/toolbar/`, `ui/DemandBars.ts` | D3, D10, H7, H9 | Pendiente |
