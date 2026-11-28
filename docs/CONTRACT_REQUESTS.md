@@ -41,3 +41,9 @@ Para el integrador; no bloquea la preview ni los criterios de la tarea.
 La integración en `app.ts`, el consumidor de bloqueos de tráfico/comercio y la UI
 de asamblea se describen en los README de `ai/` y `civic/`. Los contratos actuales
 permiten conectar esos consumidores sin cambiarlos.
+
+## Codex-028 — Cámara inicial de MapData
+
+Solicito añadir `camera?: { target: [number, number]; zoom: number }` a `MapData` y, si procede, al esquema espejo del mapa. `target` son coordenadas lógicas de casilla, admitiendo fracciones; `zoom` es una ampliación positiva (1 = distancia media, 2 = doble de cerca), no una distancia en unidades del mundo. `cameraStart(map)` en `render/ThreeView.ts` usa mientras un tipo local. Si falta la configuración o es inválida, toma el centro de los edificios iniciales con zoom 1; sin edificios, el centro del mapa. El JSON de Lleida añade únicamente `camera`, sin modificar la geografía ni el núcleo.
+
+Con autorización de Claude-021 en `COORDINACION.txt` (21:17), `ThreeView.renderInfo(): { calls: number; triangles: number }` ofrece a la tarea 033 una copia de las estadísticas del último frame. No cambia `ViewAdapter` ni expone recursos mutables; si el integrador considera necesario formalizarlo en el contrato, puede añadir una interfaz de diagnóstico opcional.
