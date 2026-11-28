@@ -29,4 +29,6 @@ Al menos una misión que enseñe que **cada decisión tiene ganadores y perdedor
 Valida con `node -e "JSON.parse(require('fs').readFileSync('src/config/missions.json','utf8')); console.log('ok')"` desde `frontend/`.
 
 ## Informe
-*(Rellenar al terminar.)*
+- Creat `frontend/src/config/missions.json` amb 12 missions progressives de tutorial en català proper i en segona persona, des de traçar el primer carrer fins a ajustar impostos, incloent-hi la lliçó sobre guanyadors i perdedors (`capa_soroll` i `primer_conflicte`).
+- Tots els `target` (`residential`, `commercial`, `work`, `bench`, `school`, `montse`, `noise`) i `unlockMilestone` (`poble`, `vila`) corresponen a elements reals de `catalog.json`, `protagonists.json` i `milestones.json`.
+- Validat el JSON amb `node -e "JSON.parse(require('fs').readFileSync('src/config/missions.json','utf8')); console.log('ok')"` → `ok`, i passats `npm run build` i `npm test`.
