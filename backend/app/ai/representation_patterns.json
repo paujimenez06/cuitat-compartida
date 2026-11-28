@@ -1,0 +1,5 @@
+[
+  "\\b(?:els|les|el|la)\\s+(?:joves|jovent|immigrants|nouvinguts|nouvingudes|estrangers|estrangeres|dones|homes|comerciants|estudiants|famílies|famílies nouvingudes|gent gran|persones grans|persones amb mobilitat reduïda)\\s+(?:(?:sempre|només|tots|totes)\\s+)?(?:embruten|embruta|molesten|molesta|provoquen|provoca|causen|causa|destrossen|destrossa|criden|crida|són el problema|és el problema|són perillosos|són perilloses|són incívics|són incíviques|no respecten)\\b",
+  "\\b(?:culpa|problema)\\s+(?:és\\s+)?(?:dels|de les|del|de la)\\s+(?:joves|jovent|immigrants|nouvinguts|dones|comerciants|estudiants|famílies|gent gran)\\b",
+  "\\b(?:cappont|balàfia|pardinyes|la bordeta|la mariola|mariola|centre històric)\\s+(?:és|són)\\s+(?:(?:un|una)\\s+(?:barri|zona)\\s+)?(?:conflictiu|conflictiva|conflictius|perillós|perillosa|perillosos)\\b"
+]
