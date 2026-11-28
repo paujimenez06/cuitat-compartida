@@ -7,30 +7,42 @@
       "gent_gran"
     ],
     "home": {
-      "x": 12,
-      "y": 8
+      "x": 16,
+      "y": 20
     },
     "work": null,
     "routine": [
       {
         "period": "mati",
         "destination": "market",
-        "cell": null
+        "cell": {
+          "x": 17,
+          "y": 22
+        }
       },
       {
         "period": "tarda",
         "destination": "square",
-        "cell": null
+        "cell": {
+          "x": 16,
+          "y": 23
+        }
       },
       {
         "period": "nit",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 16,
+          "y": 20
+        }
       },
       {
         "period": "matinada",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 16,
+          "y": 20
+        }
       }
     ],
     "needs": {
@@ -60,33 +72,45 @@
       "estudiants"
     ],
     "home": {
-      "x": 13,
-      "y": 8
+      "x": 10,
+      "y": 26
     },
     "work": {
-      "x": 17,
-      "y": 12
+      "x": 11,
+      "y": 20
     },
     "routine": [
       {
         "period": "mati",
         "destination": "school",
-        "cell": null
+        "cell": {
+          "x": 11,
+          "y": 20
+        }
       },
       {
         "period": "tarda",
         "destination": "skatepark",
-        "cell": null
+        "cell": {
+          "x": 12,
+          "y": 24
+        }
       },
       {
         "period": "nit",
         "destination": "square",
-        "cell": null
+        "cell": {
+          "x": 16,
+          "y": 23
+        }
       },
       {
         "period": "matinada",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 10,
+          "y": 26
+        }
       }
     ],
     "needs": {
@@ -112,33 +136,45 @@
       "comerciants"
     ],
     "home": {
-      "x": 14,
-      "y": 8
+      "x": 19,
+      "y": 24
     },
     "work": {
-      "x": 18,
-      "y": 12
+      "x": 19,
+      "y": 24
     },
     "routine": [
       {
         "period": "mati",
         "destination": "bar",
-        "cell": null
+        "cell": {
+          "x": 19,
+          "y": 24
+        }
       },
       {
         "period": "tarda",
         "destination": "bar",
-        "cell": null
+        "cell": {
+          "x": 19,
+          "y": 24
+        }
       },
       {
         "period": "nit",
         "destination": "bar",
-        "cell": null
+        "cell": {
+          "x": 19,
+          "y": 24
+        }
       },
       {
         "period": "matinada",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 19,
+          "y": 24
+        }
       }
     ],
     "needs": {
@@ -167,32 +203,44 @@
     ],
     "home": {
       "x": 15,
-      "y": 8
+      "y": 26
     },
     "work": {
-      "x": 19,
-      "y": 12
+      "x": 18,
+      "y": 20
     },
     "routine": [
       {
         "period": "mati",
         "destination": "university",
-        "cell": null
+        "cell": {
+          "x": 18,
+          "y": 20
+        }
       },
       {
         "period": "tarda",
         "destination": "square",
-        "cell": null
+        "cell": {
+          "x": 16,
+          "y": 23
+        }
       },
       {
         "period": "nit",
         "destination": "leisure",
-        "cell": null
+        "cell": {
+          "x": 19,
+          "y": 24
+        }
       },
       {
         "period": "matinada",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 15,
+          "y": 26
+        }
       }
     ],
     "needs": {
@@ -219,30 +267,42 @@
       "mobilitat_reduida"
     ],
     "home": {
-      "x": 16,
-      "y": 8
+      "x": 12,
+      "y": 34
     },
     "work": null,
     "routine": [
       {
         "period": "mati",
         "destination": "market",
-        "cell": null
+        "cell": {
+          "x": 13,
+          "y": 34
+        }
       },
       {
         "period": "tarda",
         "destination": "square",
-        "cell": null
+        "cell": {
+          "x": 12,
+          "y": 35
+        }
       },
       {
         "period": "nit",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 12,
+          "y": 34
+        }
       },
       {
         "period": "matinada",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 12,
+          "y": 34
+        }
       }
     ],
     "needs": {
@@ -269,33 +329,45 @@
       "nouvinguts"
     ],
     "home": {
-      "x": 17,
-      "y": 8
+      "x": 6,
+      "y": 36
     },
     "work": {
-      "x": 21,
-      "y": 12
+      "x": 7,
+      "y": 36
     },
     "routine": [
       {
         "period": "mati",
         "destination": "office",
-        "cell": null
+        "cell": {
+          "x": 7,
+          "y": 36
+        }
       },
       {
         "period": "tarda",
         "destination": "school",
-        "cell": null
+        "cell": {
+          "x": 8,
+          "y": 36
+        }
       },
       {
         "period": "nit",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 6,
+          "y": 36
+        }
       },
       {
         "period": "matinada",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 6,
+          "y": 36
+        }
       }
     ],
     "needs": {
@@ -321,33 +393,45 @@
       "dones_nit"
     ],
     "home": {
-      "x": 18,
-      "y": 8
+      "x": 35,
+      "y": 34
     },
     "work": {
-      "x": 22,
-      "y": 12
+      "x": 37,
+      "y": 34
     },
     "routine": [
       {
         "period": "mati",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 35,
+          "y": 34
+        }
       },
       {
         "period": "tarda",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 35,
+          "y": 34
+        }
       },
       {
         "period": "nit",
         "destination": "hospital",
-        "cell": null
+        "cell": {
+          "x": 37,
+          "y": 34
+        }
       },
       {
         "period": "matinada",
         "destination": "hospital",
-        "cell": null
+        "cell": {
+          "x": 37,
+          "y": 34
+        }
       }
     ],
     "needs": {
@@ -373,33 +457,45 @@
       "comerciants"
     ],
     "home": {
-      "x": 19,
-      "y": 8
+      "x": 42,
+      "y": 26
     },
     "work": {
-      "x": 23,
-      "y": 12
+      "x": 44,
+      "y": 26
     },
     "routine": [
       {
         "period": "mati",
         "destination": "shop",
-        "cell": null
+        "cell": {
+          "x": 44,
+          "y": 26
+        }
       },
       {
         "period": "tarda",
         "destination": "shop",
-        "cell": null
+        "cell": {
+          "x": 44,
+          "y": 26
+        }
       },
       {
         "period": "nit",
         "destination": "square",
-        "cell": null
+        "cell": {
+          "x": 43,
+          "y": 27
+        }
       },
       {
         "period": "matinada",
         "destination": "home",
-        "cell": null
+        "cell": {
+          "x": 42,
+          "y": 26
+        }
       }
     ],
     "needs": {
