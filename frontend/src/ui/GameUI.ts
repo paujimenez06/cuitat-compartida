@@ -1,4 +1,4 @@
-import type { Building, CatalogCategory, CatalogItem, GameState, LayerId, NeedWeights, Perspective, Policy, Speed } from '../core/contracts';
+import type { Building, CatalogCategory, CatalogItem, Cell, GameState, LayerId, NeedWeights, Perspective, Policy, Speed, ZoneType } from '../core/contracts';
 import { EventBus } from '../core/events';
 import { HappinessBar } from './HappinessBar';
 import { IndicatorsPanel } from './IndicatorsPanel';
@@ -6,6 +6,7 @@ import { ProtagonistCard } from './ProtagonistCard';
 import { ForecastBadge, type ForecastBadgeData } from './ForecastBadge';
 import { element, meter } from './common';
 import { GROUP_LABELS } from './labels';
+import { DemandBars } from './DemandBars';
 import './game.css';
 
 const CATEGORIES: Array<[CatalogCategory, string]> = [['roads','Carrers'],['zones','Zones'],['services','Serveis'],['furniture','Mobiliari'],['transport','Transport'],['policies','Polítiques']];
@@ -28,6 +29,11 @@ export interface UIActions {
   quality():void;
   cancel():void;
   policy(id:string):void;
+  mandate():void;
+  addBusStop(cell:Cell):void;
+  createBus():void;
+  removeBus(id:string):void;
+  decisionClosed?():void;
 }
 export interface DecisionPreview {
   title:string;
@@ -60,6 +66,7 @@ export class GameUI {
   private readonly indicators=new IndicatorsPanel();
   private readonly person=new ProtagonistCard();
   private readonly forecast=new ForecastBadge();
+  private readonly demand=new DemandBars();
   private readonly speedButtons=new Map<Speed,HTMLButtonElement>();
   private state!:GameState;
   private category:CatalogCategory|null='roads';
@@ -88,8 +95,7 @@ export class GameUI {
     this.happiness=new HappinessBar(open=>{if(open){this.closePanel();this.palette.hidden=true;}});
     this.happiness.mount(happiness);
     const demand=element('div','game-demand');demand.id='demand-bars';
-    demand.setAttribute('aria-label','Demanda residencial, comercial i de treball: disponible aviat');
-    demand.title='Demanda: disponible aviat';demand.append(element('span','','R ▰'),element('span','','C ▰'),element('span','','T ▰'));
+    this.demand.mount(demand);
     const speeds=element('div','game-speeds');speeds.setAttribute('role','group');speeds.setAttribute('aria-label','Velocitat del joc');
     for (const [speed,label] of [[0,'⏸'],[1,'▶'],[2,'▶▶'],[4,'▶▶▶']] as const) {
       const node=button(label,'',()=>actions.speed(speed));node.setAttribute('aria-label',speed===0?'Pausa':`Velocitat ×${speed}`);
@@ -99,7 +105,7 @@ export class GameUI {
     this.hud.append(finances,population,happiness,demand,this.clock,speeds,this.skip);
     const utilities=element('nav','game-utilities');utilities.setAttribute('aria-label','Opcions de partida');
     this.qualityButton=button('◈ Alta','',()=>actions.quality());this.qualityButton.setAttribute('aria-label','Canviar qualitat gràfica');
-    utilities.append(button('✋ Moure','',()=>actions.cancel()),this.qualityButton,button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
+    utilities.append(button('✋ Moure','',()=>actions.cancel()),this.qualityButton,button('Balanç del mandat','',()=>actions.mandate()),button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
     const panels=element('nav','game-panel-tabs');panels.setAttribute('aria-label','Panells de ciutat');
     for(const [label,kind] of [['Indicadors','indicators'],['Conflictes','conflicts'],['La Xarxa','feed'],['Capes','layers']]){
       panels.append(button(label,'',()=>{
@@ -121,11 +127,12 @@ export class GameUI {
     window.addEventListener('keydown',event=>{if(event.key==='Escape'){actions.cancel();this.closePanels();this.category=null;this.renderPalette();}}, {signal:this.abort.signal});
     this.cleanups.push(bus.on('layerSelected',value=>{this.selectedLayer=value;}),bus.on('perspectiveSelected',value=>{this.selectedPerspective=value;}));
     this.cleanups.push(bus.on('toolSelected',({itemId})=>{this.toolId=itemId;this.closePanels();this.palette.hidden=Boolean(itemId);this.toolHint.hidden=!itemId;
-      this.toolHint.textContent=itemId ? `${catalog.find(item=>item.id===itemId)?.name??''} · Tria una casella · Esc per sortir` : '';this.renderPalette();}));
+      this.toolHint.textContent=itemId ? `${catalog.find(item=>item.id===itemId)?.name??(itemId==='bus_line'?'Línia de bus':'Treure zona')} · Tria una casella · Esc per sortir` : '';this.renderPalette();}));
   }
 
-  update(state:GameState, economy:{net:number}, needs:Record<string,NeedWeights>, gameSeconds:number):void {
+  update(state:GameState, economy:{net:number}, needs:Record<string,NeedWeights>, gameSeconds:number, demand?:Record<ZoneType,number>):void {
     this.state=state;this.balance.textContent=money(state.money);
+    if(demand)this.demand.update(demand);
     this.income.textContent=`${economy.net>=0?'+':''}${money(economy.net*60)}/min`;
     this.income.className=economy.net>=0?'cc-up':'cc-down';
     this.population.textContent=`♟ ${state.buildings.reduce((sum,b)=>sum+b.residents,0).toLocaleString('ca-ES')}`;
@@ -140,7 +147,7 @@ export class GameUI {
       const protagonist=state.protagonists.find(p=>p.id===this.protagonistId);
       if(protagonist&&needs[protagonist.id])this.person.update({protagonist,needs:needs[protagonist.id]});
     }
-    const signature=state.milestone+state.activePolicies.map(p=>p.id).join(',');
+    const signature=state.milestone+state.activePolicies.map(p=>p.id).join(',')+state.busLines.map(line=>line.id).join(',');
     if(signature!==this.paletteSignature){this.paletteSignature=signature;this.renderPalette();}
   }
   setToolHint(text:string):void{this.toolHint.textContent=text;this.toolHint.hidden=!text;}
@@ -163,7 +170,6 @@ export class GameUI {
       const node=button('','game-catalog-item',()=>{
         if(locked){this.notify(`Es desbloqueja a ${MILESTONE_NAMES[MILESTONES.indexOf(entry.unlockMilestone)]}.`);return;}
         if(policy){this.actions.policy(policy.id);return;}
-        if(item!.zoneType||item!.bikeLane){this.notify('Disponible aviat');return;}
         if(item!.id==='bridge'){
           this.notify('Tria Carrer i traça una línia sobre el riu; cada casella de pont costa '+money(item!.cost)+'.');
           this.bus.emit('toolSelected',{itemId:'carrer'});return;
@@ -176,8 +182,19 @@ export class GameUI {
       node.append(element('span','game-catalog-icon',policy?(active?'●':'○'):ICONS[entry.id]??'◆'),element('span','game-catalog-name',entry.name),element('small','',locked?`${cost} · 🔒 ${MILESTONE_NAMES[MILESTONES.indexOf(entry.unlockMilestone)]}`:cost));
       this.palette.append(node);
     }
+    if(this.category==='zones')this.palette.append(button('Treure zona','game-catalog-item',()=>this.bus.emit('toolSelected',{itemId:'unpaint_zone'})));
+    if(this.category==='transport'){
+      const line=button('Línia de bus','game-catalog-item',()=>{
+        if(!this.unlocked('vila')){this.notify('Es desbloqueja a Vila.');return;}
+        this.bus.emit('toolSelected',{itemId:'bus_line'});
+      });
+      line.setAttribute('aria-disabled',String(!this.unlocked('vila')));
+      line.append(element('small','',this.unlocked('vila')?'Tria parades en ordre':'🔒 Vila'));
+      this.palette.prepend(line);
+      if(this.state.busLines.length)this.palette.append(button(`Les línies (${this.state.busLines.length})`,'game-catalog-item',()=>this.bus.emit('toolSelected',{itemId:'bus_line'})));
+    }
   }
-  closePanel():void{this.indicators.destroy();this.person.destroy();this.forecast.destroy();this.sheet.hidden=true;this.sheetBody.replaceChildren();this.sheetFooter.replaceChildren();this.panelKind='';this.protagonistId=null;}
+  closePanel():void{if(this.panelKind==='decision')this.actions.decisionClosed?.();this.indicators.destroy();this.person.destroy();this.forecast.destroy();this.sheet.hidden=true;this.sheetBody.replaceChildren();this.sheetFooter.replaceChildren();this.panelKind='';this.protagonistId=null;}
   closePanels():void{this.happiness.setExpanded(false);this.closePanel();}
   private openSheet(title:string,kind:string):void{this.closePanels();this.sheetTitle.textContent=title;this.panelKind=kind;this.sheet.hidden=false;this.palette.hidden=true;}
   showDecision(preview:DecisionPreview):void{
@@ -187,6 +204,24 @@ export class GameUI {
     if(preview.reason)this.sheetBody.append(element('p','game-error',preview.reason));
     const confirm=button('Confirmar','game-primary',preview.confirm);confirm.disabled=Boolean(preview.reason);
     this.sheetFooter.append(button('Cancel·lar','',()=>this.actions.cancel()),confirm);
+  }
+  showBusEditor(stops:readonly Cell[]):void{
+    this.openSheet('Línia de bus','transport');this.toolHint.hidden=true;
+    this.sheetBody.append(element('p','game-decision-detail','Toca carrers o parades de bus en ordre.'));
+    const select=element('select');select.setAttribute('aria-label','Parada disponible');
+    for(const road of [...this.state.roads].filter(road=>road.type!=='vianants').sort((a,b)=>a.cell.y-b.cell.y||a.cell.x-b.cell.x))
+      select.append(new Option(`Carrer ${road.cell.x}, ${road.cell.y}`,`${road.cell.x},${road.cell.y}`));
+    this.sheetBody.append(select,button('Afegir parada','',()=>{const [x,y]=select.value.split(',').map(Number);this.actions.addBusStop({x,y});}));
+    const list=element('ol','game-bus-stops');
+    for(const stop of stops)list.append(element('li','',`Parada ${list.children.length+1} · ${stop.x}, ${stop.y}`));
+    this.sheetBody.append(list,element('h3','','Les línies de la ciutat'));
+    for(const line of this.state.busLines){
+      const row=element('div','game-bus-line');row.append(element('span','',`${line.name} · ${line.stops.length} parades`));
+      const remove=button('Eliminar','',()=>this.actions.removeBus(line.id));remove.setAttribute('aria-label',`Eliminar ${line.name}`);row.append(remove);this.sheetBody.append(row);
+    }
+    if(!this.state.busLines.length)this.sheetBody.append(element('p','cc-note','Encara no hi ha cap línia.'));
+    const create=button('Crear línia','game-primary',()=>this.actions.createBus());create.disabled=stops.length<2;
+    this.sheetFooter.append(button('Cancel·lar','',()=>this.actions.cancel()),create);
   }
   showProtagonist(id:string):void{this.openSheet('El veïnat','protagonist');this.protagonistId=id;this.person.mount(this.sheetBody);}
   showBuilding(building:Building):void{
@@ -223,5 +258,5 @@ export class GameUI {
     this.sheetBody.append(element('p','','La partida desada se substituirà. Vols tornar al poble inicial?'));
     this.sheetFooter.append(button('Continuar jugant','',()=>this.closePanels()),button('Començar de nou','game-primary',()=>{this.closePanels();this.actions.reset();}));
   }
-  destroy():void{this.abort.abort();clearTimeout(this.toastTimer);for(const off of this.cleanups)off();this.closePanels();this.happiness.destroy();this.root.remove();}
+  destroy():void{this.abort.abort();clearTimeout(this.toastTimer);for(const off of this.cleanups)off();this.closePanels();this.happiness.destroy();this.demand.destroy();this.root.remove();}
 }

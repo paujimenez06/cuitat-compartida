@@ -49,3 +49,10 @@
 }
 @media(max-width:640px){.game-hud{flex-wrap:wrap;height:auto;min-height:42px}.game-demand{display:none}.game-clock{display:none}.game-happiness{width:90px}.game-stat{min-width:55px}.game-sheet{width:40vw;right:6px}.game-utilities button,.game-panel-tabs button{font-size:8px;padding:5px}.game-panel-tabs{top:87px}.game-sheet{top:123px;max-height:calc(100dvh - 180px)}.game-tabs button{min-width:68px}.game-toast{max-width:70vw}}
 @media(prefers-reduced-motion:reduce){.game-toast{transition:none}}
+.game-demand .demand-bars { padding:0!important;gap:5px!important; }
+.game-demand .demand-bars>div { gap:1px!important;font-size:7px!important; }
+.game-demand [role=meter] { height:20px!important;width:6px!important; }
+.game-sheet-body>select { width:100%;min-height:30px;border:1px solid var(--line);background:#fffdf7;border-radius:5px;margin-bottom:5px; }
+.game-bus-stops { padding-left:20px;font-size:11px; }
+.game-bus-line { display:flex;gap:6px;align-items:center;justify-content:space-between;margin:7px 0;font-size:11px; }
+.game-bus-line button { font-size:10px;padding:4px 7px; }

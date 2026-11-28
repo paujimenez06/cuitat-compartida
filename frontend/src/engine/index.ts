@@ -1,5 +1,5 @@
 import { EventBus } from '../core/events';
-import type { Cell, Franja, GameState, MapData, PolicyScope, Speed } from '../core/contracts';
+import type { Cell, Franja, GameState, Impact, MapData, PolicyScope, Speed } from '../core/contracts';
 import * as economy from './economy';
 import { computeLayers, type LayerOptions } from './layers';
 import * as persistence from './save';
@@ -51,6 +51,7 @@ export class Engine {
   }
 
   private progress(gameSeconds: number, options: economy.EconomyOptions): clock.TimeAdvance {
+    options = { ...options, busLineCount: this.state.busLines.length };
     const before = this.state.time.speed;
     return clock.advanceGameSeconds(this.state, gameSeconds, this.config.balance,
       seconds => {
@@ -75,7 +76,7 @@ export class Engine {
   advance(realSeconds: number, options: economy.EconomyOptions = {}): clock.TimeAdvance {
     if (!Number.isFinite(realSeconds) || realSeconds < 0) throw new RangeError('Invalid elapsed time');
     const result = this.progress(realSeconds * this.state.time.speed, options);
-    this.state.indicators = computeIndicators(this.map, this.state, this.config, options);
+    this.state.indicators = computeIndicators(this.map, this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
     this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
     this.bus.emit('timeTick', { ...this.state.time });
     return result;
@@ -83,7 +84,7 @@ export class Engine {
 
   skipToPeriod(period: Franja, options: economy.EconomyOptions = {}): clock.TimeAdvance {
     const result = this.progress(clock.secondsUntilPeriod(this.state, period, this.config.balance), options);
-    this.state.indicators = computeIndicators(this.map, this.state, this.config, options);
+    this.state.indicators = computeIndicators(this.map, this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
     this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
     this.bus.emit('timeTick', { ...this.state.time });
     return result;
@@ -99,15 +100,40 @@ export class Engine {
   }
 
   getEconomy(options: economy.EconomyOptions = {}): economy.EconomyBreakdown {
-    return economy.getEconomy(this.state, this.config, options);
+    return economy.getEconomy(this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
   }
   computeLayers(period: Franja = this.state.time.period, options: LayerOptions = {}) {
     return computeLayers(this.map, this.state, period, this.config, options);
   }
-  buyRoad(itemId: string, cells: readonly Cell[]) {
-    const roads = economy.buyRoad(this.state, itemId, cells, this.config);
+  buyRoad(itemId: string, cells: readonly Cell[], bridgeCells: readonly Cell[] = []) {
+    const roads = economy.buyRoad(this.state, itemId, cells, this.config, bridgeCells);
     if (roads) { this.refreshHappiness(); this.bus.emit('roadDrawn', { roads }); }
     return roads;
+  }
+  addBikeLane(cells: readonly Cell[]) {
+    const item = this.config.catalog.find(item => item.id === 'bike_lane');
+    const wanted = new Set(cells.map(cell => `${cell.x},${cell.y}`));
+    if (!item || !wanted.size || !Number.isFinite(item.cost) || item.cost < 0) return null;
+    const roads = this.state.roads.filter(road => wanted.has(`${road.cell.x},${road.cell.y}`));
+    if (roads.length !== wanted.size || roads.some(road => road.type === 'vianants')) return null;
+    const fresh = roads.filter(road => !road.bikeLane);
+    const cost = fresh.length * item.cost;
+    if (!fresh.length || this.state.money < cost) return null;
+    this.state.money -= cost;
+    for (const road of fresh) road.bikeLane = true;
+    let sequence = this.state.decisions.length + 1;
+    while (this.state.decisions.some(decision => decision.id === `bike-lane-${sequence}`)) sequence++;
+    this.state.decisions.push({ id: `bike-lane-${sequence}`, day: this.state.time.day, kind: 'buyBikeLane',
+      summary: `Carril bici en ${fresh.length} caselles`, impacts: [] });
+    this.refreshHappiness();
+    this.bus.emit('roadDrawn', { roads: fresh });
+    return fresh;
+  }
+  annotateLastDecision(impacts: readonly Impact[]): boolean {
+    const decision = this.state.decisions.at(-1);
+    if (!decision) return false;
+    decision.impacts = structuredClone([...impacts]);
+    return true;
   }
   buyItem(itemId: string, cell: Cell) {
     const item = economy.buyItem(this.state, itemId, cell, this.config);

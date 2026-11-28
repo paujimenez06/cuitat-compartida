@@ -1,0 +1,60 @@
+import type { AgentSnapshot, ViewAdapter } from '../core/contracts';
+import type { Engine } from '../engine';
+import { createTrafficSimulation, growthTick, resetGrowth, type TrafficGrid } from '../sim';
+import { createAgentSimulation, type AgentSimulation } from '../citizens';
+
+/** Coordinates existing modules. The engine clock remains the only source of elapsed game time. */
+export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>, changed: () => void = () => {}, reducedMotion = false) {
+  let controller = createTrafficSimulation(engine.map);
+  let traffic: TrafficGrid | null = null;
+  let agents: AgentSimulation | null = null;
+  let dirty = true;
+  let snapshots: AgentSnapshot[] = [];
+  const now = () => (engine.state.time.day + engine.state.time.dayProgress) * engine.config.balance.time.daySeconds;
+  let last = now();
+  const refresh = (): void => {
+    if (!dirty) return;
+    const next = controller.update(engine.state);
+    if (next !== traffic) {
+      traffic = next;
+      agents = createAgentSimulation(engine.state, next);
+      if (!reducedMotion) agents.update(now());
+      changed();
+    }
+    dirty = false;
+  };
+  const tick = (): void => {
+    const elapsed = Math.max(0, now() - last);
+    last = now();
+    if (elapsed > 0) {
+      const growth = growthTick(engine.state, engine.map, elapsed, engine.config);
+      if (growth.created.length || growth.densified.length || growth.emptied.length || growth.reoccupied.length) {
+        engine.bus.emit('buildingsChanged', { buildings: engine.state.buildings });
+      }
+    }
+    const previous = traffic;
+    refresh();
+    if (!reducedMotion && previous === traffic) agents?.update(elapsed);
+    snapshots = agents?.snapshot() ?? [];
+    view.setAgents(snapshots);
+  };
+  const mark = () => { dirty = true; };
+  const off = [engine.bus.on('timeTick', tick), engine.bus.on('periodChanged', () => { mark(); tick(); }),
+    engine.bus.on('roadDrawn', mark), engine.bus.on('buildingsChanged', mark), engine.bus.on('zonePainted', mark),
+    engine.bus.on('constructionCompleted', mark), engine.bus.on('constructionRemoved', mark),
+    engine.bus.on('policyActivated', mark), engine.bus.on('policyDeactivated', mark),
+    engine.bus.on('gameLoaded', () => {
+      controller = createTrafficSimulation(engine.map); traffic = null; agents = null;
+      resetGrowth(engine.state); last = now(); mark(); tick();
+    })];
+  tick();
+  return {
+    tick,
+    invalidate: mark,
+    get traffic(): TrafficGrid { refresh(); return traffic!; },
+    get recalculations() { return controller.recalculations; },
+    get agents(): readonly AgentSnapshot[] { return snapshots; },
+    dispose(): void { off.forEach(unsubscribe => unsubscribe()); view.setAgents([]); },
+  };
+}
+export type City = ReturnType<typeof createCity>;
