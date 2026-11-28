@@ -1,6 +1,6 @@
 # Tarea 033 — Rendimiento: actualizar la interfaz 1 vez por segundo y medir fps
 
-**Estado:** Hecha (pendiente de revisión)
+**Estado:** Integrada (hecha por Claude-033)
 **Ola:** 4 (después de la 030, que también toca `app.ts`). En paralelo con la **029** (y la 032).
 **Carpeta de trabajo:** `~/hackeps/cuitat-033` · **Rama:** `task/033-rendiment`
 **Carpetas permitidas:** `frontend/src/app.ts` (bucle principal y frecuencia de `ui.update`), `frontend/src/dev/` y `frontend/src/app/fixtures.ts` (escena `?fixture=city`), un contador de fps de desarrollo (`frontend/src/dev/fps.ts`), `docs/RENDIMENT.md` (nuevo); tests.

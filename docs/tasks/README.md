@@ -62,7 +62,7 @@ Base: `docs/ipo/IPO.md` (hallazgos H1–H14, decisiones D1–D10), `docs/ipo/UI-
 | 030 | [Ritmo sin cortes y feedback después](030-ritmo-y-feedback.md) | 3 | `engine/index.ts`, `app.ts`, `render/overlays.ts`, `ui/notify/Celebration.ts` | D5, D8, H13, H14 | Pendiente |
 | 031 | [Transparencia IA, informe imprimible, taller](031-transparencia-ia-y-taller.md) | 3 | `ui/ai/`, tarjetas, `AssemblyChat`, `MandateReview`, `ai/`, `docs/TALLER.md` | JURAT E1, E3 | Pendiente |
 | 029 | [Accesibilidad WCAG 2.2 AA](029-accesibilidad.md) | 4 | `ui/**` (CSS, ARIA), `SettingsPanel` | D7, H11, JURAT E2 | Pendiente |
-| 033 | [Rendimiento: UI a 1 Hz y fps medidos](033-rendimiento.md) | 4 | `app.ts` (bucle), `dev/`, `docs/RENDIMENT.md` | — | Pendiente |
+| 033 | [Rendimiento: UI a 1 Hz y fps medidos](033-rendimiento.md) | 4 | `app.ts` (bucle), `dev/`, `docs/RENDIMENT.md` | — | Integrada (Claude-033) |
 | 032 | [Tests de interfaz en navegador](032-tests-de-interfaz.md) | 4–5 | `e2e/`, `playwright.config.ts` | D1, D2, D7, H4, H5 | Pendiente |
 
 ### Paralelismo y orden
