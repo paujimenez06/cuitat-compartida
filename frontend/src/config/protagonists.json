@@ -393,44 +393,44 @@
       "dones_nit"
     ],
     "home": {
-      "x": 35,
-      "y": 34
+      "x": 58,
+      "y": 40
     },
     "work": {
-      "x": 37,
-      "y": 34
+      "x": 61,
+      "y": 40
     },
     "routine": [
       {
         "period": "mati",
         "destination": "home",
         "cell": {
-          "x": 35,
-          "y": 34
+          "x": 58,
+          "y": 40
         }
       },
       {
         "period": "tarda",
         "destination": "home",
         "cell": {
-          "x": 35,
-          "y": 34
+          "x": 58,
+          "y": 40
         }
       },
       {
         "period": "nit",
         "destination": "hospital",
         "cell": {
-          "x": 37,
-          "y": 34
+          "x": 61,
+          "y": 40
         }
       },
       {
         "period": "matinada",
         "destination": "hospital",
         "cell": {
-          "x": 37,
-          "y": 34
+          "x": 61,
+          "y": 40
         }
       }
     ],
@@ -457,11 +457,11 @@
       "comerciants"
     ],
     "home": {
-      "x": 42,
+      "x": 58,
       "y": 26
     },
     "work": {
-      "x": 44,
+      "x": 60,
       "y": 26
     },
     "routine": [
@@ -469,7 +469,7 @@
         "period": "mati",
         "destination": "shop",
         "cell": {
-          "x": 44,
+          "x": 60,
           "y": 26
         }
       },
@@ -477,7 +477,7 @@
         "period": "tarda",
         "destination": "shop",
         "cell": {
-          "x": 44,
+          "x": 60,
           "y": 26
         }
       },
@@ -485,7 +485,7 @@
         "period": "nit",
         "destination": "square",
         "cell": {
-          "x": 43,
+          "x": 59,
           "y": 27
         }
       },
@@ -493,7 +493,7 @@
         "period": "matinada",
         "destination": "home",
         "cell": {
-          "x": 42,
+          "x": 58,
           "y": 26
         }
       }
