@@ -9,12 +9,13 @@ import type { Part, Surface } from "./instances";
 import { SIDE_ANGLE, rotatedBuilder } from "./buildings";
 import { worldX, worldZ } from "./terrain";
 import { bigItemParts } from "./monuments";
+import { agentParts as buildAgentParts } from "./agents";
 
 export const GROUP_COLORS = [
   0xe5ac42, 0x9374ae, 0x3ca591, 0xc96b4f, 0xcc7193, 0x5587b9, 0x80a84d,
   0x596bb4,
 ];
-const GROUP_IDS = [
+export const GROUP_IDS = [
   "joves",
   "gent_gran",
   "families",
@@ -313,51 +314,5 @@ export function agentParts(
   agents: readonly AgentSnapshot[],
   roads: readonly Road[],
 ): Part[] {
-  const parts: Part[] = [];
-  const bridges = new Set(
-    roads
-      .filter((road) =>
-        ["water", "bridge"].includes(
-          map.tiles[road.cell.y * map.width + road.cell.x],
-        ),
-      )
-      .map((road) => `${road.cell.x},${road.cell.y}`),
-  );
-  for (const agent of agents.slice(0, 150)) {
-    const bridge = bridges.has(
-      `${Math.round(agent.position.x)},${Math.round(agent.position.y)}`,
-    );
-    const add = builder(
-      parts,
-      worldX(map, agent.position.x),
-      worldZ(map, agent.position.y),
-      bridge ? 0.56 : 0.08,
-    );
-    const color =
-      GROUP_COLORS[Math.max(0, GROUP_IDS.indexOf(agent.groupId ?? ""))];
-    const ry = -agent.heading;
-    if (agent.kind === "pedestrian") {
-      add("cylinder", color, 0, 0.19, 0, 0.16, 0.38, 0.16, ry);
-      add("sphere", 0xdab58b, 0, 0.44, 0, 0.17, 0.17, 0.17);
-    } else if (agent.kind === "bike") {
-      add("box", 0x477f85, 0, 0.19, 0, 0.42, 0.05, 0.08, ry);
-      add("cylinder", color, 0, 0.35, 0, 0.14, 0.3, 0.14, ry);
-      add("sphere", 0xdab58b, 0, 0.55, 0, 0.14, 0.14, 0.14);
-    } else {
-      const bus = agent.kind === "bus";
-      add(
-        "box",
-        bus ? 0xc89150 : 0xf0d5ac,
-        0,
-        0.24,
-        0,
-        bus ? 1.18 : 0.55,
-        0.34,
-        0.3,
-        ry,
-      );
-      add("box", 0x566e7a, 0, 0.39, 0, bus ? 1 : 0.32, 0.09, 0.28, ry);
-    }
-  }
-  return parts;
+  return buildAgentParts(map, agents, roads);
 }

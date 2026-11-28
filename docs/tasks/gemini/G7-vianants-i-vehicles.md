@@ -17,4 +17,6 @@ Los agentes son un cilindro con una bola (peatón) o una caja (coche/bus). Se ve
 `npm run dev -- --port 5190 --bypass-lock` → `http://localhost:5190/?demo`, velocidad ▶▶▶ y acerca la cámara a una calle con gente. También `http://localhost:5190/?fixture=city&n=400` para ver muchos agentes a la vez. `npm run build` y `npm test` sin errores. Captura en `docs/tasks/img/G7-agents.png`.
 
 ## Informe
-*(Rellenar al terminar.)*
+- Creat `frontend/src/render/agents.ts` amb `agentParts` per a vianants (cames, tors amb color del col·lectiu, braços, cap, cabell i accessori per hash: motxilla, bossa o paraigua; màx. 8 peces), bicis (2 rodes, quadre, manillar, ciclista i casc; 7 peces), cotxes (carrosseria, cabina, vidres, fars i 4 rodes en 6 colors; 8 peces) i busos urbans (cos, franja verda, sostre, finestres, 2 portes i 4 rodes; 14 peces).
+- Delegada `agentParts` de `frontend/src/render/models.ts` a `agents.ts`, mantenint orientació (`heading`) i alçada de ponts.
+- Verificat a `http://localhost:5190/?demo` i `?fixture=city&n=400`, `npm run build` i `npm test` (27 fitxers, 238 tests passats). Captura a `docs/tasks/img/G7-agents.png`.
