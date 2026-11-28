@@ -56,56 +56,116 @@ function builder(parts: Part[], x: number, z: number, base = 0) {
   };
 }
 
-export function roadParts(map: MapData, roads: readonly Road[]): Part[] {
+/** Directions on the grid: +x east, +y south (world +z). */
+const DIRS = [
+  { name: "e", dx: 1, dy: 0 },
+  { name: "w", dx: -1, dy: 0 },
+  { name: "s", dx: 0, dy: 1 },
+  { name: "n", dx: 0, dy: -1 },
+] as const;
+type DirName = (typeof DIRS)[number]["name"];
+
+/** Task 037: how a road cell connects — used for geometry, markings, crossings and traffic lights. */
+export interface RoadShape {
+  arms: DirName[];
+  /** 3 or 4 vehicle arms: a junction (no centre line, crossings around it). */
+  junction: boolean;
+  /** Exactly two opposite arms (or a dead end): a straight stretch that gets lane markings. */
+  straight: boolean;
+  horizontal: boolean;
+}
+
+export function roadShape(keys: ReadonlySet<string>, road: Road, vehicleKeys?: ReadonlySet<string>): RoadShape {
+  const { x, y } = road.cell;
+  const arms = DIRS.filter((dir) => keys.has(`${x + dir.dx},${y + dir.dy}`)).map((dir) => dir.name);
+  const vehicles = vehicleKeys ? DIRS.filter((dir) => vehicleKeys.has(`${x + dir.dx},${y + dir.dy}`)).length : arms.length;
+  const has = (name: DirName) => arms.includes(name);
+  const horizontal = has("e") || has("w");
+  const vertical = has("n") || has("s");
+  return {
+    arms,
+    junction: road.type !== "vianants" && vehicles >= 3,
+    straight: arms.length <= 1 || (arms.length === 2 && ((has("e") && has("w")) || (has("n") && has("s")))),
+    horizontal: horizontal || !vertical,
+  };
+}
+
+/**
+ * Task 037: streets with real junctions — asphalt is a centre square plus one arm towards each neighbour, so
+ * corners keep their sidewalk; lane markings only on straight stretches; zebra crossings next to junctions;
+ * stop lines where a traffic light stands (`lights`: keys "x,y" of junction cells); continuous bike lanes;
+ * bridge railings on every open side.
+ */
+export function roadParts(map: MapData, roads: readonly Road[], lights: ReadonlySet<string> = new Set()): Part[] {
   const parts: Part[] = [];
   const keys = new Set(roads.map((r) => `${r.cell.x},${r.cell.y}`));
+  const vehicleKeys = new Set(roads.filter((r) => r.type !== "vianants").map((r) => `${r.cell.x},${r.cell.y}`));
+  const byKey = new Map(roads.map((r) => [`${r.cell.x},${r.cell.y}`, r]));
+  const junction = (cx: number, cy: number): boolean => {
+    const other = byKey.get(`${cx},${cy}`);
+    return !!other && roadShape(keys, other, vehicleKeys).junction;
+  };
   for (const road of roads) {
     const { x, y } = road.cell;
-    const water =
-      map.tiles[y * map.width + x] === "water" ||
-      map.tiles[y * map.width + x] === "bridge";
-    const height = water ? 0.48 : 0.035;
-    const add = builder(parts, worldX(map, x), worldZ(map, y), height);
-    const horizontal = keys.has(`${x - 1},${y}`) || keys.has(`${x + 1},${y}`);
-    const vertical = keys.has(`${x},${y - 1}`) || keys.has(`${x},${y + 1}`);
-    add("box", water ? 0xb1a58e : 0xddd8c6, 0, -0.005, 0, 1, 0.08, 1);
+    const tile = map.tiles[y * map.width + x];
+    const water = tile === "water" || tile === "bridge";
+    const add = builder(parts, worldX(map, x), worldZ(map, y), water ? 0.48 : 0.035);
+    const shape = roadShape(keys, road, vehicleKeys);
     const width = road.type === "avinguda" ? 0.88 : 0.72;
-    add(
-      "box",
-      road.type === "vianants" ? 0xcac5ac : 0x626b70,
-      0,
-      0.04,
-      0,
-      horizontal ? 1 : width,
-      0.035,
-      vertical ? 1 : width,
-    );
-    if (road.type === "avinguda") {
-      for (const offset of [-0.055, 0.055]) {
-        if (horizontal)
-          add("box", 0xf5e5b5, 0, 0.063, offset, 0.8, 0.012, 0.022);
-        if (vertical) add("box", 0xf5e5b5, offset, 0.063, 0, 0.022, 0.012, 0.8);
+    const half = width / 2;
+    const arm = 0.5 - half;
+    const asphalt = road.type === "vianants" ? 0xcac5ac : 0x626b70;
+    // Sidewalk (whole cell), then the asphalt: centre square + one arm per neighbour.
+    add("box", water ? 0xb1a58e : 0xddd8c6, 0, -0.005, 0, 1, 0.08, 1);
+    add("box", asphalt, 0, 0.04, 0, width, 0.035, width);
+    for (const dir of DIRS) {
+      if (!shape.arms.includes(dir.name)) continue;
+      const along = half + arm / 2;
+      add("box", asphalt, dir.dx * along, 0.04, dir.dy * along, dir.dx ? arm : width, 0.035, dir.dy ? arm : width);
+    }
+    if (road.type !== "vianants") {
+      // Lane markings on straight stretches only (never across a junction).
+      if (shape.straight && !shape.junction) {
+        const h = shape.horizontal;
+        if (road.type === "avinguda") {
+          for (const offset of [-0.03, 0.03]) add("box", 0xf5d77a, h ? 0 : offset, 0.062, h ? offset : 0, h ? 1 : 0.02, 0.01, h ? 0.02 : 1);
+          for (const offset of [-half / 2, half / 2]) add("box", 0xf4f1e6, h ? 0 : offset, 0.062, h ? offset : 0, h ? 0.32 : 0.02, 0.01, h ? 0.02 : 0.32);
+        } else {
+          add("box", 0xf4f1e6, 0, 0.062, 0, h ? 0.32 : 0.025, 0.01, h ? 0.025 : 0.32);
+        }
+      }
+      // Zebra crossing (and stop line with a traffic light) on the stretch next to a junction.
+      if (!shape.junction) {
+        for (const dir of DIRS) {
+          if (!shape.arms.includes(dir.name) || !junction(x + dir.dx, y + dir.dy)) continue;
+          const across = dir.dx !== 0; // crossing runs across the road: stripes lie along the travel axis
+          const edge = 0.5 - 0.11;
+          for (let pos = -half + 0.09; pos <= half - 0.09 + 1e-6; pos += 0.13) {
+            add("box", 0xf4f1e6, across ? dir.dx * edge : pos, 0.063, across ? pos : dir.dy * edge, across ? 0.16 : 0.07, 0.01, across ? 0.07 : 0.16);
+          }
+          if (lights.has(`${x + dir.dx},${y + dir.dy}`)) {
+            const stop = 0.5 - 0.24;
+            add("box", 0xf4f1e6, across ? dir.dx * stop : 0, 0.063, across ? 0 : dir.dy * stop, across ? 0.03 : width, 0.01, across ? width : 0.03);
+          }
+        }
       }
     }
-    if (road.bikeLane)
-      add(
-        "box",
-        0x69aa89,
-        horizontal ? 0 : 0.25,
-        0.065,
-        horizontal ? 0.25 : 0,
-        horizontal ? 1 : 0.13,
-        0.014,
-        horizontal ? 0.13 : 1,
-      );
+    if (road.bikeLane) {
+      // Continuous green lane on the right-hand side of every arm (and the centre).
+      const lane = (dx: number, dz: number, sx: number, sz: number) => add("box", 0x69aa89, dx, 0.065, dz, sx, 0.014, sz);
+      const horizontalArms = shape.arms.filter((a) => a === "e" || a === "w");
+      const verticalArms = shape.arms.filter((a) => a === "n" || a === "s");
+      if (!horizontalArms.length && !verticalArms.length) lane(0, 0.25, 1, 0.13);
+      for (const a of horizontalArms) lane(a === "e" ? 0.25 : -0.25, 0.25, 0.5, 0.13);
+      for (const a of verticalArms) lane(0.25, a === "s" ? 0.25 : -0.25, 0.13, 0.5);
+    }
     if (water) {
       add("box", 0xc8bea7, 0, -0.14, 0, 1.03, 0.28, 1.03);
-      if (horizontal)
-        for (const side of [-0.46, 0.46])
-          add("box", 0xe4d9c4, 0, 0.2, side, 1, 0.18, 0.05);
-      else
-        for (const side of [-0.46, 0.46])
-          add("box", 0xe4d9c4, side, 0.2, 0, 0.05, 0.18, 1);
+      // Railings on every side without a road neighbour (corners included).
+      for (const dir of DIRS) {
+        if (shape.arms.includes(dir.name)) continue;
+        add("box", 0xe4d9c4, dir.dx * 0.46, 0.2, dir.dy * 0.46, dir.dx ? 0.05 : 1, 0.18, dir.dy ? 0.05 : 1);
+      }
     }
   }
   return parts;
