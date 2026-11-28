@@ -84,8 +84,7 @@ export class GameUI {
     this.shell.mount('right',this.panels.root);
     this.shell.mount('toasts',this.toasts.root);
     container.append(this.root);
-    // Esc moves to app/shortcuts.ts with task 027; until then it stays here.
-    window.addEventListener('keydown',event=>{if(event.key==='Escape'){actions.cancel();this.closeAll();}},{signal});
+    // Keyboard shortcuts (Esc included) live in app/shortcuts.ts (task 027).
     this.cleanups.push(()=>this.layers.destroy());
     this.cleanups.push(bus.on('feedPosted',()=>this.notices.invalidate()));
     this.cleanups.push(bus.on('toolSelected',({itemId})=>{this.toolId=itemId;this.closePanels();this.drawer.root.hidden=Boolean(itemId);this.toolbar.hint.hidden=!itemId;

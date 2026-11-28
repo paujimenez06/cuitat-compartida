@@ -1,0 +1,27 @@
+/* Task 027: key reminder (PC only, first minutes). Bottom right, clear of the toolbar and the side panel. */
+.key-help {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 18;
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(30, 50, 43, 0.86);
+  color: #fffdf5;
+  font: 11px/1.2 'Inter', system-ui, sans-serif;
+  pointer-events: none;
+}
+.key-help div { display: flex; align-items: center; gap: 3px; }
+.key-help span { margin-left: 4px; opacity: 0.9; }
+.key-help kbd {
+  min-width: 18px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font: 600 10px/1.2 'Inter', system-ui, sans-serif;
+  text-align: center;
+}
+@media (max-width: 1000px) { .key-help { display: none; } }

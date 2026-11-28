@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { BIG_ITEM_IDS } from "./monuments";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
+import { CameraKeys } from "./cameraKeys";
 import type {
   AgentSnapshot,
   GridPoint,
@@ -83,6 +84,7 @@ export class ThreeView implements ViewAdapter {
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
   private controls!: MapControls;
+  private keys!: CameraKeys;
   private resources!: Resources;
   private ground!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
   private sun!: THREE.DirectionalLight;
@@ -127,6 +129,7 @@ export class ThreeView implements ViewAdapter {
   private readonly sky = new THREE.Color();
   private readonly offset = new THREE.Vector3();
   private readonly cellTap = new Signal<[Cell]>();
+  private readonly cellLongPress = new Signal<[Cell]>();
   private readonly straightDrag = new Signal<[Cell, Cell, boolean]>();
   private readonly protagonistTap = new Signal<[string]>();
   private readonly alertTap = new Signal<[string]>();
@@ -157,7 +160,8 @@ export class ThreeView implements ViewAdapter {
     this.controls.maxDistance = 100 * size;
     this.controls.minPolarAngle = 0.3;
     this.controls.maxPolarAngle = 1.22;
-    this.controls.listenToKeyEvents(window);
+    // Task 027: keyboard camera (WASD/arrows, Q/E, R/F, Shift) that ignores keys typed in text fields.
+    this.keys = new CameraKeys(window);
     this.controls.update();
     this.resources = new Resources();
     this.layers = Object.fromEntries(
@@ -272,6 +276,7 @@ export class ThreeView implements ViewAdapter {
       () => {
         this.target = null;
       },
+      (cell) => this.cellLongPress.emit(cell),
     );
     this.observer = new ResizeObserver(this.resize);
     this.observer.observe(container);
@@ -577,6 +582,10 @@ export class ThreeView implements ViewAdapter {
   onCellTap(callback: (cell: Cell) => void): () => void {
     return this.cellTap.on(callback);
   }
+  /** Task 027: touch hold of 500 ms on a cell (show its information). Not in ViewAdapter yet. */
+  onCellLongPress(callback: (cell: Cell) => void): () => void {
+    return this.cellLongPress.on(callback);
+  }
   onStraightDrag(
     callback: (start: Cell, end: Cell, done: boolean) => void,
   ): () => void {
@@ -624,6 +633,9 @@ export class ThreeView implements ViewAdapter {
       if (this.controls.target.distanceTo(this.target) < 0.015)
         this.target = null;
     }
+    // Keyboard movement wins over a pending "focus on" animation.
+    if (this.keys.step(dt, this.camera, this.controls.target, this.controls.minDistance, this.controls.maxDistance))
+      this.target = null;
     if (this.upgrades.size && now - this.lastUpgradeDraw > 50) {
       this.lastUpgradeDraw = now;
       this.drawBuildings(now);
@@ -653,6 +665,7 @@ export class ThreeView implements ViewAdapter {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.input.dispose();
+    this.keys.dispose();
     this.controls.dispose();
     this.overlays.dispose();
     Object.values(this.layers).forEach((layer) => layer.dispose());
