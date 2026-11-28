@@ -149,4 +149,11 @@ Los objetivos de <3 s / <5 s con Claude real quedan pendientes por falta de clav
   la revisión humana de las respuestas grabadas descrita en el GDD.
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+
+**Veredicto: ✅ Aprobada e integrada en `main`.**
+
+Comprobado: **82 tests** correctos sin red ni clave. Gateway asíncrono con timeout real de 8 s (también durante el streaming), un reintento solo ante salida inválida, respaldo en timeout/error/sin clave, caché por rol + modelo + petición, modo demo y grabación. Límites (±15, gravedad 1–3, longitudes) aplicados antes de validar. Validador de representación ampliable. Los logs no incluyen clave, textos ni entradas. Prompts en catalán con tono, glosario ("punt lila") y protección frente a instrucciones dentro del contexto.
+
+Pendiente (no bloquea):
+1. **Probar con una clave real** (`backend/.env`): catalán real, latencia de la asamblea (objetivo < 3 s primer mensaje, < 5 s turno) y grabar el modo demo con `RECORD_DEMO=true`, revisando los textos a mano.
+2. Si la latencia real es alta: bajar `max_tokens` por rol (4096 es mucho para reacciones) y activar *prompt caching* del mensaje de sistema, que es grande y fijo por rol.
