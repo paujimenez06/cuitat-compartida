@@ -767,3 +767,22 @@
 @media (max-width: 1000px) {
   .game-festival { max-width: 34px; padding: 4px 6px; }
 }
+
+/* Utility row: icon + label; on narrow screens icons only so it never overlaps the panel tabs. */
+.game-utility .u-icon { margin-right: 4px; }
+@media (max-width: 1180px) {
+  .game-utility .u-label { display: none; }
+  .game-utility .u-icon { margin-right: 0; font-size: 14px; }
+  .game-shell .game-utility { min-width: 34px; padding-left: 8px; padding-right: 8px; }
+}
+@media (max-width: 760px) {
+  /* Phones in landscape: the R/C/T demand bars give way so the date stays on one line. */
+  .game-demand { display: none; }
+  .game-clock { white-space: nowrap; max-width: none; flex-shrink: 0; font-size: 10px; }
+  .game-happiness { width: 96px; }
+}
+@media (max-width: 700px) {
+  /* Small phones: the skip button keeps only its icon (the text stays as tooltip and accessible name). */
+  .game-shell .game-skip { font-size: 0; padding: 5px 10px; }
+  .game-shell .game-skip::before { content: '⏭'; font-size: 15px; }
+}

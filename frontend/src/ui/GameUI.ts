@@ -26,6 +26,14 @@ function button(label:string, className = '', action?:()=>void):HTMLButtonElemen
   if (action) node.addEventListener('click',action);
   return node;
 }
+/** Utility button: icon + label; on narrow screens only the icon shows (the label stays as tooltip and accessible name). */
+function utilityButton(icon:string, label:string, action:()=>void):HTMLButtonElement {
+  const node=button('','game-utility',action);
+  const glyph=element('span','u-icon',icon);glyph.setAttribute('aria-hidden','true');
+  node.append(glyph,element('span','u-label',label));
+  node.setAttribute('aria-label',label);node.title=label;
+  return node;
+}
 export interface UIActions {
   speed(speed:Speed):void;
   save():void;
@@ -77,7 +85,7 @@ export class GameUI {
   private readonly skip=button('Avançar fins a la nit','game-skip');
   private readonly festival=button('','game-festival',()=>this.showFestival());
   private festivalSignature='';
-  private readonly undoButton=button('↶ Desfer','',()=>this.actions.undo?.());
+  private readonly undoButton=utilityButton('↶','Desfer',()=>this.actions.undo?.());
   private readonly missionCard=element('aside','game-mission');
   private missionOpen=true;
   private readonly toolHint=element('div','game-tool-hint');
@@ -136,7 +144,7 @@ export class GameUI {
     this.hud.append(finances,population,happiness,demand,this.clock,this.festival,speeds,this.skip);
     const utilities=element('nav','game-utilities');utilities.setAttribute('aria-label','Opcions de partida');
     this.qualityButton=button('◈ Alta','',()=>actions.quality());this.qualityButton.setAttribute('aria-label','Canviar qualitat gràfica');
-    utilities.append(button('✋ Moure','',()=>actions.cancel()),this.undoButton,button('🚶 Marxa','',()=>actions.walk?.()),button('⛏ Enderrocar','',()=>{actions.cancel();this.bus.emit('toolSelected',{itemId:'demolish'});}),this.qualityButton,button('Balanç del mandat','',()=>actions.mandate()),button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
+    utilities.append(utilityButton('✋','Moure',()=>actions.cancel()),this.undoButton,utilityButton('🚶','Marxa',()=>actions.walk?.()),utilityButton('⛏','Enderrocar',()=>{actions.cancel();this.bus.emit('toolSelected',{itemId:'demolish'});}),this.qualityButton,utilityButton('⚖','Balanç del mandat',()=>actions.mandate()),utilityButton('↓','Desar',()=>actions.save()),utilityButton('↻','Partida nova',()=>this.showReset()));
     const panels=element('nav','game-panel-tabs');panels.setAttribute('aria-label','Panells de ciutat');
     for(const [label,kind] of [['Indicadors','indicators'],['Conflictes','conflicts'],['La Xarxa','feed'],['Capes','layers']]){
       panels.append(button(label,'',()=>{
@@ -186,6 +194,7 @@ export class GameUI {
     this.festivalSignature=festivalSignature;
     for(const [speed,node] of this.speedButtons)node.setAttribute('aria-pressed',String(speed===state.time.speed));
     this.skip.textContent=state.time.period==='nit'||state.time.period==='matinada'?'Avançar fins al matí':'Avançar fins a la nit';
+    this.skip.title=this.skip.textContent;
     this.root.classList.toggle('is-night',state.time.period==='nit'||state.time.period==='matinada');
     if(this.panelKind==='indicators')this.indicators.update(state.indicators);
     if(this.panelKind==='protagonist'){
