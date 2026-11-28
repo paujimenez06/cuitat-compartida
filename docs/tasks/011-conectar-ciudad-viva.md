@@ -1,6 +1,6 @@
 # Tarea 011 — Conectar zonas, tráfico, buses y balance en el juego
 
-**Estado:** Pendiente
+**Estado:** Integrada
 **Carpeta de trabajo:** `~/hackeps/cuitat-011` (worktree ya creado, rama `task/011-ciudad-viva` ya activa: **no cambies de rama**).
 **Carpetas permitidas:**
 - `frontend/src/app.ts` y `frontend/src/app/` (todo).
@@ -61,4 +61,7 @@ Conflictos, asambleas, feed y crónica (008/009), balance de números (lo hará 
 *(Rellenar al terminar. Capturas en `docs/tasks/img/011-*.png`.)*
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+
+**Veredicto: ✅ Integrada en `main`** (rescatada por el supervisor).
+
+Codex dejó el trabajo completo en su copia temporal (`/private/tmp/ciutat-011-work`) sin copiarlo a la rama ni escribir el informe. El supervisor copió los archivos permitidos, comprobó `tsc` + 145 tests en la copia y, tras fusionar con la 008, **183 tests**. Probado en el navegador: pestaña Zones con previsualización y confirmación, crecimiento a ×4 (50 → 54 habitantes), barras R/C/T, Transport, botón Balanç del mandat, sin errores de consola.

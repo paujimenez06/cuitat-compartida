@@ -1,6 +1,6 @@
 # Tarea 009 — Asambleas vecinales
 
-**Estado:** Pendiente
+**Estado:** Integrada
 **Carpeta de trabajo:** `~/hackeps/cuitat-009` (worktree ya creado, rama `task/009-asambleas` ya activa: **no cambies de rama**).
 **Carpetas permitidas:**
 - `frontend/src/ai/assembly.ts` (nuevo) y su test; puedes añadir su export en `ai/index.ts` y una sección en `ai/README.md`.
@@ -64,4 +64,14 @@ Conectar en `app.ts` (integrador), crónica del balance.
 *(Rellenar al terminar, con un apartado "Cómo conectarlo en app.ts".)*
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+
+**Hecha por el supervisor** (Codex no llegó a empezarla).
+
+- `ai/assembly.ts`: `AssemblySession` (posturas → propuesta → respuestas, hasta 2 rondas, streaming con `reset`, abandonar = sin acuerdo) y un **respaldo local** que decide posturas a partir de las necesidades de cada vecino (sin backend ni clave la asamblea llega a consenso, mayoría o sin acuerdo de verdad).
+- `civic/assembly.ts`: reglas del GDD 11.3 (consenso +12 a los implicados y +3 a todos los colectivos, mayoría ±5, sin acuerdo −5 y el conflicto sigue abierto, ingresos ×0,5 la franja siguiente, efectos de capa de la IA solo si hay acuerdo).
+- `ui/AssemblyChat.ts` + `assembly.css`: pantalla completa para proyectar, "X està escrivint…", posturas como etiquetas, propuestas y campo libre, resultado con ▲▼.
+- **16 tests** nuevos. Conectado en el juego con `app/convivencia.ts` junto con todo lo de la 008 (alertas, tarjetas de conflicto, incidencias y firmas, bocadillos de reacciones, La Xarxa, crónica del balance).
+- Probado en el navegador sin backend: primera noche → "Soroll a la plaça de nit" → asamblea → propuesta escrita → consens (Montse, Jordi y Pau +12, colectivos +3) → la alerta desaparece y el tiempo continúa.
+- Arreglo: el conflicto de ruido del tutorial no saltaba en una partida nueva (el bar está a 5 casillas de Montse y se pedían 3). Radio ampliado a 6.
+
+Pendiente: la página `assembly-preview.html` no se ha hecho (se prueba directamente en el juego); capturas a 1280 × 720 pendientes para la demo.

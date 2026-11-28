@@ -56,3 +56,11 @@
 .game-bus-stops { padding-left:20px;font-size:11px; }
 .game-bus-line { display:flex;gap:6px;align-items:center;justify-content:space-between;margin:7px 0;font-size:11px; }
 .game-bus-line button { font-size:10px;padding:4px 7px; }
+/* Convivencia lists (Conflictes / La Xarxa tabs) */
+.conv-list,.conv-feed{display:grid;gap:8px}
+.conv-row{display:grid;gap:2px;text-align:left;font:inherit;padding:10px 12px;min-height:44px;border:1px solid #e3dccb;border-radius:10px;background:#fff;cursor:pointer}
+.conv-row:hover{border-color:#3f5a4c}
+.conv-row span{font-size:13px;color:#5e6c70}
+.conv-post{padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #e3dccb}
+.conv-post p{margin:4px 0 0;line-height:1.4}
+.conv-headline{background:#f3ecdc;border-color:#d9c9a3}

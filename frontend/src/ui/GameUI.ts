@@ -229,9 +229,15 @@ export class GameUI {
     const zone={residential:'Residencial',commercial:'Comercial',work:'Treball'}[building.zone];
     this.sheetBody.append(element('h3','',zone),element('p','',`Densitat ${building.density} · ${building.residents} habitants · ${building.jobs} llocs de treball`),meter('Satisfacció',building.satisfaction));
   }
+  private readonly panelProviders:Record<string,(body:HTMLElement)=>void>={};
+  /** Let the game fill the Conflictes / La Xarxa tabs (convivencia, task 008). */
+  setPanelProvider(kind:string,fill:(body:HTMLElement)=>void):void{this.panelProviders[kind]=fill;}
+  /** Open the side sheet with custom content (conflict, incident and petition cards). */
+  openCustomSheet(title:string,kind:string,fill:(body:HTMLElement)=>void):void{this.openSheet(title,kind);this.toolHint.hidden=true;fill(this.sheetBody);}
   private showCityPanel(kind:string,title:string):void{
     this.openSheet(title,kind);
     if(kind==='indicators'){this.indicators.mount(this.sheetBody);this.indicators.update(this.state.indicators);}
+    else if(this.panelProviders[kind])this.panelProviders[kind](this.sheetBody);
     else this.sheetBody.append(element('p','game-empty',kind==='conflicts'?'No hi ha conflictes per mostrar. Aquí podràs escoltar les veus del veïnat.':'La Xarxa del Barri és a punt. Les primeres publicacions apareixeran aviat.'));
   }
   private showLayers():void{

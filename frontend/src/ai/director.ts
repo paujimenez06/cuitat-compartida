@@ -97,7 +97,8 @@ export class ConflictDirector {
         (b) =>
           b.zone === "commercial" &&
           b.occupancy > 0 &&
-          distance(b.cell, person.home) <= 3,
+          // The starter bar is on the plaza, 5 cells from Montse: it must trigger the tutorial conflict.
+          distance(b.cell, person.home) <= 6,
       )
     );
   }

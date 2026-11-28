@@ -10,6 +10,7 @@ import { assessPlacement, cellKey, isUnlocked } from './app/build';
 import { createCity, type City } from './app/city';
 import { commitDecision, compareTargets, forecastBikeLane } from './app/decisions';
 import { createMandateController } from './app/mandate';
+import { connectConvivencia } from './app/convivencia';
 import { GROUP_LABELS } from './ui/labels';
 import { computeDemand, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones } from './sim';
 import { createCityFixture } from './app/fixtures';
@@ -172,10 +173,20 @@ export function startGame(): GameSession {
     },
   });
   const city = createCity(engine, view, () => { dirty = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const convivencia = connectConvivencia(engine, {
+    overlay, view, notify: text => ui.notify(text),
+    openSheet: (title, kind, fill) => ui.openCustomSheet(title, kind, fill),
+    closeSheet: () => ui.closePanels(),
+    setPanelProvider: (kind, fill) => ui.setPanelProvider(kind, fill),
+    changed: () => { dirty = true; },
+  });
   const makeMandate = () => createMandateController(engine, (review, close) => {
     cancel();
-    modal.update({ review, chronicle: null, protagonistNames: names(), onContinue: () => { close(); save(true); updateUI(); } });
+    const data = { review, chronicle: null, protagonistNames: names(), onContinue: () => { close(); save(true); updateUI(); } };
+    modal.update(data);
     modal.mount(overlay); updateUI();
+    // The three-voice chronicle arrives later (AI or local fallback).
+    void convivencia.chronicle().then(chronicle => { if (chronicle && mandate.isOpen) modal.update({ ...data, chronicle }); });
   });
   let mandate = makeMandate();
   const refreshHeat = (): void => {
@@ -267,6 +278,6 @@ export function startGame(): GameSession {
   if (loadNotice) ui.notify(loadNotice);
   return { engine, bus, view, city, dispose: () => {
     cancelAnimationFrame(frame); abort.abort(); offDrag?.(); listeners.forEach(off => off());
-    mandate.dispose(); modal.destroy(); city.dispose(); ui.destroy(); engine.dispose(); view.dispose();
+    mandate.dispose(); modal.destroy(); convivencia.dispose(); city.dispose(); ui.destroy(); engine.dispose(); view.dispose();
   } };
 }
