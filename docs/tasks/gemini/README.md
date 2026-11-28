@@ -18,11 +18,15 @@ Tareas **pequeñas**: solo datos JSON o textos, en archivos nuevos o en un únic
 | G1 | [Monumentos de Lleida](G1-monuments.md) | `frontend/src/config/monuments.json` (nuevo) | Integrada |
 | G2 | [Fiestas de Lleida y preparativos](G2-festes.md) | `frontend/src/config/events.json` (nuevo) | Integrada |
 | G3 | [Repaso del catalán de los conflictos guionizados](G3-catala-conflictes.md) | `frontend/src/config/scripted-conflicts.json` | Integrada |
-| G4 | [Una interfaz bonita (solo CSS)](G4-interficie.md) | `ui/*.css`, `civic/cards.css`, `index.html` (fuentes) | Pendiente |
-| G5 | [Modelo propio del Castell de Gardeny](G5-castell-gardeny.md) | `render/landmarks.ts` (nuevo), `landmarkParts` de `render/terrain.ts` | Pendiente |
-| G6 | [Misiones de tutorial](G6-missions.md) | `frontend/src/config/missions.json` (nuevo) | Pendiente |
+| G4 | [Una interfaz bonita (solo CSS)](G4-interficie.md) | `ui/*.css`, `civic/cards.css`, `index.html` (fuentes) | Integrada |
+| G5 | [Modelo propio del Castell de Gardeny](G5-castell-gardeny.md) | `render/landmarks.ts` (nuevo), `landmarkParts` de `render/terrain.ts` | Integrada |
+| G6 | [Misiones de tutorial](G6-missions.md) | `frontend/src/config/missions.json` (nuevo) | Integrada |
+| G7 | [Peatones, bicis, coches y buses](G7-vianants-i-vehicles.md) | `render/agents.ts` (nuevo), `agentParts` de `render/models.ts` | Pendiente |
+| G8 | [El Segre y la ribera](G8-riu-i-ribera.md) | `render/river.ts` (nuevo), 1–2 líneas de `render/ThreeView.ts` | Pendiente |
+| G9 | [Textos de respaldo de la IA y glosario](G9-textos-respatller-ia.md) | textos de `backend/app/routes/fallbacks.py`, `_glossary.md`, una corrección en `events.json` | Pendiente |
+| G10 | [Repaso de los protagonistas](G10-protagonistes.md) | textos de `config/protagonists.json` | Pendiente |
 
-**Excepción G4 y G5:** estas dos sí tocan código de presentación (CSS y un archivo de `render/`), solo en los archivos indicados. Prueba con `npm run dev -- --port 5190 --bypass-lock`, y `npm run build` + `npm test` antes de cada commit.
+**Excepción G4, G5, G7 y G8:** estas sí tocan código de presentación (CSS y un archivo de `render/`), solo en los archivos indicados. Prueba con `npm run dev -- --port 5190 --bypass-lock`, y `npm run build` + `npm test` antes de cada commit.
 
 ## Revisión (Claude)
 - **G1:** 5 monumentos válidos. Ojo para la 016: `castell_gardeny` coincide con el landmark `gardeny` del mapa (decidir si es construible o solo landmark) y `pont_vell` es 1×1 en tierra, no un puente.
