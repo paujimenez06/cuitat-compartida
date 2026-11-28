@@ -70,11 +70,11 @@ export class GameUI {
       quality:()=>actions.quality(),mandate:()=>actions.mandate(),save:()=>actions.save(),reset:()=>showReset(this.ctx)});
     this.drawer=new AssetDrawer(bus,catalog,policies,{policy:id=>actions.policy(id),notify:text=>this.notify(text)});
     this.panels=new PanelHost(()=>{actions.cancel();this.closePanels();});
-    this.layers=new LayerRail(bus);
+    this.layers=new LayerRail(bus,()=>this.toggleLayers());
     const tabs=new PanelTabs((kind,label)=>{actions.cancel();if(kind==='layers')this.showLayers();else this.city.show(this.ctx,kind,label);});
     // Same DOM (and stacking) order as before the split.
     this.shell.mount('top',this.status.root,this.toolbar.utilities,tabs.root);
-    this.shell.mount('left',this.legend.root);
+    this.shell.mount('left',this.layers.root,this.legend.root);
     this.shell.mount('overlay',this.mission.root);
     this.shell.mount('bottom',this.drawer.root,this.toolbar.tabs,this.toolbar.hint);
     this.shell.mount('right',this.panels.root);
@@ -90,6 +90,7 @@ export class GameUI {
 
   update(state:GameState, economy:{net:number}, needs:Record<string,NeedWeights>, gameSeconds:number, demand?:Record<ZoneType,number>):void {
     this.state=state;
+    this.layers.update(state);
     this.status.update(state,economy,gameSeconds,demand);
     this.festival.refresh(this.ctx,state,this.panels.current()==='festival');
     this.root.classList.toggle('is-night',state.time.period==='nit'||state.time.period==='matinada');
@@ -104,9 +105,9 @@ export class GameUI {
   closePanel():void{this.panels.close();}
   closePanels():void{this.status.collapse();this.closePanel();}
   /** Task 021: close the side panel, the category drawer and the layers (Esc). */
-  closeAll():void{this.closePanels();this.category=null;this.renderPalette();}
+  closeAll():void{this.closePanels();this.layers.close();this.category=null;this.renderPalette();}
   /** Task 021: open or close the layers (key L, task 027; the left rail, task 024). */
-  toggleLayers():void{if(this.panels.current()==='layers')this.closePanels();else{this.actions.cancel();this.showLayers();}}
+  toggleLayers():void{if(this.layers.isOpen())this.layers.close();else this.showLayers();}
   showDecision(preview:DecisionPreview):void{showDecision(this.ctx,preview,this.catalog);}
   showBusEditor(stops:readonly Cell[]):void{showBusEditor(this.ctx,stops);}
   showProtagonist(id:string):void{this.protagonist.show(this.ctx,id);}
@@ -129,7 +130,7 @@ export class GameUI {
 
   // Opening replaces the current panel at once (no exit animation between two panels).
   private openPanel(kind:string,title:string,options?:PanelOptions){this.status.collapse();const slots=this.panels.open(kind,title,options);this.drawer.hide();return slots;}
-  private showLayers():void{const {body}=this.openPanel('layers','Veure la ciutat');this.layers.fill(body,this.state);}
+  private showLayers():void{this.actions.cancel();this.closePanels();this.drawer.hide();this.layers.update(this.state);this.layers.open();}
   private renderPalette():void{
     if(!this.state)return;
     this.toolbar.setCategory(this.category);

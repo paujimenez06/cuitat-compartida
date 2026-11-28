@@ -1,23 +1,26 @@
-/* Split from game.css (task 021) without changing any value. */
 .game-legend {
-  position: absolute;
-  left: 12px;
-  top: 104px;
-  padding: 8px 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm);
-  font-size: 10px;
+  position: absolute; top: 104px; left: calc(env(safe-area-inset-left, 0px) + 64px);
+  width: 224px; max-width: calc(100vw - 420px); padding: 10px 12px;
+  display: grid; gap: 7px; z-index: 23; pointer-events: auto;
+  border-radius: var(--ui-radius, 10px); background: var(--ui-glass, #121b21e0);
+  backdrop-filter: var(--ui-glass-blur, blur(10px)); border: 1px solid var(--ui-line, #ffffff20);
+  box-shadow: var(--shadow-sm); color: var(--ui-text, #eef2ef); font-size: 11px;
 }
-
-.game-legend strong { font-size: var(--text-sm); }
-
-.game-legend i { width: 78px; height: 6px; border-radius: 6px; background: linear-gradient(90deg, #cf4537, #edc856, #47a769); }
-
-.game-legend i.inverted { background: linear-gradient(90deg, #47a769, #edc856, #cf4537); }
+.game-legend[hidden] { display: none; }
+.game-legend strong { font-size: 12px; overflow-wrap: anywhere; }
+.game-legend .layer-legend-ramp {
+  display: block; width: 100%; height: 8px; border-radius: 6px;
+  background: linear-gradient(90deg, #00224e, #434e6c, #7d7c78, #bcae6c, #fee838);
+}
+.game-legend[data-scale=difference] .layer-legend-ramp {
+  background: linear-gradient(90deg, var(--ui-worse, #e08a3c), transparent, var(--ui-better, #4f9fd8));
+}
+.layer-legend-labels { display: flex; justify-content: space-between; gap: 8px; }
+.game-shell.layers-open .game-legend { left: calc(env(safe-area-inset-left, 0px) + 200px); }
+/* Preserve the tutorial state, but free its reserved space for the map key. */
+.game-shell.has-layer-legend .game-mission,
+.game-shell.layers-open .game-mission { display: none !important; }
+@media (max-height: 430px) {
+  .game-legend { top: 90px; width: 180px; padding: 8px 10px; }
+  .game-shell.layers-open .game-legend { left: calc(env(safe-area-inset-left, 0px) + 180px); }
+}

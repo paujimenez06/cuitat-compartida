@@ -118,10 +118,11 @@ describe('GameUI', () => {
   it('toggleLayers() opens and closes the layer picker', () => {
     const ui = make();
     ui.toggleLayers();
-    expect(document.querySelector('.game-sheet h2')!.textContent).toBe('Veure la ciutat');
+    expect(document.querySelector('.layer-rail')!.classList.contains('is-open')).toBe(true);
+    expect(visible(document.querySelector<HTMLElement>('.game-sheet')!)).toBe(false);
     expect(document.querySelector('[aria-label="Capa de la ciutat"]')).not.toBeNull();
     ui.toggleLayers();
-    expect(visible(document.querySelector<HTMLElement>('.game-sheet')!)).toBe(false);
+    expect(document.querySelector('.layer-rail')!.classList.contains('is-open')).toBe(false);
     ui.destroy();
   });
 
