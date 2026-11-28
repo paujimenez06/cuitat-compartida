@@ -50,7 +50,9 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 - La 028 pedirá en `CONTRACT_REQUESTS.md` el campo opcional `MapData.camera` (cámara inicial desde datos).
 
 ## Siguientes pasos
-0. **Ola 1 cerrada:** 021, 028 y 033 **integradas** (033: HUD a 1 Hz, `?fps`, `docs/RENDIMENT.md`; pendiente móvil real y bajar la lógica del motor por frame). La 028 (Codex) se integró con un ajuste: el suelo solo se repinta si cambian las casillas ocupadas. Coordinación entre sesiones: `~/hackeps/COORDINACION.txt` (fuera de git).
-1. **Ola 2 en curso:** 025 y 027 **integradas** (Claude); de la ola 3, la **031 integrada** (transparencia IA, informe imprimible, `docs/TALLER.md`). 022, 023, 024 y 026 con Codex en `~/hackeps/cuitat-NNN`. Integrar 024 antes que 026 (las dos tocan `app.ts`, en bloques distintos); `GameUI.ts` lo tocan varias (solo montaje): resolver conflictos al fusionar.
-2. Claude revisa e integra cada una; al cerrar la ola 1, se lanza la ola 2 (seis en paralelo), etc.
-3. Al final de la tanda: rehacer la demo según `JURAT.md` §4, prueba con 5 personas + SUS (`IPO.md` §5) y rediseñar el tutorial (fuera de esta tanda).
+0. **Tanda IPO 021–033 completa e integrada** (main `2b8e1ed`): interfaz en componentes, barra de 44 px con ☰ y 🔔, herramientas y cajón, capas localizadas y leyenda, un solo panel, avisos en cola, cámara con teclado, mapa y luz, ritmo sin pausas, transparencia de la IA e informe imprimible, accesibilidad AA, tests en navegador (`npm run test:e2e`, 8/8) y rendimiento de la interfaz. 364 tests unitarios.
+1. **036 Rendimiento del motor** (Codex, `~/hackeps/cuitat-036`): pendiente de empezar. Objetivo ≤ 4 ms de lógica por frame en móvil.
+2. **IA real** con la clave en `backend/.env`: comprobar ✦ IA, grabar el modo demo (`RECORD_DEMO=true` y luego `DEMO_MODE=true`) y sacar el PDF del informe impreso.
+3. **Antes del jurado:** actualizar `docs/DEMO.md` al guion de `docs/JURAT.md` §4, probar en un móvil real (fps, gestos, pulsación larga) y ensayar.
+4. **Después:** rediseñar el tutorial, prueba con 5 personas + SUS (`IPO.md` §5), pasada con lector de pantalla, `MapData.camera` al contrato, 034 (Lleida gran) y 035 (relieve).
+- Tras `git pull`, hacer `npm install` en `frontend/` (la 032 añade `@playwright/test`).
