@@ -169,8 +169,8 @@ describe("grid utilities", () => {
 });
 
 describe("initial Lleida map", () => {
-  it("contains a complete 64×48 grid and a diagonal river", () => {
-    expect([map.width, map.height, map.tiles.length]).toEqual([64, 48, 3072]);
+  it("contains a complete 96×72 grid and a diagonal river", () => {
+    expect([map.width, map.height, map.tiles.length]).toEqual([96, 72, 6912]);
     expect(map.riverPath.length).toBeGreaterThan(4);
     expect(map.riverPath[0].x - map.riverPath.at(-1)!.x).toBeGreaterThan(15);
     expect(map.tiles.filter((tile) => tile === "water").length).toBeGreaterThan(
@@ -178,9 +178,8 @@ describe("initial Lleida map", () => {
     );
   });
   it("places every landmark footprint and district inside the map", () => {
-    expect(map.landmarks.some((landmark) => landmark.id === "seu_vella")).toBe(
-      true,
-    );
+    for (const id of ["seu_vella", "gardeny"])
+      expect(map.landmarks.some((landmark) => landmark.id === id)).toBe(true);
     for (const landmark of map.landmarks)
       for (let y = 0; y < landmark.size.height; y++)
         for (let x = 0; x < landmark.size.width; x++) {
@@ -193,7 +192,13 @@ describe("initial Lleida map", () => {
       expect(district.cells.every((cell) => inBounds(map, cell))).toBe(true);
     }
     expect(map.districts.map((district) => district.name)).toEqual(
-      expect.arrayContaining(["Centre Històric", "La Ribera", "Cappont"]),
+      expect.arrayContaining([
+        "Centre Històric",
+        "La Ribera",
+        "Gardeny",
+        "Cappont",
+        "Pardinyes",
+      ]),
     );
     expect(
       map.districts.filter((district) => district.bank === "a").length,
