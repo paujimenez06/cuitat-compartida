@@ -1,6 +1,47 @@
 import * as THREE from "three";
-import type { GridPoint, MapData } from "../core/contracts";
+import type { Cell, GridPoint, Heatmap, MapData } from "../core/contracts";
 import { worldX, worldZ } from "./terrain";
+
+/** Optional render-only alpha data; the shared Heatmap contract remains unchanged. */
+export type MaskedHeatmap = Heatmap & { mask?: readonly number[] };
+export const BETTER_RGB = [79, 159, 216] as const;
+export const WORSE_RGB = [224, 138, 60] as const;
+const CIVIDIS = [[0, 34, 78], [67, 78, 108], [125, 124, 120], [188, 174, 108], [254, 232, 56]];
+
+/** Full strength within the item radius, smooth fade through the extra two cells. */
+export function localizedMask(width: number, height: number, centers: readonly Cell[], radius: number): number[] {
+  const r = Math.max(0, Number.isFinite(radius) ? radius : 0);
+  return Array.from({ length: width * height }, (_, i) => {
+    const x = i % width, y = Math.floor(i / width);
+    let nearest = Infinity;
+    for (const center of centers) nearest = Math.min(nearest, Math.hypot(x - center.x, y - center.y));
+    if (nearest >= r + 2) return 0;
+    if (nearest <= r) return 1;
+    const t = (nearest - r) / 2;
+    return 1 - t * t * (3 - 2 * t);
+  });
+}
+
+/** Difference values already express better (+) / worse (-), including inverted layers. */
+export function heatColor(value: number, diverging = false): readonly number[] {
+  const v = Number.isFinite(value) ? value : 0;
+  if (diverging) return [...(v >= 0 ? BETTER_RGB : WORSE_RGB), Math.abs(v) < 0.5 ? 0 : 60 + 180 * Math.min(1, Math.abs(v) / 15)];
+  const position = Math.max(0, Math.min(100, v)) / 25;
+  const index = Math.min(3, Math.floor(position)), t = position - index;
+  return [...CIVIDIS[index].map((a, channel) => Math.round(a + (CIVIDIS[index + 1][channel] - a) * t)), 220];
+}
+
+export function heatPixels(heat: MaskedHeatmap, map: MapData): Uint8ClampedArray {
+  const pixels = new Uint8ClampedArray(heat.values.length * 4);
+  heat.values.forEach((value, i) => {
+    const color = heatColor(value, heat.diverging);
+    const x = i % heat.width, y = Math.floor(i / heat.width);
+    const tile = map.tiles[Math.floor(y * map.height / heat.height) * map.width + Math.floor(x * map.width / heat.width)];
+    const mask = heat.mask ? Math.max(0, Math.min(1, heat.mask[i] ?? 0)) : 1;
+    pixels.set([color[0], color[1], color[2], tile === 'water' ? 0 : color[3] * mask], i * 4);
+  });
+  return pixels;
+}
 
 interface Label {
   element: HTMLElement;

@@ -1,0 +1,43 @@
+.layer-rail {
+  position: absolute;
+  top: 104px;
+  left: calc(env(safe-area-inset-left, 0px) + 10px);
+  z-index: 22;
+  pointer-events: auto;
+  width: 44px;
+  color: var(--ui-text, #eef2ef);
+}
+.game-shell .layer-rail-toggle {
+  width: 44px; height: 44px; padding: 0; font-size: 21px;
+  background: var(--ui-glass, #121b21e0); color: var(--ui-text, #eef2ef);
+  border: 1px solid var(--ui-line, #ffffff20); border-radius: 10px;
+  backdrop-filter: var(--ui-glass-blur, blur(10px));
+}
+.layer-rail.is-open { width: 180px; }
+.layer-rail-body {
+  margin-top: 6px; padding: 8px;
+  background: var(--ui-glass, #121b21e0); border: 1px solid var(--ui-line, #ffffff20);
+  backdrop-filter: var(--ui-glass-blur, blur(10px)); border-radius: 12px;
+  max-height: calc(100dvh - 222px); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; display: grid; gap: 3px;
+}
+.layer-rail-body[hidden] { display: none; }
+.layer-rail h2 { font-size: 12px; margin: 2px 4px 6px; font-weight: 650; }
+.game-shell .layer-rail-body button {
+  display: flex; gap: 9px; align-items: center; min-height: 36px;
+  width: 100%; padding: 7px 8px; text-align: left; font-size: 12px;
+  background: transparent; border: 1px solid transparent; color: var(--ui-text, #eef2ef);
+}
+.game-shell .layer-rail-body button:hover { background: #ffffff12; border-color: #ffffff30; }
+.game-shell .layer-rail-body button[aria-pressed=true] {
+  background: #4f9fd829; color: #fff; border-color: var(--ui-better, #4f9fd8); box-shadow: none;
+}
+.layer-rail-choice span { width: 18px; text-align: center; }
+.layer-rail-perspective { display: grid; gap: 7px; margin-top: 5px; padding-top: 8px; border-top: 1px solid #ffffff20; font-size: 11px; }
+.layer-rail select { min-height: 36px; width: 100%; background: #1b292f; color: #eef2ef; border: 1px solid #ffffff40; border-radius: 7px; font-size: 12px; }
+@media (max-height: 430px) {
+  .layer-rail { top: 90px; }
+  .layer-rail.is-open { width: 160px; }
+  .layer-rail-body { max-height: calc(100dvh - 194px); }
+  .game-shell .layer-rail-body button { min-height: 44px; }
+}
