@@ -332,5 +332,116 @@
       "nit",
       "matinada"
     ]
+  },
+  {
+    "id": "habitatge_assequible",
+    "name": "Habitatge assequible",
+    "costPerMinute": 45,
+    "incomePerMinute": 0,
+    "unlockMilestone": "vila",
+    "effects": {
+      "layers": [],
+      "indicatorDeltas": {},
+      "incidentMultiplier": 1,
+      "delayDays": 0,
+      "groupDeltas": {
+        "joves": 5,
+        "estudiants": 4,
+        "nouvinguts": 4,
+        "families": 2
+      }
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ],
+    "economy": {
+      "lowIncomeSupport": 0.25
+    }
+  },
+  {
+    "id": "limitar_lloguers",
+    "name": "Limitar els lloguers",
+    "costPerMinute": 10,
+    "incomePerMinute": 0,
+    "unlockMilestone": "vila",
+    "effects": {
+      "layers": [],
+      "indicatorDeltas": {},
+      "incidentMultiplier": 1,
+      "delayDays": 0,
+      "groupDeltas": {
+        "joves": 4,
+        "nouvinguts": 3,
+        "estudiants": 3,
+        "comerciants": -3
+      }
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ],
+    "economy": {
+      "rentMultiplier": 0.85
+    }
+  },
+  {
+    "id": "ajuts_lloguer",
+    "name": "Ajuts al lloguer",
+    "costPerMinute": 60,
+    "incomePerMinute": 0,
+    "unlockMilestone": "vila",
+    "effects": {
+      "layers": [],
+      "indicatorDeltas": {},
+      "incidentMultiplier": 1,
+      "delayDays": 0,
+      "groupDeltas": {
+        "families": 4,
+        "joves": 3,
+        "estudiants": 3,
+        "gent_gran": 2
+      }
+    },
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "periods": [
+      "mati",
+      "tarda",
+      "nit",
+      "matinada"
+    ],
+    "economy": {
+      "lowIncomeSupport": 0.15
+    }
   }
 ]

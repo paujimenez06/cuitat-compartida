@@ -220,3 +220,27 @@ export const localWalk = (request: WalkRequest): WalkResponse => ({
     "Recorregut recollit. Observem la llum, l’activitat i els passos accessibles amb el veïnat.",
   points: [],
 });
+
+/** Task 020: options of the rent conflict. Each activates a housing policy (engine-validated, paid per minute). */
+export const RENT_OPTIONS: Conflict["options"] = [
+  { id: "affordable_housing", text: "Reservar habitatge assequible als nous edificis", cost: 300, action: "measure", policyId: "habitatge_assequible" },
+  { id: "limit_rents", text: "Limitar la pujada dels lloguers", cost: 0, action: "measure", policyId: "limitar_lloguers" },
+  { id: "rent_aid", text: "Ajuts al lloguer per a les llars amb menys ingressos", cost: 0, action: "measure", policyId: "ajuts_lloguer" },
+  { id: "rent_assembly", text: "Convocar una assemblea veïnal", cost: 0, action: "assembly" },
+];
+
+/** Task 020: local version of "Els lloguers del barri", used when the AI is not available. */
+export function rentConflict(request: DirectorRequest, cell: Conflict["cell"], day: number): Conflict {
+  const people = request.protagonists.filter((person) =>
+    person.groupIds.some((id) => id === "joves" || id === "estudiants" || id === "nouvinguts"));
+  return {
+    id: `rent-${day}`,
+    title: "Els lloguers del barri",
+    description: "Els lloguers han pujat i algunes llars ja han hagut de marxar. Qui hi viu de fa temps vol quedar-se, i qui hi ha invertit en millores també vol ser escoltat.",
+    cell: { ...cell },
+    protagonistIds: people.slice(0, 3).map((person) => person.id),
+    groupIds: ["joves", "estudiants", "nouvinguts"],
+    severity: 3,
+    options: structuredClone(RENT_OPTIONS),
+  };
+}

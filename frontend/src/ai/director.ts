@@ -13,7 +13,7 @@ import {
 } from "../civic/shared";
 import { AIClient, client as defaultClient } from "./client";
 import { buildContext } from "./context";
-import { scriptedConflict } from "./fallbacks";
+import { RENT_OPTIONS, rentConflict, scriptedConflict } from "./fallbacks";
 import { isConflict } from "./validation";
 
 export type ConflictChoice =
@@ -57,6 +57,7 @@ export class ConflictDirector {
       }),
       this.clock,
       bus.on("gameLoaded", () => this.reset()),
+      bus.on("householdsDisplaced", () => void this.rentConflict()),
     ];
     this.timer = setInterval(() => this.check(), 1000);
   }
@@ -135,6 +136,34 @@ export class ConflictDirector {
       this.demoOpened = true;
       this.demoPending = false;
       this.cached = null;
+    }
+  }
+  private rentPending = false;
+  /**
+   * Task 020: when enough households have left because of rents, open "Els lloguers del barri".
+   * The AI writes it around the "lloguers" focus; the options always come from the engine's housing policies.
+   */
+  async rentConflict(): Promise<void> {
+    const state = this.engine.state;
+    const rules = this.engine.config.balance.land.displacement;
+    const today = state.time.day;
+    const recent = (state.displacements ?? []).filter((entry) => entry.day > today - rules.windowDays);
+    const households = recent.reduce((sum, entry) => sum + entry.households, 0);
+    const already = [...state.activeConflicts, ...state.resolvedConflicts.map((entry) => entry.conflict)]
+      .some((conflict) => conflict.id.startsWith("rent-") && Number(conflict.id.slice(5)) > today - 3);
+    if (this.disposed || this.rentPending || already || households < rules.conflictHouseholds ||
+      state.activeConflicts.length >= this.rules().maximumActive) return;
+    this.rentPending = true;
+    try {
+      const request = { ...this.request(), focus: "lloguers" };
+      const cell = recent.at(-1)!.cell;
+      const local = rentConflict(request, cell, today);
+      const result = await this.api.director(request, this.abort.signal).catch(() => null);
+      if (this.disposed || state !== this.engine.state) return;
+      const ai = result?.source === "ai" ? result.conflict : null;
+      this.open(ai ? { ...ai, id: local.id, cell: local.cell, groupIds: local.groupIds, options: structuredClone(RENT_OPTIONS) } : local);
+    } finally {
+      this.rentPending = false;
     }
   }
   async prepare(): Promise<void> {
@@ -314,6 +343,9 @@ export class ConflictDirector {
       this.engine.config.balance,
     );
     state.money -= cost;
+    // Task 020: an option may stand for a policy; the engine validates and charges it as usual.
+    if (option?.policyId && !state.activePolicies.some((active) => active.id === option.policyId))
+      this.engine.activatePolicy(option.policyId);
     this.engine.refreshHappiness(true);
     // This event closes the decision pause. Consumers must inspect resolution.resolved before clearing alerts.
     this.bus.emit("conflictResolved", { conflictId: id, resolution: applied });

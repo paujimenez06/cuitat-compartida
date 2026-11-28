@@ -1,5 +1,5 @@
 import type { ActivePolicy, AssemblyOutcome, Building, Cell, CivicIncident, Conflict, FeedPost, Franja, MilestoneId,
-  GameState, GameTime, HappinessSnapshot, IncidentResponse, LayerId, Perspective,
+  GameState, GameTime, HappinessSnapshot, IncidentResponse, MapLayerId, Perspective, ZoneType,
   PlacedItem, Reaction, Resolution, Road, Speed, Zone } from './contracts';
 
 export interface GameEvents {
@@ -17,7 +17,10 @@ export interface GameEvents {
   buildingRemoved: { uid: string };
   zonePainted: { zones: Zone[] };
   buildingsChanged: { buildings: Building[] };
-  layerSelected: LayerId | null;
+  layerSelected: MapLayerId | null;
+  /** Task 020. */
+  taxesChanged: Record<ZoneType, number>;
+  householdsDisplaced: { day: number; cell: Cell; households: number };
   perspectiveSelected: Perspective | null;
   happinessUpdated: HappinessSnapshot;
   reactionsReceived: { reactions: Reaction[] };

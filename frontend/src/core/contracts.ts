@@ -3,6 +3,11 @@ export type Franja = "mati" | "tarda" | "nit" | "matinada";
 export type Speed = 0 | 1 | 2 | 4;
 export type ColectivoId = "joves" | "gent_gran" | "families" | "comerciants" | "dones_nit" | "mobilitat_reduida" | "nouvinguts" | "estudiants";
 export type LayerId = "noise" | "light" | "activity" | "cleanliness" | "accessibility" | "traffic";
+/** Economy layers (task 020): computed by engine/land.ts, drawn like any other heatmap (0–100). */
+export type EconomyLayerId = "landValue" | "wealth";
+export type MapLayerId = LayerId | EconomyLayerId;
+/** Household wealth of a residential building. It comes only from the player's decisions (wages, land value, rent), never from a district name. */
+export type Wealth = "baixa" | "mitjana" | "alta";
 export type NeedId = "quiet" | "safety" | "activity" | "accessibility" | "cleanliness" | "mobility";
 export type TileType = "grass" | "water" | "road" | "bridge" | "hill" | "park" | "building" | "zone";
 export type RoadType = "carrer" | "avinguda" | "vianants";
@@ -64,6 +69,8 @@ export interface Building {
   facing?: Side;
   /** Stable per-building seed for visual variety (archetype, colours, roof). Render derives it from uid if missing. */
   variant?: number;
+  /** Residential only (task 020). Missing on old saves: engine assigns it. */
+  wealth?: Wealth;
   residents: number;
   jobs: number;
   occupancy: number;
@@ -224,6 +231,8 @@ export interface Policy {
   incomePerMinute: number;
   unlockMilestone: MilestoneId;
   effects: PolicyEffects;
+  /** Task 020: housing policies. `rentMultiplier` scales every rent; `lowIncomeSupport` adds to the income index of "baixa" households. */
+  economy?: { rentMultiplier?: number; lowIncomeSupport?: number };
   weekdays: number[];
   periods: Franja[];
 }
@@ -238,6 +247,8 @@ export interface ConflictOption {
   text: string;
   cost: number;
   action: OptionAction;
+  /** Task 020: choosing this option also activates this policy (engine validates it and charges it as usual). */
+  policyId?: string;
 }
 
 export interface Conflict {
@@ -356,6 +367,8 @@ export interface DirectorRequest {
   context: CityContext;
   protagonists: Array<Protagonist>;
   pastConflicts: Array<ResolvedConflict>;
+  /** Task 020: theme the engine detected (e.g. "lloguers": households displaced by rents). The AI must build the conflict around it. */
+  focus?: string | null;
 }
 
 export interface DirectorResponse {
@@ -508,6 +521,10 @@ export interface GameState {
   milestone: MilestoneId;
   indicators: CityIndicators;
   happinessHistory: Array<HappinessHistoryEntry>;
+  /** Task 020: tax rate per zone, in % (default 10). Missing on old saves. */
+  taxes?: Record<ZoneType, number>;
+  /** Task 020: households that left because they could not pay the rent (newest last, trimmed to 20). */
+  displacements?: Array<{ day: number; cell: Cell; households: number }>;
 }
 
 export interface BuildPreview {
@@ -519,7 +536,7 @@ export interface BuildPreview {
 }
 
 export interface Heatmap {
-  layer: LayerId | null;
+  layer: MapLayerId | null;
   perspective: Perspective | null;
   values: Array<number>;
   width: number;
@@ -590,4 +607,38 @@ export interface BalanceConfig {
   protests: { durationPeriods: number; blocksTraffic: boolean; blocksCommerce: boolean };
   chronicle: { intervalDays: number; decisionCount: number; voiceCount: number };
   render: { maximumVisibleAgents: number };
+  /** Task 020: land value, rent, wages, wealth, taxes and levelling up. See docs/BALANCE.md. */
+  land: LandBalance;
+}
+
+/** Task 020 balance. Land value is 0–100; rent and income are indices (1 ≈ a typical household). */
+export interface LandBalance {
+  base: number;
+  /** Bonus at the source, fading linearly to 0 at `radius` cells. */
+  sources: Record<"park" | "service" | "busStop" | "river" | "landmark", { bonus: number; radius: number }>;
+  centre: { bonus: number; radius: number };
+  /** Points subtracted per layer point: noise, traffic and dirt (50 − cleanliness, if positive). */
+  penalties: { noise: number; traffic: number; dirt: number };
+  /** Rent index = rentMin + landValue / 100 · rentSpan (× density factor). */
+  rentMin: number;
+  rentSpan: number;
+  rentPerDensity: number;
+  /** €/month shown on the building card for a rent index of 1. */
+  rentEuros: number;
+  /** Wage index by job type: shops, workshops (work density 1), offices (work density 2–3). */
+  wages: { commercial: number; workshop: number; office: number };
+  schoolWageBonus: number;
+  schoolRadius: number;
+  /** Household income index multiplier by wealth. */
+  wealthIncome: Record<Wealth, number>;
+  /** Residential tax multiplier by wealth. */
+  wealthTax: Record<Wealth, number>;
+  /** A household can pay when income ≥ rent · affordability. */
+  affordability: number;
+  /** Taxes in %: default, bounds, demand points lost per point above default (gained below). */
+  taxes: { default: number; min: number; max: number; demandPerPoint: number; workTaxPerJobPerSecond: number };
+  /** Land value needed to reach density 2 and 3; a building drops one level below `value − downgradeMargin`. */
+  levelUp: { density2: number; density3: number; downgradeMargin: number; serviceRadius: number };
+  /** Households displaced per building that cannot pay, recent displacements that open the rent conflict, group delta per event. */
+  displacement: { shareLeaving: number; conflictHouseholds: number; windowDays: number; groupDelta: number };
 }

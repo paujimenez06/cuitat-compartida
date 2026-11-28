@@ -34,5 +34,7 @@ export function createGame(map: MapData, config: EngineConfig = defaultConfig): 
     indicators: { coexistence: general, perceivedSafety: 50, noise: 0, cleanliness: 50,
       mobility: 50, inclusion: general, publicSpaceUse: 0, activity: 0, cost: 0 },
     happinessHistory: [],
+    taxes: { residential: config.balance.land.taxes.default, commercial: config.balance.land.taxes.default, work: config.balance.land.taxes.default },
+    displacements: [],
   };
 }

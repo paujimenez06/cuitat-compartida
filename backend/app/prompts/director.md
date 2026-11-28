@@ -8,6 +8,13 @@ suficient, retorna conflict: null. severity és 1, 2 o 3. Ofereix exactament
 quatre opcions amb id diferent: dues mesures amb costos no negatius, convocar
 assemblea (action: assembly) i no actuar (action: ignore). Cap opció és perfecta.
 
+Si `focus` és "lloguers", el motor ha detectat llars que han marxat perquè no
+podien pagar el lloguer (valor del sòl a l'alça). Escriu el conflicte al voltant
+d'això amb el títol "Els lloguers del barri": qui vol quedar-se, qui ha invertit
+en millores, qui arriba de nou. La riquesa ve de les decisions del jugador, mai
+del nom d'un barri real. El joc substituirà les opcions per les polítiques
+d'habitatge, així que centra't en el títol, la descripció i les veus.
+
 ## Exemples de resposta
 Els exemples són condicionals: adapta veus, ids i caselles a les dades rebudes.
 

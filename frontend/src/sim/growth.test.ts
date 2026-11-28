@@ -32,6 +32,10 @@ function satisfiedTown() {
     building("employment", "work", 0, 1000),
   ];
   value.config.balance.time.daySeconds = 10;
+  // Task 020 land rules are tested separately: here a school is nearby and any land value is enough.
+  value.config.balance.land.levelUp.density2 = 0;
+  value.config.balance.land.levelUp.density3 = 0;
+  value.state.items.push({ uid: "school-1", itemId: "school", cell: { x: 5, y: 4 } });
   return value;
 }
 

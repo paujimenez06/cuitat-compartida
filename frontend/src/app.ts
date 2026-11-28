@@ -1,7 +1,7 @@
 import { balance, catalog, map, milestones, policies } from './config';
-import type { BuildPreview, CatalogItem, Cell, LayerId, Perspective, ViewAdapter } from './core/contracts';
+import type { BuildPreview, CatalogItem, Cell, MapLayerId, Perspective, ViewAdapter, ZoneType } from './core/contracts';
 import { EventBus } from './core/events';
-import { Engine, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
+import { Engine, buildingEconomy, getEconomy, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
 import { straightLine } from './engine/grid';
 import { ThreeView } from './render/ThreeView';
 import { GameUI, LAYER_NAMES, money } from './ui/GameUI';
@@ -14,7 +14,7 @@ import { connectConvivencia } from './app/convivencia';
 import demoSave from './demo/demo-save.json';
 import { DEMO_TERRACE_CELL } from './demo/buildDemoSave';
 import { GROUP_LABELS } from './ui/labels';
-import { computeDemand, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones, zoneCellsAlongRoad } from './sim';
+import { computeDemand, levelUpNeeds, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones, zoneCellsAlongRoad } from './sim';
 import { applyDemolish, demolishCells, demolishTarget, describeDemolish, forecastDemolish, type DemolishTarget } from './app/demolish';
 import { createCityFixture } from './app/fixtures';
 
@@ -53,7 +53,7 @@ export function startGame(): GameSession {
   let pending: { item: CatalogItem | null; cells: Cell[] } | null = null;
   let pendingPreview: BuildPreview | null = null;
   let offDrag: (() => void) | null = null;
-  let layer: LayerId | null = null, perspective: Perspective | null = null;
+  let layer: MapLayerId | null = null, perspective: Perspective | null = null;
   let qualityLow = false, frame = 0, last = performance.now(), lastUI = 0, lastSavedDay = engine.state.time.day;
   let dirty = true, allDirty = true, roadsDirty = true, itemsDirty = true, buildingsDirty = true, zonesDirty = true;
   let frames = 0, fpsStart = last;
@@ -184,7 +184,13 @@ export function startGame(): GameSession {
       engine.loadGame({ getItem: () => initialSave, setItem: () => {} });
       mandate = makeMandate(); lastSavedDay = engine.state.time.day; save(true); updateUI();
     },
-    mandate: () => mandate.launch(), addBusStop: addStop, decisionClosed: () => engine.resume('decision'),
+    mandate: () => mandate.launch(), addBusStop: addStop,
+    previewTaxes: (taxes: Record<ZoneType, number>) => {
+      const copy = { ...engine.state, taxes };
+      return { incomePerMinute: getEconomy(copy, engine.config, { busLineCount: engine.state.busLines.length }).net * 60,
+        demand: computeDemand(copy, engine.config.balance.land.taxes) };
+    },
+    setTaxes: (taxes: Record<ZoneType, number>) => { engine.setTaxes(taxes); updateUI(); ui.notify('Impostos actualitzats.'); }, decisionClosed: () => engine.resume('decision'),
     createBus: () => {
       const busStop = catalog.find(item => item.id === 'bus_stop')!;
       if (!isUnlocked(busStop.unlockMilestone, engine.state.milestone)) { ui.notify('Les línies de bus es desbloquegen a Vila.'); return; }
@@ -238,7 +244,10 @@ export function startGame(): GameSession {
   let mandate = makeMandate();
   const refreshHeat = (): void => {
     if (perspective) view.setHeatmap(perspectiveHeatmap(baseMap, engine.state, perspective));
-    else if (layer) {
+    else if (layer === 'landValue' || layer === 'wealth') {
+      const grid = layer === 'landValue' ? engine.landValue() : engine.wealthGrid();
+      view.setHeatmap({ layer, perspective: null, values: Array.from(grid.values), width: grid.width, height: grid.height });
+    } else if (layer) {
       const grid = engine.computeLayers(engine.state.time.period, { traffic: city.traffic });
       view.setHeatmap({ layer, perspective: null, values: Array.from(grid[layer]), width: grid.width, height: grid.height });
     } else view.setHeatmap(null);
@@ -272,7 +281,13 @@ export function startGame(): GameSession {
       else showPlacement(tool, [cell], true);
     } else if (!tool) {
       const building = engine.state.buildings.find(building => cellKey(building.cell) === cellKey(cell));
-      if (building) ui.showBuilding(building);
+      if (building) {
+        const land = engine.landValue();
+        const economy = buildingEconomy(building, land, engine.state, engine.config);
+        ui.showBuilding(building, { landValue: economy.landValue, rentEuros: economy.rentEuros, incomeEuros: economy.incomeEuros,
+          wealth: building.zone === 'residential' ? economy.wealth : null, canPay: economy.canPay,
+          needs: levelUpNeeds(building, baseMap, engine.state, engine.config, land).map(need => need.text) });
+      }
     }
   }));
   listeners.push(view.onProtagonistTap(id => { cancel(); ui.showProtagonist(id); updateUI(); }));
@@ -286,6 +301,8 @@ export function startGame(): GameSession {
     bus.on('buildingsChanged', () => { buildingsDirty = zonesDirty = true; markChanged(); }),
     bus.on('policyActivated', markChanged), bus.on('policyDeactivated', markChanged), bus.on('reactionsReceived', markChanged),
     bus.on('gameLoaded', () => { allDirty = true; markChanged(); }),
+    bus.on('taxesChanged', markChanged),
+    bus.on('householdsDisplaced', ({ households }) => ui.notify(`${households} llars han hagut de marxar perquè no podien pagar el lloguer.`)),
     bus.on('periodChanged', ({ current }) => { view.setPeriod(current); markChanged(); }),
     bus.on('timeTick', () => { if (engine.state.time.day > lastSavedDay) { lastSavedDay = engine.state.time.day; save(true); } }),
     bus.on('layerSelected', value => { layer = value; if (value) perspective = null; ui.setLegend(value ? LAYER_NAMES[value] : null, value === 'noise' || value === 'traffic'); markChanged(); }),

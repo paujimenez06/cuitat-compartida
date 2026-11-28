@@ -1,4 +1,4 @@
-import type { Side, ActivePolicy, Cell, DecisionRecord, Franja, GameState, PlacedItem, Policy, PolicyScope, Road } from '../core/contracts';
+import type { Side, ActivePolicy, Cell, DecisionRecord, Franja, GameState, PlacedItem, Policy, PolicyScope, Road, ZoneType } from '../core/contracts';
 import { defaultConfig, type EngineConfig } from './state';
 
 export interface EconomyOptions { eventActive?: boolean; busLineCount?: number }
@@ -20,12 +20,19 @@ export function getEconomy(state: GameState, config: EngineConfig = defaultConfi
   // Mutate the shared array: Engine also calculates rates through shallow average-state snapshots.
   incomeModifiers.splice(0, incomeModifiers.length, ...activeIncomeModifiers);
   const rates = config.balance.economy;
-  const population = state.buildings.reduce((sum, building) => sum + building.residents, 0);
-  let gross = population * rates.residentTaxPerSecond;
+  // Task 020: each zone pays its tax rate (default 10 % = the original rates); richer households pay more.
+  const land = config.balance.land;
+  const taxes = { residential: land.taxes.default, commercial: land.taxes.default, work: land.taxes.default, ...(state.taxes ?? {}) };
+  const ratio = (zone: keyof typeof taxes) => taxes[zone] / land.taxes.default;
+  let gross = 0;
   let maintenance = state.roads.length * rates.roadMaintenancePerCellPerSecond
     + (options.busLineCount ?? 0) * rates.busLineMaintenancePerSecond;
   for (const building of state.buildings) {
-    if (building.zone === 'commercial') gross += rates.commercialTaxPerSecond * building.occupancy;
+    if (building.zone === 'residential' || building.zone === 'commercial')
+      gross += building.residents * rates.residentTaxPerSecond * ratio('residential') * land.wealthTax[building.wealth ?? 'mitjana'];
+    if (building.zone === 'commercial') gross += rates.commercialTaxPerSecond * building.occupancy * ratio('commercial');
+    if (building.zone === 'work') gross += land.taxes.workTaxPerJobPerSecond * building.jobs * building.occupancy * ratio('work')
+      * (building.density === 1 ? land.wages.workshop : land.wages.office);
   }
   for (const placed of state.items) {
     const item = config.catalog.find(item => item.id === placed.itemId);
@@ -121,4 +128,18 @@ export function deactivatePolicy(state: GameState, id: string, config: EngineCon
   state.activePolicies.splice(index, 1);
   record(state, 'deactivatePolicy', `Política desactivada: ${policy.name}`);
   return true;
+}
+
+/** Task 020: set the tax rate (%) of each zone, clamped to the balance bounds. */
+export function setTaxes(state: GameState, taxes: Partial<Record<ZoneType, number>>, config: EngineConfig = defaultConfig): Record<ZoneType, number> {
+  const bounds = config.balance.land.taxes;
+  const current = { residential: bounds.default, commercial: bounds.default, work: bounds.default, ...(state.taxes ?? {}) };
+  for (const zone of ['residential', 'commercial', 'work'] as const) {
+    const value = taxes[zone];
+    if (value !== undefined && Number.isFinite(value)) current[zone] = Math.round(Math.min(bounds.max, Math.max(bounds.min, value)));
+  }
+  const changed = JSON.stringify(current) !== JSON.stringify(state.taxes ?? null);
+  state.taxes = current;
+  if (changed) record(state, 'setTaxes', `Impostos: residencial ${current.residential} %, comercial ${current.commercial} %, treball ${current.work} %`);
+  return current;
 }

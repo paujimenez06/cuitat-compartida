@@ -68,3 +68,12 @@
 .demo-panel{pointer-events:auto;position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 64px);display:grid;gap:6px;z-index:20;opacity:.9}
 .demo-panel button{font:600 13px Inter,system-ui,sans-serif;padding:8px 12px;min-height:36px;border-radius:10px;border:1px solid #c9bfa8;background:#fbf8f1;color:#1f2b2f;cursor:pointer;text-align:left}
 .demo-panel button:hover{border-color:#3f5a4c}
+/* Task 020: building economy and taxes. */
+.game-finances { cursor:pointer; border-radius:6px; }
+.game-finances:hover, .game-finances:focus-visible { background:rgba(0,0,0,.05); outline:none; }
+.game-building-economy { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin:8px 0; font-size:12px; }
+.game-building-economy dt { color:var(--muted, #666); }
+.game-building-economy dd { margin:0; font-weight:600; text-align:right; }
+.game-building-needs { margin:4px 0 0; padding-left:18px; font-size:12px; }
+.game-select-label input[type=range] { width:100%; }
+.game-tax-forecast p { margin:2px 0; font-size:12px; }

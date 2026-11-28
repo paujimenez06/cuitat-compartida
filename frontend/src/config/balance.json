@@ -108,5 +108,80 @@
   },
   "render": {
     "maximumVisibleAgents": 150
+  },
+  "land": {
+    "base": 35,
+    "sources": {
+      "park": {
+        "bonus": 18,
+        "radius": 4
+      },
+      "service": {
+        "bonus": 10,
+        "radius": 5
+      },
+      "busStop": {
+        "bonus": 8,
+        "radius": 4
+      },
+      "river": {
+        "bonus": 12,
+        "radius": 5
+      },
+      "landmark": {
+        "bonus": 12,
+        "radius": 6
+      }
+    },
+    "centre": {
+      "bonus": 15,
+      "radius": 18
+    },
+    "penalties": {
+      "noise": 0.3,
+      "traffic": 0.2,
+      "dirt": 0.6
+    },
+    "rentMin": 0.4,
+    "rentSpan": 0.8,
+    "rentPerDensity": 0.1,
+    "rentEuros": 600,
+    "wages": {
+      "commercial": 0.9,
+      "workshop": 1.0,
+      "office": 1.3
+    },
+    "schoolWageBonus": 0.15,
+    "schoolRadius": 8,
+    "wealthIncome": {
+      "baixa": 0.8,
+      "mitjana": 1.0,
+      "alta": 1.5
+    },
+    "wealthTax": {
+      "baixa": 0.8,
+      "mitjana": 1.0,
+      "alta": 1.4
+    },
+    "affordability": 1.0,
+    "taxes": {
+      "default": 10,
+      "min": 0,
+      "max": 25,
+      "demandPerPoint": 2.5,
+      "workTaxPerJobPerSecond": 0.01
+    },
+    "levelUp": {
+      "density2": 40,
+      "density3": 60,
+      "downgradeMargin": 10,
+      "serviceRadius": 6
+    },
+    "displacement": {
+      "shareLeaving": 0.3,
+      "conflictHouseholds": 6,
+      "windowDays": 2,
+      "groupDelta": -2
+    }
   }
 }

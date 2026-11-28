@@ -1,4 +1,4 @@
-import type { Building, CatalogCategory, CatalogItem, Cell, GameState, LayerId, NeedWeights, Perspective, Policy, Speed, ZoneType } from '../core/contracts';
+import type { Building, CatalogCategory, CatalogItem, Cell, GameState, MapLayerId, NeedWeights, Wealth, Perspective, Policy, Speed, ZoneType } from '../core/contracts';
 import { EventBus } from '../core/events';
 import { HappinessBar } from './HappinessBar';
 import { IndicatorsPanel } from './IndicatorsPanel';
@@ -12,7 +12,9 @@ import './game.css';
 const CATEGORIES: Array<[CatalogCategory, string]> = [['roads','Carrers'],['zones','Zones'],['services','Serveis'],['furniture','Mobiliari'],['transport','Transport'],['policies','Polítiques']];
 const MILESTONES = ['poble','vila','ciutat_petita','ciutat','capital'];
 const MILESTONE_NAMES = ['Poble','Vila','Ciutat petita','Ciutat','Capital'];
-export const LAYER_NAMES: Record<LayerId,string> = {noise:'Soroll',light:'Llum',activity:'Activitat',cleanliness:'Neteja',accessibility:'Accessibilitat',traffic:'Trànsit'};
+export const LAYER_NAMES: Record<MapLayerId,string> = {noise:'Soroll',light:'Llum',activity:'Activitat',cleanliness:'Neteja',accessibility:'Accessibilitat',traffic:'Trànsit',landValue:'Valor del sòl',wealth:'Riquesa'};
+const WEALTH_NAMES: Record<Wealth,string> = {baixa:'Renda baixa',mitjana:'Renda mitjana',alta:'Renda alta'};
+const ZONE_TAX_NAMES: Record<ZoneType,string> = {residential:'Residencial',commercial:'Comercial',work:'Treball'};
 const PERIOD_NAMES = {mati:'Matí',tarda:'Tarda',nit:'Nit',matinada:'Matinada'};
 const DAYS = ['Dilluns','Dimarts','Dimecres','Dijous','Divendres','Dissabte','Diumenge'];
 const ICONS: Record<string,string> = {carrer:'━',avinguda:'═',vianants:'♟',bike_lane:'♧',residential:'⌂',commercial:'▥',work:'▤',bench:'▰',backrest_bench:'▰',streetlight:'☼',bin:'♜',tree:'♠',small_park:'♣',bus_stop:'▣',ramp:'◩',public_toilet:'WC',terrace:'☕',playground:'⚑',fountain:'♒',school:'⌂',market:'▥',dog_park:'♧',scooter_parking:'▥',bridge:'⌒',purple_point:'●',civic_center:'⌂',skatepark:'⌁',event_stage:'♫'};
@@ -34,6 +36,14 @@ export interface UIActions {
   createBus():void;
   removeBus(id:string):void;
   decisionClosed?():void;
+  /** Task 020: forecast for some tax rates (income €/min and R/C/T demand), and apply them. */
+  previewTaxes?(taxes:Record<ZoneType,number>):TaxPreview;
+  setTaxes?(taxes:Record<ZoneType,number>):void;
+}
+export interface TaxPreview { incomePerMinute:number; demand:Record<ZoneType,number> }
+/** Task 020: economy of the tapped building (supplied by the app). */
+export interface BuildingInfo {
+  landValue:number; rentEuros:number; incomeEuros:number; wealth:Wealth|null; canPay:boolean; needs:string[];
 }
 export interface DecisionPreview {
   title:string;
@@ -73,7 +83,7 @@ export class GameUI {
   private toolId:string|null=null;
   private paletteSignature='';
   private panelKind='';
-  private selectedLayer:LayerId|null=null;
+  private selectedLayer:MapLayerId|null=null;
   private selectedPerspective:Perspective|null=null;
   private protagonistId:string|null=null;
   private toastTimer:ReturnType<typeof setTimeout>|undefined;
@@ -89,6 +99,9 @@ export class GameUI {
     this.hud.setAttribute('aria-label','Estat de la ciutat');
     const finances=element('div','game-stat');finances.setAttribute('aria-label','Pressupost');
     this.balance.dataset.stat='money';this.income.dataset.stat='income';finances.append(this.balance,this.income);
+    finances.setAttribute('role','button');finances.tabIndex=0;finances.title='Impostos i pressupost';finances.classList.add('game-finances');
+    finances.addEventListener('click',()=>this.showTaxes(),{signal:this.abort.signal});
+    finances.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')this.showTaxes();},{signal:this.abort.signal});
     const population=element('div','game-stat');population.setAttribute('aria-label','Població');
     this.population.dataset.stat='population';population.append(this.population,this.milestone);
     const happiness=element('div','game-happiness');
@@ -224,10 +237,55 @@ export class GameUI {
     this.sheetFooter.append(button('Cancel·lar','',()=>this.actions.cancel()),create);
   }
   showProtagonist(id:string):void{this.openSheet('El veïnat','protagonist');this.protagonistId=id;this.person.mount(this.sheetBody);}
-  showBuilding(building:Building):void{
+  showBuilding(building:Building,info?:BuildingInfo):void{
     this.openSheet('Un lloc de la ciutat','building');
-    const zone={residential:'Residencial',commercial:'Comercial',work:'Treball'}[building.zone];
-    this.sheetBody.append(element('h3','',zone),element('p','',`Densitat ${building.density} · ${building.residents} habitants · ${building.jobs} llocs de treball`),meter('Satisfacció',building.satisfaction));
+    const zone={residential:'Residencial',commercial:'Comercial',work:building.density===1?'Taller':'Oficines'}[building.zone];
+    this.sheetBody.append(element('h3','',`${zone} · nivell ${building.density}`),element('p','',`${building.residents} habitants · ${building.jobs} llocs de treball`),meter('Satisfacció',building.satisfaction));
+    if(!info)return;
+    this.sheetBody.append(meter('Valor del sòl',info.landValue));
+    const money=(value:number)=>`${value.toLocaleString('ca-ES')} €/mes`;
+    if(building.zone==='residential'){
+      const rows=element('dl','game-building-economy');
+      for(const [label,value] of [['Lloguer',money(info.rentEuros)],['Ingressos de la llar',money(info.incomeEuros)],['Llars',info.wealth?WEALTH_NAMES[info.wealth]:'—']])rows.append(element('dt','',label),element('dd','',value));
+      this.sheetBody.append(rows);
+      if(!info.canPay)this.sheetBody.append(element('p','game-error','Moltes llars no poden pagar el lloguer: algunes hauran de marxar.'));
+      const title=element('h4','',info.needs.length?'Què li falta per pujar de nivell':'Pot pujar de nivell');
+      const list=element('ul','game-building-needs');
+      for(const need of info.needs)list.append(element('li','',need));
+      this.sheetBody.append(title,list);
+    } else this.sheetBody.append(element('p','',`Sou: ${money(info.incomeEuros)} per lloc de treball`));
+  }
+  /** Task 020: one slider per zone, with the forecast ▲▼ against the current rates before applying. */
+  showTaxes():void{
+    if(!this.actions.previewTaxes||!this.actions.setTaxes)return;
+    this.openSheet('Impostos','taxes');this.toolHint.hidden=true;
+    const current={residential:10,commercial:10,work:10,...(this.state.taxes??{})};
+    const next={...current};
+    const base=this.actions.previewTaxes(current);
+    const forecast=element('div','game-tax-forecast');forecast.setAttribute('aria-live','polite');
+    const arrow=(delta:number,good:boolean)=>Math.abs(delta)<0.5?'=':(delta>0)===good?'▲':'▼';
+    const update=()=>{
+      const preview=this.actions.previewTaxes!(next);
+      const income=preview.incomePerMinute-base.incomePerMinute;
+      forecast.replaceChildren(element('p','',`Ingressos: ${arrow(income,true)} ${income>=0?'+':''}${Math.round(income)} €/min`));
+      for(const zone of ['residential','commercial','work'] as const){
+        const delta=preview.demand[zone]-base.demand[zone];
+        forecast.append(element('p','',`Demanda ${ZONE_TAX_NAMES[zone].toLowerCase()}: ${arrow(delta,true)} ${delta>=0?'+':''}${Math.round(delta)}`));
+      }
+      apply.disabled=JSON.stringify(next)===JSON.stringify(current);
+    };
+    for(const zone of ['residential','commercial','work'] as const){
+      const label=element('label','game-select-label',ZONE_TAX_NAMES[zone]);
+      const value=element('output','',`${next[zone]} %`);
+      const slider=element('input');slider.type='range';slider.min='0';slider.max='25';slider.step='1';slider.value=String(next[zone]);
+      slider.setAttribute('aria-label',`Impost ${ZONE_TAX_NAMES[zone].toLowerCase()}`);
+      slider.addEventListener('input',()=>{next[zone]=Number(slider.value);value.textContent=`${next[zone]} %`;update();});
+      label.append(slider,value);this.sheetBody.append(label);
+    }
+    this.sheetBody.append(forecast,element('p','cc-note','Més impostos donen més ingressos però menys ganes de venir a viure o obrir negocis. Les llars amb més renda paguen més.'));
+    const apply=button('Aplicar','game-primary',()=>{this.actions.setTaxes!({...next});this.closePanels();});
+    this.sheetFooter.append(button('Cancel·lar','',()=>this.closePanels()),apply);
+    update();
   }
   private readonly panelProviders:Record<string,(body:HTMLElement)=>void>={};
   /** Let the game fill the Conflictes / La Xarxa tabs (convivencia, task 008). */
@@ -251,7 +309,7 @@ export class GameUI {
     for(const p of this.state.protagonists)perspectives.append(new Option(p.name,`protagonist:${p.id}`));
     layers.value=this.selectedLayer??'';
     perspectives.value=this.selectedPerspective?`${this.selectedPerspective.kind}:${this.selectedPerspective.id}`:'';
-    layers.addEventListener('change',()=>{perspectives.value='';this.bus.emit('perspectiveSelected',null);this.bus.emit('layerSelected',(layers.value||null) as LayerId|null);});
+    layers.addEventListener('change',()=>{perspectives.value='';this.bus.emit('perspectiveSelected',null);this.bus.emit('layerSelected',(layers.value||null) as MapLayerId|null);});
     perspectives.addEventListener('change',()=>{layers.value='';this.bus.emit('layerSelected',null);const [kind,id]=perspectives.value.split(':');this.bus.emit('perspectiveSelected',id?{kind,id} as Perspective:null);});
     label.append(layers);perspectiveLabel.append(perspectives);this.sheetBody.append(label,perspectiveLabel,element('p','cc-note','Cada mirada pondera les necessitats de manera diferent.'));
   }
