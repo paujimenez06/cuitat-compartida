@@ -21,6 +21,7 @@ import { createCityFixture } from './app/fixtures';
 import { UiRefresh } from './app/uiRefresh';
 import { FpsMeter, type DrawInfo } from './dev/fps';
 import { trackMissions } from './app/missions';
+import { installGameShortcuts } from './app/shortcuts';
 import { localWalkPoints, walkRequest, walkRoute, walker } from './app/walk';
 import { walk as aiWalk } from './ai';
 
@@ -55,7 +56,7 @@ export function startGame(): GameSession {
     engine.loadGame({ getItem: () => initialSave, setItem: () => {} });
     loadNotice = 'No s’ha pogut carregar la partida. Comencem de nou.';
   }
-  const view: ViewAdapter = new ThreeView();
+  const threeView = new ThreeView(); const view: ViewAdapter = threeView;
   view.initialize(stage, baseMap);
   let tool: CatalogItem | null = null, special: string | null = null;
   let pending: { item: CatalogItem | null; cells: Cell[] } | null = null;
@@ -434,7 +435,7 @@ export function startGame(): GameSession {
     if (placement.reason) { ui.notify(placement.reason); return; }
     if (decide(() => engine.buyItem(itemId, cell), { kind: 'placeItem', itemId, cell })) ui.notify(`${item.name} construït · ${money(item.cost)}`);
   }));
-  listeners.push(view.onCellTap(cell => {
+  const handleTap = (cell: Cell): void => {
     ui.root.dataset.lastCell = cellKey(cell);
     if (special === 'bus_line') { addStop(cell); return; }
     if (special === 'demolish') { showDemolish([cell], true); return; }
@@ -453,7 +454,12 @@ export function startGame(): GameSession {
             .map(cause => `${cause.icon} ${cause.text}`) : [] });
       }
     }
-  }));
+  };
+  listeners.push(view.onCellTap(handleTap));
+  // Task 027: a touch hold shows what is under the finger, even with a tool selected.
+  listeners.push(threeView.onCellLongPress(cell => { if (tool || special || pending) cancel(); handleTap(cell); }));
+  // Task 027: Espai, 1/2/3, Esc, Ctrl/Cmd+Z, L (camera keys live in render/cameraKeys.ts).
+  listeners.push(installGameShortcuts(window, ui, () => engine.state.time.speed, cancel));
   listeners.push(view.onProtagonistTap(id => { cancel(); ui.showProtagonist(id); bus.emit('protagonistOpened', { protagonistId: id }); updateUI(); }));
   // Task 015: tutorial missions (not in the jury demo).
   const missions = trackMissions(engine, completed => {
