@@ -9,7 +9,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 003 | [Motor: estado, tiempo, economía y capas](003-motor-tiempo-economia-capas.md) | engine (excepto grid.ts) | Integrada |
 | 007 | [IA en el backend](007-ia-backend.md) | backend | Integrada |
 | 005 | [Satisfacción, barras, indicadores y perspectivas](005-satisfaccion-barras-perspectivas.md) | engine (excepto grid.ts), ui | Integrada |
-| 004 | [Zonas, demanda y crecimiento](004-zonas-y-crecimiento.md) | sim, dev, ui/DemandBars | En curso (Codex) |
+| 004 | [Zonas, demanda y crecimiento](004-zonas-y-crecimiento.md) | sim, dev, ui/DemandBars | Integrada |
 | 006 | [Interfaz completa y juego conectado](006-interfaz-y-juego-conectado.md) | app, ui, main | Pendiente |
 | 008 | [Cliente de IA, conflictos, incidencias y organización ciudadana](008-ia-conflictos-incidencias.md) | ai, civic, tarjetas de ui | Pendiente |
 

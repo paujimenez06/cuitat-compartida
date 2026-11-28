@@ -3,6 +3,7 @@ import type {
   AgentSnapshot,
   CatalogItem,
   Cell,
+  GameState,
   Heatmap,
   MapData,
   Protagonist,
@@ -12,6 +13,15 @@ import type {
 import { COLECTIVOS } from "../core/contracts";
 import { EventBus } from "../core/events";
 import { canPlaceItem, canPlaceRoad, straightLine } from "../engine/grid";
+import { balance } from "../config";
+import {
+  computeDemand,
+  growthTick,
+  paintZones,
+  planZonePaint,
+  unpaintZones,
+} from "../sim";
+import { DemandBars } from "../ui/DemandBars";
 
 interface Walker {
   kind: AgentKind;
@@ -23,7 +33,7 @@ interface Walker {
 }
 const key = (cell: Cell): string => `${cell.x},${cell.y}`;
 
-/** Temporary street-neighbour walks; no economy, AI or traffic simulation. */
+/** Temporary zone-growth driver and street-neighbour walks; no Engine facade or traffic simulation. */
 export function createHarness(
   ui: HTMLElement,
   view: ViewAdapter,
@@ -37,8 +47,8 @@ export function createHarness(
   root.className = "harness";
   root.innerHTML = `
     <header class="topbar"><div class="identity"><span class="city-mark" aria-hidden="true">◈</span><div><h1>Ciutat Compartida</h1><p>El poble, al peu de la Seu</p></div></div>
-      <div class="view-actions" role="toolbar" aria-label="Vista del mapa"><button type="button" data-action="day" aria-pressed="false">☾ Nit</button><button type="button" data-action="heat" aria-pressed="false">◉ Soroll</button><button type="button" data-action="quality" aria-pressed="false">Qualitat alta</button></div></header>
-    <aside class="map-note"><span class="eyebrow">LLEIDA · EL POBLE</span><strong>Un lloc per compartir</strong><p>50 habitants · dues ribes<br>Una ciutat per fer créixer.</p></aside>
+      <div class="view-actions" role="toolbar" aria-label="Vista del mapa"><button type="button" data-action="growth-speed" aria-pressed="false">×4</button><button type="button" data-action="day" aria-pressed="false">☾ Nit</button><button type="button" data-action="heat" aria-pressed="false">◉ Soroll</button><button type="button" data-action="quality" aria-pressed="false">Qualitat alta</button></div></header>
+    <aside class="growth-stats" style="position:absolute;left:16px;top:85px;display:flex;align-items:center;gap:12px;background:#fbf8edf2;border:1px solid #d8d4c2;border-radius:10px;padding:5px 12px;color:#35524b;pointer-events:auto"><div style="font-size:11px"><strong data-stat="population" aria-label="Població" style="font-size:22px;font-variant-numeric:tabular-nums">50</strong> habitants<br><span data-stat="buildings">21</span> edificis</div><div data-stat="demand"></div></aside>
     <div class="map-status"><span class="status-dot"></span><span data-stat="status">Arrossega per moure’t · roda per apropar · botó dret per girar</span><output data-stat="fps" aria-label="Rendiment">— fps</output></div>
     <div class="heat-legend" hidden><span>Menys soroll</span><i></i><span>Més soroll</span></div><div class="toast" role="status" aria-live="polite"></div>
     <nav class="tools" role="toolbar" aria-label="Eines de construcció"></nav><label class="bridge-toggle"><input type="checkbox" data-action="bridges"> Permetre ponts</label>`;
@@ -60,6 +70,17 @@ export function createHarness(
   const bridges = root.querySelector<HTMLInputElement>(
     '[data-action="bridges"]',
   )!;
+  const speedButton = root.querySelector<HTMLButtonElement>(
+    '[data-action="growth-speed"]',
+  )!;
+  const populationLabel = root.querySelector<HTMLElement>(
+    '[data-stat="population"]',
+  )!;
+  const buildingLabel = root.querySelector<HTMLElement>(
+    '[data-stat="buildings"]',
+  )!;
+  const demandBars = new DemandBars();
+  demandBars.mount(root.querySelector<HTMLElement>('[data-stat="demand"]')!);
   const roads = new Map(
     map.initialRoads.map((road) => [key(road.cell), structuredClone(road)]),
   );
@@ -67,6 +88,76 @@ export function createHarness(
     initialPeople = people.filter(
       (person) => person.unlockMilestone === "poble",
     );
+  // Immutable terrain stays separate from the view's temporary occupancy mask.
+  const terrainMap = structuredClone(map);
+  const simulationConfig = { balance, catalog };
+  const simulation: GameState = {
+    version: 1,
+    time: { day: 0, dayOfWeek: 0, dayProgress: 0, period: "mati", speed: 1 },
+    money: balance.economy.initialMoney,
+    roads: [...roads.values()],
+    items,
+    zones: [],
+    buildings: structuredClone(map.initialBuildings),
+    activePolicies: [],
+    protagonists: initialPeople,
+    happiness: {
+      general: 60,
+      byGroup: Object.fromEntries(
+        COLECTIVOS.map((id) => [id, 60]),
+      ) as GameState["happiness"]["byGroup"],
+      byProtagonist: Object.fromEntries(
+        initialPeople.map((person) => [person.id, 60]),
+      ),
+    },
+    groupModifiers: {},
+    incomeModifiers: [],
+    activeConflicts: [],
+    resolvedConflicts: [],
+    incidents: [],
+    petitions: [],
+    protests: [],
+    decisions: [],
+    randomSeed: 2026,
+    milestone: "poble",
+    happinessHistory: [],
+    indicators: {
+      coexistence: 60,
+      perceivedSafety: 50,
+      noise: 0,
+      cleanliness: 50,
+      mobility: 50,
+      inclusion: 60,
+      publicSpaceUse: 0,
+      activity: 0,
+      cost: 0,
+    },
+  };
+  let gameSecondsElapsed = 0;
+  const updateGrowthHud = (): void => {
+    const population = simulation.buildings.reduce(
+      (total, building) => total + building.residents,
+      0,
+    );
+    populationLabel.textContent = String(population);
+    buildingLabel.textContent = String(simulation.buildings.length);
+    status.dataset.buildingCount = String(simulation.buildings.length);
+    status.dataset.zoneCount = String(simulation.zones.length);
+    demandBars.update(computeDemand(simulation));
+  };
+  const paintSimulation = (): void => {
+    const built = new Set(
+      simulation.buildings.map((building) => key(building.cell)),
+    );
+    view.paintZones(
+      simulation.zones.filter((zone) => !built.has(key(zone.cell))),
+    );
+    view.paintBuildings(simulation.buildings);
+    for (const building of simulation.buildings)
+      map.tiles[building.cell.y * map.width + building.cell.x] = "building";
+    updateGrowthHud();
+  };
+  updateGrowthHud();
   let tool: CatalogItem | null = null,
     unsubscribeDrag: (() => void) | null = null;
   let night = false,
@@ -141,7 +232,49 @@ export function createHarness(
   };
   const updateHeat = (): void =>
     view.setHeatmap(heatVisible ? noiseMap() : null);
-  const previewRoad = (start: Cell, end: Cell, done: boolean): void => {
+  const previewTrace = (start: Cell, end: Cell, done: boolean): void => {
+    if (tool?.zoneType) {
+      const cells = straightLine(start, end);
+      const plan = planZonePaint(
+        simulation,
+        terrainMap,
+        cells,
+        tool.zoneType,
+        simulationConfig,
+      );
+      const valid = plan.affordable && plan.zones.length > 0;
+      view.showBuildPreview({
+        itemId: tool.id,
+        cells: plan.zones.length ? plan.zones.map((zone) => zone.cell) : cells,
+        valid,
+        cost: plan.cost,
+        radius: 0,
+      });
+      status.textContent = `${plan.zones.length} caselles · ${plan.cost.toLocaleString("ca-ES")} €`;
+      if (!done) return;
+      view.showBuildPreview(null);
+      const painted = paintZones(
+        simulation,
+        terrainMap,
+        cells,
+        tool.zoneType,
+        simulationConfig,
+      );
+      if (!painted.length) {
+        notify(
+          plan.affordable
+            ? "Cal terra lliure a dues caselles o menys d’un carrer."
+            : "No hi ha prou diners per pintar totes les caselles.",
+        );
+        return;
+      }
+      paintSimulation();
+      bus.emit("zonePainted", { zones: painted });
+      notify(
+        `Zona pintada: ${painted.length} caselles. Els edificis creixeran segons la demanda.`,
+      );
+      return;
+    }
     if (!tool?.roadType) return;
     const cells = straightLine(start, end),
       valid = canPlaceRoad(map, cells, bridges.checked);
@@ -180,6 +313,9 @@ export function createHarness(
           : "road";
     }
     view.paintRoads([...roads.values()]);
+    simulation.roads = [...roads.values()];
+    unpaintZones(simulation, cells);
+    paintSimulation();
     updateHeat();
     syncCounts();
     bus.emit("roadDrawn", { roads: [...roads.values()] });
@@ -190,6 +326,9 @@ export function createHarness(
     ["carrer", "▤", "Carrer"],
     ["avinguda", "═", "Avinguda"],
     ["vianants", "⋮", "Vianants"],
+    ["residential", "R", "Residencial"],
+    ["commercial", "C", "Comercial"],
+    ["work", "T", "Treball"],
     ["streetlight", "☀", "Fanal"],
     ["bench", "▰", "Banc"],
     ["tree", "♠", "Arbre"],
@@ -224,15 +363,22 @@ export function createHarness(
             String(button.dataset.tool === (itemId ?? "move")),
           ),
         );
-      if (tool?.roadType) unsubscribeDrag = view.onStraightDrag(previewRoad);
-      status.textContent = tool?.roadType
-        ? "Arrossega per traçar un carrer recte"
-        : tool
-          ? "Toca una casella lliure al costat d’un carrer"
-          : "Arrossega per moure’t · dos dits per girar i fer zoom";
+      if (tool?.roadType || tool?.zoneType)
+        unsubscribeDrag = view.onStraightDrag(previewTrace);
+      status.textContent = tool?.zoneType
+        ? "Arrossega per pintar zones fins a dues caselles d’un carrer"
+        : tool?.roadType
+          ? "Arrossega per traçar un carrer recte"
+          : tool
+            ? "Toca una casella lliure al costat d’un carrer"
+            : "Arrossega per moure’t · dos dits per girar i fer zoom";
     }),
     view.onCellTap((cell) => {
       status.dataset.lastCell = key(cell);
+      if (tool?.zoneType) {
+        previewTrace(cell, cell, true);
+        return;
+      }
       if (!tool || tool.roadType) {
         status.textContent = `Casella ${cell.x}, ${cell.y}`;
         return;
@@ -271,8 +417,10 @@ export function createHarness(
         cell: { ...cell },
       };
       items.push(placed);
+      unpaintZones(simulation, cells);
       occupyItems();
       view.paintItems(items);
+      paintSimulation();
       syncCounts();
       bus.emit("constructionCompleted", placed);
       notify(`${tool.name}: col·locat.`);
@@ -316,14 +464,22 @@ export function createHarness(
       responses: ["sanction", "educate", "infrastructure", "ignore"],
     },
   ]);
-  view.paintZones([
-    { cell: { x: 9, y: 28 }, type: "residential" },
-    { cell: { x: 10, y: 28 }, type: "commercial" },
-    { cell: { x: 11, y: 28 }, type: "work" },
-  ]);
+  view.paintZones([]);
   view.showSpeechBubble("montse", "Una plaça viva de dia, i descans a la nit.");
   view.setPeriod("mati");
   view.setDayProgress(progress);
+  speedButton.addEventListener(
+    "click",
+    () => {
+      simulation.time.speed = simulation.time.speed === 4 ? 1 : 4;
+      speedButton.setAttribute(
+        "aria-pressed",
+        String(simulation.time.speed === 4),
+      );
+      status.dataset.growthSpeed = String(simulation.time.speed);
+    },
+    { signal: abort.signal },
+  );
   dayButton.addEventListener(
     "click",
     () => {
@@ -392,6 +548,38 @@ export function createHarness(
   const animate = (now: number): void => {
     const dt = Math.min(0.06, (now - last) / 1000);
     last = now;
+    const elapsed = dt * simulation.time.speed;
+    gameSecondsElapsed += elapsed;
+    const dayProgress =
+      (gameSecondsElapsed % balance.time.daySeconds) / balance.time.daySeconds;
+    simulation.time = {
+      ...simulation.time,
+      day: Math.floor(gameSecondsElapsed / balance.time.daySeconds),
+      dayOfWeek: Math.floor(gameSecondsElapsed / balance.time.daySeconds) % 7,
+      dayProgress,
+      period:
+        balance.time.periods[
+          Math.min(
+            balance.time.periods.length - 1,
+            Math.floor(dayProgress * balance.time.periods.length),
+          )
+        ],
+    };
+    const growth = growthTick(
+      simulation,
+      terrainMap,
+      elapsed,
+      simulationConfig,
+    );
+    if (
+      growth.created.length ||
+      growth.densified.length ||
+      growth.emptied.length ||
+      growth.reoccupied.length
+    ) {
+      paintSimulation();
+      bus.emit("buildingsChanged", { buildings: simulation.buildings });
+    }
     if (transition) {
       const t = Math.min(1, (now - transition.start) / 1400),
         smooth = t * t * (3 - 2 * t);
@@ -462,6 +650,7 @@ export function createHarness(
     abort.abort();
     unsubscribeDrag?.();
     unsubscribers.forEach((unsubscribe) => unsubscribe());
+    demandBars.destroy();
     root.remove();
   };
 }
