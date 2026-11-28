@@ -1,5 +1,32 @@
 # Game interface and happiness components
 
+## Structure (task 021)
+
+`GameUI.ts` only builds the screen regions and wires the parts; its public API is what `app.ts` uses.
+Each part lives in its own folder so tasks 022–026 can work in parallel without touching the same files.
+
+| File | Region | What it does |
+|---|---|---|
+| `GameUI.ts` | — | Composition root: creates the regions, mounts the components, forwards the public methods. Adds `closeAll()`, `toggleLayers()` and `notify(text, { priority })`. |
+| `shared.ts` | — | Constants (categories, milestones, layer names, icons), `button`/`utilityButton`, `money`, public types (`UIActions`, `DecisionPreview`, `BuildingInfo`…). |
+| `layout/Shell.ts` + `shell.css` | — | `.game-shell` root with the regions `top`, `left`, `overlay`, `bottom`, `right`, `toasts` (`display: contents`: layout-neutral). Base styles and palette variables. |
+| `styles/tokens.css` | — | Tokens of the new UI (UI-SPEC §3). Declared, not used yet. |
+| `hud/StatusBar.ts` | top | Money, population, happiness, R/C/T demand, date, festival chip, speed, skip. |
+| `hud/PanelTabs.ts` | top | Indicadors / Conflictes / La Xarxa / Capes tabs (task 022 replaces them with ☰ and 🔔). |
+| `toolbar/Toolbar.ts` | top + bottom | Category tabs, utility row, active-tool hint, undo and quality buttons. |
+| `toolbar/AssetDrawer.ts` | bottom | Cards of the open category (items or policies). |
+| `layers/Legend.ts` | left | Legend of the active layer. |
+| `layers/LayerRail.ts` | (panel) | Layer and "Veure la ciutat com…" pickers; remembers the selection. Task 024 turns it into the left rail. |
+| `missions/MissionCard.ts` | overlay | Tutorial mission card. |
+| `panels/PanelHost.ts` | right | The one side panel: `open(kind, title)` → `{ body, footer }`, `close()`, `current()`, `onClose(cleanup)`. |
+| `panels/context.ts` | — | `PanelContext`: what a panel needs from the UI. |
+| `panels/*Panel.ts` | right | Decision (forecast), bus, building, protagonist, walk, festival, taxes, reset, city (indicators / conflicts / feed). |
+| `notify/Toasts.ts` | toasts | Notices; `priority` is accepted and ignored until task 026. |
+
+**CSS order matters:** `GameUI.ts` imports `common` (components.css) and `layout/shell.css` first, so the cascade is the same as the old single `game.css`.
+
+**Tests:** `components.test.ts` runs in `happy-dom` (`/** @vitest-environment happy-dom */` at the top of the file; the other tests stay in Node). Run `npm test`.
+
 Plain TypeScript/HTML/CSS components with Catalan game text, without frameworks or Three.js. They are independent of `main.ts` and the game renderer.
 
 All four components expose `mount(container: HTMLElement)`, `update(data)` and `destroy()`. Updating before mounting is supported; remounting removes the previous root. `destroy` removes component nodes and their local listeners. Meter elements are reused across updates so CSS width/color transitions animate; reduced-motion preferences disable those transitions. Each meter has a numeric value and accessible name. Components render user text with `textContent`, never HTML injection.
@@ -12,11 +39,10 @@ The original renderer harness remains available at `/dev.html`, with its origina
 bootstrap copied to `dev-main.ts`; `dev/harness.ts` is unchanged. `/ui-preview.html`
 still opens the independent component preview described below.
 
-- `GameUI.ts`: DOM-only shell with HUD, catalog tabs, policy switches, city panels,
-  layer/perspective selectors, building detail, confirmation, notices and game controls.
+- `GameUI.ts`: composition root of the game interface (see "Structure (task 021)" below).
   It receives public `GameState`, economy and need data from the app. It does not
-  import the engine, renderer or simulation. Shared selections use `EventBus`.
-- `game.css`: styles scoped to `.game-shell`, including a 42 px HUD and scrollable
+  import the renderer or simulation. Shared selections use `EventBus`.
+- CSS: styles scoped to `.game-shell`, one file per component (task 021), including a 42 px HUD and scrollable
   catalogs and panels. At 844 × 390, panels are 30% wide and at most 54% high;
   their contents scroll while confirmation buttons remain visible. Opening a panel
   hides the catalog and closes the previous panel, including the happiness breakdown.

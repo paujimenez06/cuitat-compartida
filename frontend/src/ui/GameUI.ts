@@ -2,6 +2,9 @@
 // Its public API is what app.ts uses; each part lives in its own folder (hud/, toolbar/, layers/, panels/, notify/, missions/).
 import type { Building, CatalogCategory, CatalogItem, Cell, GameState, NeedWeights, Policy, WalkPoint, ZoneType } from '../core/contracts';
 import type { EventBus } from '../core/events';
+// CSS order matters (same cascade as the old game.css): shared components, then the shell, then each part.
+import './common';
+import './layout/shell.css';
 import { StatusBar } from './hud/StatusBar';
 import { PanelTabs } from './hud/PanelTabs';
 import { Shell } from './layout/Shell';
