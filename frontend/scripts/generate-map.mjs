@@ -4,14 +4,24 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const config = fileURLToPath(new URL("../src/config/", import.meta.url));
-const width = 64,
-  height = 48;
-const riverX = (y) => 44 - 0.55 * y + 2.2 * Math.sin(y / 5.5);
+// 96 × 72 (task 018). The poble, the Seu Vella hill and their coordinates do not move:
+// the map grows to the right and downwards.
+const width = 96,
+  height = 72;
+/** Centre line of the Segre: diagonal from the north-east to the south-west, gentle bends. */
+const riverX = (y) => 62 - 0.36 * y + 2.6 * Math.sin(y / 6);
+const RIVER_HALF = 2.1;
+/** Riverside walk (canalització): a 2-cell park strip along the starting bank. */
+const RIBERA = [RIVER_HALF, RIVER_HALF + 2];
+const GARDENY = { x: 12, y: 50, r: 5.5 };
 const tiles = Array.from({ length: width * height }, (_, index) => {
   const x = index % width,
     y = Math.floor(index / width);
-  if (Math.abs(x + 0.5 - riverX(y + 0.5)) < 1.9) return "water";
-  if (Math.hypot(x - 15, y - 12) < 5.8) return "hill";
+  const fromRiver = riverX(y + 0.5) - (x + 0.5); // > 0: starting bank (a)
+  if (Math.abs(fromRiver) < RIVER_HALF) return "water";
+  if (Math.hypot(x - 15, y - 12) < 5.8) return "hill"; // Seu Vella
+  if (Math.hypot(x - GARDENY.x, y - GARDENY.y) < GARDENY.r) return "hill"; // Gardeny
+  if (fromRiver >= RIBERA[0] && fromRiver < RIBERA[1]) return "park"; // riverside walk
   return "grass";
 });
 const cellKey = ({ x, y }) => `${x},${y}`;
@@ -107,48 +117,36 @@ const map = {
       cell: { x: 13, y: 10 },
       size: { width: 5, height: 4 },
     },
-  ],
-  districts: [
     {
-      id: "centre_historic",
-      name: "Centre Històric",
-      bank: "a",
-      cells: cellsWhere(({ x, y }) => x >= 4 && x <= 23 && y >= 19 && y <= 30),
-    },
-    {
-      id: "la_ribera",
-      name: "La Ribera",
-      bank: "a",
-      cells: cellsWhere(
-        ({ x, y }) =>
-          y >= 4 &&
-          y <= 42 &&
-          x + 0.5 < riverX(y + 0.5) - 2.2 &&
-          x + 0.5 > riverX(y + 0.5) - 6 &&
-          !(x >= 4 && x <= 23 && y >= 19 && y <= 30),
-      ),
-    },
-    {
-      id: "cappont",
-      name: "Cappont",
-      bank: "b",
-      cells: cellsWhere(
-        ({ x, y }) =>
-          y >= 5 &&
-          y <= 43 &&
-          x >= 4 &&
-          x <= 60 &&
-          x + 0.5 > riverX(y + 0.5) + 2.5,
-      ),
-    },
-    {
-      id: "ponent",
-      name: "Espai de creixement",
-      bank: "a",
-      cells: cellsWhere(({ x, y }) => x >= 2 && x <= 11 && y >= 33 && y <= 44),
+      id: "gardeny",
+      name: "Castell de Gardeny",
+      cell: { x: GARDENY.x - 2, y: GARDENY.y - 2 },
+      size: { width: 4, height: 3 },
     },
   ],
-  riverPath: Array.from({ length: 25 }, (_, i) => ({
+  // Names only: no district is described as anything (GDD 10.1).
+  districts: (() => {
+    const bankA = ({ x, y }) => riverX(y + 0.5) - (x + 0.5) >= RIVER_HALF;
+    const fromRiver = ({ x, y }) => riverX(y + 0.5) - (x + 0.5);
+    const centre = ({ x, y }) => x >= 4 && x <= 23 && y >= 19 && y <= 30;
+    const ribera = (cell) => bankA(cell) && fromRiver(cell) < 8 && !centre(cell);
+    const gardeny = ({ x, y }) => Math.hypot(x - GARDENY.x, y - GARDENY.y) < GARDENY.r + 6;
+    return [
+      { id: "centre_historic", name: "Centre Històric", bank: "a", cells: cellsWhere(centre) },
+      { id: "la_ribera", name: "La Ribera", bank: "a", cells: cellsWhere(ribera) },
+      {
+        id: "pardinyes", name: "Pardinyes", bank: "a",
+        cells: cellsWhere((cell) => bankA(cell) && !ribera(cell) && cell.y <= 17 && cell.x >= 22),
+      },
+      { id: "gardeny", name: "Gardeny", bank: "a", cells: cellsWhere((cell) => bankA(cell) && !ribera(cell) && gardeny(cell)) },
+      {
+        id: "creixement_sud", name: "Espai de creixement", bank: "a",
+        cells: cellsWhere((cell) => bankA(cell) && !ribera(cell) && !gardeny(cell) && cell.y >= 31),
+      },
+      { id: "cappont", name: "Cappont", bank: "b", cells: cellsWhere((cell) => fromRiver(cell) <= -RIVER_HALF - 0.5) },
+    ];
+  })(),
+  riverPath: Array.from({ length: height / 2 + 1 }, (_, i) => ({
     x: Number((riverX(i * 2) - 0.5).toFixed(4)),
     y: i * 2 - 0.5,
   })),
@@ -184,8 +182,8 @@ const locations = {
     work: [23, 24],
     route: [
       [23, 24],
-      [23, 24],
-      [23, 24],
+      [20, 23], // the bar's terrace on the plaza
+      [20, 23],
       [23, 24],
     ],
   },
@@ -220,27 +218,34 @@ const locations = {
     ],
   },
   marta: {
-    home: [35, 34],
-    work: [37, 34],
+    home: [58, 40],
+    work: [61, 40],
     route: [
-      [35, 34],
-      [35, 34],
-      [37, 34],
-      [37, 34],
+      [58, 40],
+      [58, 40],
+      [61, 40],
+      [61, 40],
     ],
   },
   ramon: {
-    home: [42, 26],
-    work: [44, 26],
+    home: [58, 26],
+    work: [60, 26],
     route: [
-      [44, 26],
-      [44, 26],
-      [43, 27],
-      [42, 26],
+      [60, 26],
+      [60, 26],
+      [59, 27],
+      [58, 26],
     ],
   },
 };
 const cell = (point) => (point ? { x: point[0], y: point[1] } : null);
+for (const [id, location] of Object.entries(locations)) {
+  for (const point of [location.home, location.work, ...location.route].filter(Boolean)) {
+    const shift = ["montse", "pau", "jordi", "laia"].includes(id) ? 4 : 0;
+    const tile = tiles[point[1] * width + point[0] - shift];
+    if (tile === "water" || tile === "hill") throw new Error(`${id} at ${point} is on ${tile}`);
+  }
+}
 for (const person of protagonists) {
   const location = locations[person.id];
   person.home = cell(location.home);
