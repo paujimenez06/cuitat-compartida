@@ -1,7 +1,7 @@
 import { balance, catalog, map, milestones, policies } from './config';
-import type { BuildPreview, CatalogItem, Cell, MapLayerId, Perspective, ViewAdapter, ZoneType } from './core/contracts';
+import type { BuildPreview, CatalogItem, Cell, GameState, Heatmap, LayerId, MapLayerId, MapMarker, Perspective, ViewAdapter, ZoneType } from './core/contracts';
 import { EventBus } from './core/events';
-import { Engine, buildingEconomy, getEconomy, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
+import { Engine, buildingEconomy, homeProblems, layerDifference, primaryLayer, simulateAction, summarizeScope, type BuildForecast, getEconomy, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
 import { straightLine } from './engine/grid';
 import { ThreeView } from './render/ThreeView';
 import { GameUI, LAYER_NAMES, money } from './ui/GameUI';
@@ -65,7 +65,58 @@ export function startGame(): GameSession {
     ui.update(engine.state, engine.getEconomy(), engine.targets.needsByProtagonist,
       (engine.state.time.day + engine.state.time.dayProgress) * balance.time.daySeconds, computeDemand(engine.state));
   };
+  // Task 014: the scope of the decision being previewed (difference map + ▲▼ over homes and neighbours).
+  let scopeHeat: Heatmap | null = null;
+  let autoLayer = false;
+  let lastProblems = 0;
+  /** Task 014: an icon over the unhappiest homes with their main reason (refreshed every few seconds, hidden while building). */
+  const refreshProblems = (now: number): void => {
+    if (now - lastProblems < 3000) return;
+    lastProblems = now;
+    if (tool || special || pending) { view.setMarkers('problems', []); return; }
+    const problems = homeProblems(baseMap, engine.state, engine.config, { onlyBelow: 50, limit: 25 });
+    view.setMarkers('problems', problems.filter(entry => entry.causes.length).map(entry => ({
+      id: entry.building.uid, cell: entry.building.cell, text: entry.causes[0].icon, tone: 'problem' as const,
+      title: `Per què no estan contents? ${entry.causes.map(cause => cause.text).join(' · ')}` })));
+  };
+  const clearScope = (): void => {
+    if (scopeHeat) { scopeHeat = null; dirty = true; ui.setLegend(layer ? LAYER_NAMES[layer] : null, layer === 'noise' || layer === 'traffic'); }
+    view.setMarkers('forecast', []);
+    lastProblems = 0;
+  };
+  const showScope = (prediction: BuildForecast, after: GameState | null, layer: LayerId | null): string => {
+    const homes = prediction.buildings ?? {};
+    const byUid = new Map(engine.state.buildings.map(building => [building.uid, building]));
+    const markers: MapMarker[] = Object.entries(homes).filter(([, delta]) => Math.abs(delta) >= 0.5)
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 40)
+      .flatMap(([uid, delta]) => {
+        const building = byUid.get(uid);
+        return building ? [{ id: uid, cell: building.cell, text: `${delta > 0 ? '▲' : '▼'}${Math.max(1, Math.round(Math.abs(delta)))}`, tone: delta > 0 ? 'up' as const : 'down' as const }] : [];
+      });
+    for (const person of engine.state.protagonists) {
+      const delta = prediction.byProtagonist[person.id] ?? 0;
+      if (Math.abs(delta) >= 1) markers.push({ id: `p-${person.id}`, cell: person.home, text: `${person.name} ${delta > 0 ? '▲' : '▼'}`,
+        tone: delta > 0 ? 'up' : 'down', title: `${person.name}: ${delta > 0 ? '+' : ''}${delta.toFixed(1)}` });
+    }
+    view.setMarkers('problems', []);
+    view.setMarkers('forecast', markers);
+    if (after && layer) {
+      // Show the moment of the day when this layer changes the most (a terrace at night, not in the morning).
+      let values: number[] = [], strongest = -1;
+      for (const period of engine.config.balance.time.periods) {
+        const diff = layerDifference(baseMap, engine.state, after, layer, period, engine.config);
+        const total = diff.reduce((sum, value) => sum + Math.abs(value), 0);
+        if (total > strongest) { strongest = total; values = diff; }
+      }
+      scopeHeat = { layer, perspective: null, diverging: true, width: baseMap.width, height: baseMap.height, values };
+      ui.setLegend(`Canvi · ${LAYER_NAMES[layer]}`);
+      dirty = true;
+    }
+    const summary = summarizeScope(homes, 0.5);
+    return summary.homes ? ` · Afecta ${summary.homes} cases: ${summary.better} ▲ · ${summary.worse} ▼` : ' · No canvia cap casa';
+  };
   const cancel = (): void => {
+    clearScope();
     engine.resume('decision');
     stops.length = 0;
     bus.emit('toolSelected', { itemId: null });
@@ -98,11 +149,19 @@ export function startGame(): GameSession {
     ui.setToolHint(`${item?.name ?? 'Treure zona'} · ${preview.cells.length} caselles · ${money(preview.cost)}${reason ? ' · ' + reason : ''}`);
     if (!final) return;
     pending = { item, cells: line }; pendingPreview = preview;
+    const action = item && !item.zoneType && !item.bikeLane ? (item.roadType ? { kind: 'drawRoad' as const, itemId: item.id, cells }
+      : { kind: 'placeItem' as const, itemId: item.id, cell: cells[0] }) : null;
     const prediction = item && !item.zoneType ? item.bikeLane ? forecastBikeLane(engine, cells)
-      : forecastBuild(baseMap, engine.state, item.roadType ? { kind: 'drawRoad', itemId: item.id, cells }
-        : { kind: 'placeItem', itemId: item.id, cell: cells[0] })
+      : forecastBuild(baseMap, engine.state, action!)
       : compareTargets(engine.targets, engine.targets);
-    ui.showDecision({ title: item?.name ?? 'Treure zona', detail: `${preview.cells.length} caselles · ${money(preview.cost)}`,
+    let after: GameState | null = action ? simulateAction(engine.state, action, engine.config) : null;
+    if (item?.bikeLane) {
+      after = structuredClone(engine.state);
+      const keys = new Set(cells.map(cellKey));
+      for (const road of after.roads) if (keys.has(cellKey(road.cell)) && road.type !== 'vianants') road.bikeLane = true;
+    }
+    const scope = showScope(prediction, after, primaryLayer(item));
+    ui.showDecision({ title: item?.name ?? 'Treure zona', detail: `${preview.cells.length} caselles · ${money(preview.cost)}${scope}`,
       reason, forecast: { ...prediction, valid: preview.valid, protagonistNames: names() }, confirm: confirmBuild });
     engine.pause('decision');
   };
@@ -154,8 +213,10 @@ export function startGame(): GameSession {
     ui.setToolHint(`${text.title} · ${text.detail}${text.warning ? ' · ' + text.warning : ''}`);
     if (!final) return;
     const target = demolition;
-    ui.showDecision({ title: text.title, detail: text.warning ? `${text.detail} · ⚠️ ${text.warning}` : text.detail, reason: null,
-      forecast: { ...forecastDemolish(engine, target), valid: true, protagonistNames: names() },
+    const demolishForecast = forecastDemolish(engine, target);
+    const demolishScope = showScope(demolishForecast, null, null);
+    ui.showDecision({ title: text.title, detail: `${text.warning ? `${text.detail} · ⚠️ ${text.warning}` : text.detail}${demolishScope}`, reason: null,
+      forecast: { ...demolishForecast, valid: true, protagonistNames: names() },
       confirm: () => {
         if (!commitDecision(engine, () => applyDemolish(engine, target))) { ui.notify('No s’ha pogut enderrocar.'); return; }
         city.invalidate(); dirty = true;
@@ -243,7 +304,8 @@ export function startGame(): GameSession {
   });
   let mandate = makeMandate();
   const refreshHeat = (): void => {
-    if (perspective) view.setHeatmap(perspectiveHeatmap(baseMap, engine.state, perspective));
+    if (scopeHeat) view.setHeatmap(scopeHeat);
+    else if (perspective) view.setHeatmap(perspectiveHeatmap(baseMap, engine.state, perspective));
     else if (layer === 'landValue' || layer === 'wealth') {
       const grid = layer === 'landValue' ? engine.landValue() : engine.wealthGrid();
       view.setHeatmap({ layer, perspective: null, values: Array.from(grid.values), width: grid.width, height: grid.height });
@@ -255,6 +317,11 @@ export function startGame(): GameSession {
   listeners.push(bus.on('toolSelected', ({ itemId }) => {
     engine.resume('decision'); offDrag?.(); offDrag = null;
     tool = catalog.find(item => item.id === itemId) ?? null;
+    clearScope();
+    // Task 014: choosing a tool opens the layer it changes the most (and closes it again afterwards).
+    const toolLayer = primaryLayer(tool);
+    if (toolLayer && !perspective && (autoLayer || !layer)) { bus.emit('layerSelected', toolLayer); autoLayer = true; }
+    else if (!toolLayer && autoLayer) { bus.emit('layerSelected', null); autoLayer = false; }
     special = itemId === 'bus_line' || itemId === 'unpaint_zone' || itemId === 'demolish' ? itemId : null;
     demolition = null;
     pending = null; pendingPreview = null; view.showBuildPreview(null); stops.length = 0;
@@ -286,7 +353,9 @@ export function startGame(): GameSession {
         const economy = buildingEconomy(building, land, engine.state, engine.config);
         ui.showBuilding(building, { landValue: economy.landValue, rentEuros: economy.rentEuros, incomeEuros: economy.incomeEuros,
           wealth: building.zone === 'residential' ? economy.wealth : null, canPay: economy.canPay,
-          needs: levelUpNeeds(building, baseMap, engine.state, engine.config, land).map(need => need.text) });
+          needs: levelUpNeeds(building, baseMap, engine.state, engine.config, land).map(need => need.text),
+          causes: building.zone === 'residential' ? (homeProblems(baseMap, { ...engine.state, buildings: [building] }, engine.config, { land })[0]?.causes ?? [])
+            .map(cause => `${cause.icon} ${cause.text}`) : [] });
       }
     }
   }));
@@ -326,7 +395,7 @@ export function startGame(): GameSession {
   updateUI(); view.setPeriod(engine.state.time.period); repaint(); mandate.check();
   const animate = (now: number): void => {
     engine.advance(Math.min(Math.max(0, (now-last)/1000), 0.25)); last = now;
-    view.setDayProgress((engine.state.time.dayProgress+0.3)%1); repaint();
+    view.setDayProgress((engine.state.time.dayProgress+0.3)%1); repaint(); refreshProblems(now);
     if (now-lastUI >= 150) { updateUI(); lastUI = now; }
     frames++;
     if (now-fpsStart >= 1000) {

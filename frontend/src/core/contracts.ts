@@ -537,6 +537,8 @@ export interface BuildPreview {
 
 export interface Heatmap {
   layer: MapLayerId | null;
+  /** Task 014: values are a difference in −100…100 (positive = better): green/red, transparent near 0. */
+  diverging?: boolean;
   perspective: Perspective | null;
   values: Array<number>;
   width: number;
@@ -567,6 +569,16 @@ export interface ProtagonistMarker {
 
 export type RenderQuality = "high" | "low";
 
+/** Task 014: small icon over a cell (▲▼ forecast on homes and neighbours, or a problem icon on unhappy homes). */
+export interface MapMarker {
+  id: string;
+  cell: Cell;
+  text: string;
+  tone: "up" | "down" | "problem";
+  /** Tooltip / accessible label. */
+  title?: string;
+}
+
 /** Implemented by render; callbacks report logical grid coordinates. */
 export interface ViewAdapter {
   initialize(container: HTMLElement, map: MapData): void;
@@ -585,6 +597,8 @@ export interface ViewAdapter {
   showAlert(id: string, cell: Cell, text: string): void;
   clearAlert(id: string): void;
   setIncidents(incidents: readonly CivicIncident[]): void;
+  /** Task 014: replaces every marker of this group ("forecast" or "problems"). */
+  setMarkers(group: string, markers: readonly MapMarker[]): void;
   focusCell(cell: Cell): void;
   setQuality(quality: RenderQuality): void;
   onCellTap(callback: (cell: Cell) => void): () => void;

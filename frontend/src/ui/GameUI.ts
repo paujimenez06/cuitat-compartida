@@ -44,6 +44,8 @@ export interface TaxPreview { incomePerMinute:number; demand:Record<ZoneType,num
 /** Task 020: economy of the tapped building (supplied by the app). */
 export interface BuildingInfo {
   landValue:number; rentEuros:number; incomeEuros:number; wealth:Wealth|null; canPay:boolean; needs:string[];
+  /** Task 014: the three main reasons for unhappiness, already with their icon. */
+  causes?:string[];
 }
 export interface DecisionPreview {
   title:string;
@@ -249,6 +251,11 @@ export class GameUI {
       for(const [label,value] of [['Lloguer',money(info.rentEuros)],['Ingressos de la llar',money(info.incomeEuros)],['Llars',info.wealth?WEALTH_NAMES[info.wealth]:'—']])rows.append(element('dt','',label),element('dd','',value));
       this.sheetBody.append(rows);
       if(!info.canPay)this.sheetBody.append(element('p','game-error','Moltes llars no poden pagar el lloguer: algunes hauran de marxar.'));
+      if(info.causes?.length){
+        const why=element('ul','game-building-needs');
+        for(const cause of info.causes)why.append(element('li','',cause));
+        this.sheetBody.append(element('h4','',building.satisfaction<60?'Per què no estan contents?':'El que més els preocupa'),why);
+      }
       const title=element('h4','',info.needs.length?'Què li falta per pujar de nivell':'Pot pujar de nivell');
       const list=element('ul','game-building-needs');
       for(const need of info.needs)list.append(element('li','',need));
