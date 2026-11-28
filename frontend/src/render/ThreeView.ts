@@ -34,6 +34,10 @@ import {
   worldZ,
 } from "./terrain";
 import { Overlays } from "./overlays";
+import { archetypeFor, heightOf, variantOf } from "./buildings";
+
+/** Duration of a level-up (scaffolding + growth). */
+const UPGRADE_MS = 2200;
 import { GridInput } from "./input";
 
 class Signal<Args extends unknown[]> {
@@ -84,6 +88,11 @@ export class ThreeView implements ViewAdapter {
   private roads: readonly Road[] = [];
   private markers: readonly ProtagonistMarker[] = [];
   private readonly buildingHeights = new Map<string, number>();
+  private buildings: readonly Building[] = [];
+  private densities = new Map<string, number>();
+  private readonly upgrades = new Map<string, number>();
+  private readonly reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private lastUpgradeDraw = 0;
   private target: THREE.Vector3 | null = null;
   private frame = 0;
   private lastFrame = 0;
@@ -111,14 +120,15 @@ export class ThreeView implements ViewAdapter {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.append(this.renderer.domElement);
-    this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
-    this.camera.position.set(-15, 43, 43);
+    const size = Math.max(map.width / 64, map.height / 48);
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220 * size);
+    this.camera.position.set(-15 * size, 43 * size, 43 * size);
     this.controls = new MapControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(-5, 0, 0);
+    this.controls.target.set(-5 * size, 0, 0);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.12;
     this.controls.minDistance = 7;
-    this.controls.maxDistance = 100;
+    this.controls.maxDistance = 100 * size;
     this.controls.minPolarAngle = 0.3;
     this.controls.maxPolarAngle = 1.22;
     this.controls.listenToKeyEvents(window);
@@ -164,12 +174,12 @@ export class ThreeView implements ViewAdapter {
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(1024, 1024);
     Object.assign(this.sun.shadow.camera, {
-      left: -46,
-      right: 46,
-      top: 40,
-      bottom: -40,
+      left: -(map.width / 2 + 14),
+      right: map.width / 2 + 14,
+      top: map.height / 2 + 16,
+      bottom: -(map.height / 2 + 16),
       near: 1,
-      far: 130,
+      far: 130 * Math.max(map.width / 64, map.height / 48),
     });
     this.sun.shadow.normalBias = 0.035;
     this.scene.add(this.ambient, this.sun);
@@ -250,18 +260,37 @@ export class ThreeView implements ViewAdapter {
   paintRoads(roads: readonly Road[]): void {
     this.roads = roads;
     this.layers.roads.draw(roadParts(this.map, roads));
+    // Buildings without a saved `facing` turn towards the streets they touch.
+    if (this.buildings.length) this.drawBuildings(performance.now());
   }
   paintBuildings(buildings: readonly Building[]): void {
-    this.layers.buildings.draw(buildingParts(this.map, buildings));
+    // A building that goes up a level grows inside scaffolding for ~2 s (task 013).
+    const now = performance.now();
+    if (!this.reducedMotion) {
+      for (const building of buildings) {
+        const before = this.densities.get(building.uid);
+        if (before !== undefined && building.density > before) this.upgrades.set(building.uid, now);
+      }
+    }
+    this.densities = new Map(buildings.map((building) => [building.uid, building.density]));
+    this.buildings = buildings;
+    this.drawBuildings(now);
     this.buildingHeights.clear();
     for (const building of buildings)
       this.buildingHeights.set(
         `${building.cell.x},${building.cell.y}`,
-        0.8 +
-          building.density * 0.65 +
-          (building.zone === "residential" ? 0.4 : 0.08),
+        heightOf(archetypeFor(building.zone, building.density), variantOf(building)),
       );
     if (this.markers.length) this.setProtagonists(this.markers);
+  }
+  private drawBuildings(now: number): void {
+    const growth = new Map<string, number>();
+    for (const [uid, start] of this.upgrades) {
+      const progress = (now - start) / UPGRADE_MS;
+      if (progress >= 1) this.upgrades.delete(uid);
+      else growth.set(uid, progress);
+    }
+    this.layers.buildings.draw(buildingParts(this.map, this.buildings, this.roads, growth));
   }
   paintZones(zones: readonly Zone[]): void {
     this.layers.zones.draw(zoneParts(this.map, zones));
@@ -507,6 +536,10 @@ export class ThreeView implements ViewAdapter {
       this.camera.position.add(this.offset);
       if (this.controls.target.distanceTo(this.target) < 0.015)
         this.target = null;
+    }
+    if (this.upgrades.size && now - this.lastUpgradeDraw > 50) {
+      this.lastUpgradeDraw = now;
+      this.drawBuildings(now);
     }
     this.controls.update();
     this.offset.copy(this.controls.target);

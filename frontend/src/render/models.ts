@@ -1,12 +1,12 @@
 import type {
   AgentSnapshot,
-  Building,
   MapData,
   PlacedItem,
   Road,
   Zone,
 } from "../core/contracts";
 import type { Part, Surface } from "./instances";
+import { SIDE_ANGLE, rotatedBuilder } from "./buildings";
 import { worldX, worldZ } from "./terrain";
 
 export const GROUP_COLORS = [
@@ -109,59 +109,7 @@ export function roadParts(map: MapData, roads: readonly Road[]): Part[] {
   return parts;
 }
 
-export function buildingParts(
-  map: MapData,
-  buildings: readonly Building[],
-): Part[] {
-  const parts: Part[] = [];
-  for (const building of buildings) {
-    const { x, y } = building.cell;
-    const add = builder(parts, worldX(map, x), worldZ(map, y));
-    const height = 0.8 + building.density * 0.65;
-    const residential = building.zone === "residential";
-    const commercial = building.zone === "commercial";
-    const warm = [0xebd6b2, 0xdab78d, 0xd8a17f, 0xf0e0c2];
-    add(
-      "box",
-      residential
-        ? warm[(x + y) % warm.length]
-        : commercial
-          ? 0xe1c99e
-          : 0xa4b5c0,
-      0,
-      height / 2,
-      0,
-      0.78,
-      height,
-      0.8,
-    );
-    if (residential)
-      add("roof", 0xad5e45, 0, height + 0.19, 0, 0.94, 0.4, 0.96);
-    else
-      add(
-        "box",
-        commercial ? 0xb67e5c : 0x738693,
-        0,
-        height + 0.04,
-        0,
-        0.84,
-        0.09,
-        0.86,
-      );
-    for (let floor = 0; floor < building.density + 1; floor++)
-      for (const dx of [-0.21, 0.21]) {
-        const wy = 0.35 + floor * 0.52;
-        add("box", 0xead9a9, dx, wy, 0.407, 0.14, 0.2, 0.018, 0, "window");
-        add("box", 0xead9a9, -0.397, wy, dx, 0.018, 0.2, 0.14, 0, "window");
-      }
-    if (commercial) {
-      add("box", 0x538b7e, 0, 0.26, 0.42, 0.65, 0.4, 0.035);
-      add("box", 0xc66049, 0, 0.57, 0.54, 0.91, 0.09, 0.32);
-      add("box", 0xf1dfbb, 0, 0.66, 0.47, 0.87, 0.14, 0.025);
-    }
-  }
-  return parts;
-}
+export { buildingParts } from "./buildings";
 
 export function zoneParts(map: MapData, zones: readonly Zone[]): Part[] {
   return zones.map((zone) => ({
@@ -181,15 +129,42 @@ export function zoneParts(map: MapData, zones: readonly Zone[]): Part[] {
   }));
 }
 
+const SIDEWALK_EDGE: Record<NonNullable<PlacedItem["side"]>, { x: number; z: number }> = {
+  n: { x: 0, z: -0.42 }, s: { x: 0, z: 0.42 }, e: { x: 0.42, z: 0 }, w: { x: -0.42, z: 0 },
+};
+const OPPOSITE = { n: "s", s: "n", e: "w", w: "e" } as const;
+
 /** Each object is a small composition; primitives are batched across all items. */
 export function itemParts(map: MapData, items: readonly PlacedItem[]): Part[] {
   const parts: Part[] = [];
   for (const item of items) {
-    const add = builder(
+    // Street furniture with a side stands on that sidewalk, small, facing the road (task 013).
+    const side = item.side;
+    const k = side ? 0.55 : 1;
+    const edge = side ? SIDEWALK_EDGE[side] : { x: 0, z: 0 };
+    const rotated = rotatedBuilder(
       parts,
-      worldX(map, item.cell.x),
-      worldZ(map, item.cell.y),
+      worldX(map, item.cell.x) + edge.x,
+      worldZ(map, item.cell.y) + edge.z,
+      side ? SIDE_ANGLE[OPPOSITE[side]] : 0,
     );
+    const add: typeof rotated = (shape, color, dx, y, dz, sx, sy, sz, ry, surface, rz) =>
+      rotated(shape, color, dx * k, y * k, dz * k, sx * k, sy * k, sz * k, ry, surface, rz);
+    if (side && item.itemId === "streetlight") {
+      // Pole on the kerb, arm over the road, light pool on the carriageway.
+      rotated("cylinder", 0x465559, 0, 0.7, 0, 0.05, 1.4, 0.05);
+      rotated("box", 0x465559, 0, 1.38, 0.16, 0.04, 0.04, 0.34);
+      rotated("sphere", 0xffe3a0, 0, 1.34, 0.32, 0.16, 0.1, 0.16, 0, "window");
+      rotated("plane", 0xffdb8e, 0, 0.1, 0.42, 3, 1, 3, 0, "glow");
+      continue;
+    }
+    if (side && item.itemId === "tree") {
+      rotated("box", 0x5d5145, 0, 0.075, 0, 0.26, 0.02, 0.26); // tree pit
+      rotated("cylinder", 0x796341, 0, 0.3, 0, 0.07, 0.6, 0.07);
+      rotated("cone", 0x4c834f, 0, 0.8, 0, 0.46, 0.8, 0.46);
+      rotated("cone", 0x669052, 0, 1.08, 0, 0.34, 0.5, 0.34);
+      continue;
+    }
     const tree = (dx = 0, dz = 0): void => {
       add("cylinder", 0x796341, dx, 0.3, dz, 0.12, 0.6, 0.12);
       add("cone", 0x4c834f, dx, 0.9, dz, 0.72, 1.2, 0.72);
