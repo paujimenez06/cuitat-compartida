@@ -20,6 +20,7 @@
 - **014 integrada:** capa automática por herramienta, mapa verde/rojo de la diferencia, ▲▼ sobre casas y vecinos, "Afecta N cases", iconos de problema y "Per què no estan contents?".
 - **Gemini G1–G3 integradas** (monuments.json, events.json, repaso de conflictos).
 - **019 integrada:** fecha real (1 de mayo = día 0), Festa Major y Aplec con efectos, preparativos, conflicto de fiesta, "Avançar fins a la festa". Economía demasiado holgada en 7 días (≈98.000 €): revisar en la final.
+- **016 integrada:** parques 2×2/3×3/4×4, escola 3×2, mercat y centre cívic 2×2, escenari 3×3, efectos desde el centro, áreas de servicio visibles, pestaña Monuments (Pont Vell, Paeria, Mercat del Pla, Auditori; Gardeny no, ya está en el mapa). El test de rendimiento de previsión falla a veces en la suite completa (pasa solo).
 
 ## Siguientes tareas (tanda 2 y 3), ya decididas con Pau
 Escribirlas como las anteriores (contratos primero, carpetas permitidas, criterios). Contratos aún no escritos.
