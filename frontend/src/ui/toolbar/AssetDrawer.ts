@@ -2,7 +2,8 @@ import type { CatalogCategory, CatalogItem, GameState, Policy, ZoneType } from '
 import type { EventBus } from '../../core/events';
 import { element } from '../common';
 import { DemandBars } from '../DemandBars';
-import { ICONS, MILESTONES, button, milestoneName, money } from '../shared';
+import { CATEGORIES, ICONS, MILESTONES, button, milestoneName, money } from '../shared';
+import { toolIcon } from './icons';
 import './asset-drawer.css';
 
 export interface DrawerView {
@@ -37,6 +38,13 @@ export class AssetDrawer {
     this.root.replaceChildren();
     this.root.hidden = !category || panelOpen || Boolean(toolId);
     if (!category) return;
+    // Category tab on the left of the catalog, like a build menu header.
+    const head = element('div', 'game-palette-head');
+    const drawing = toolIcon(category);
+    if (drawing) head.append(drawing);
+    head.append(element('strong', '', CATEGORIES.find(([id]) => id === category)?.[1] ?? ''));
+    head.setAttribute('aria-hidden', 'true');
+    this.root.append(head);
     if (category === 'zones') {
       const demand = element('section', 'game-zone-demand');
       demand.append(element('strong', '', 'Demanda de zones'));
@@ -61,10 +69,12 @@ export class AssetDrawer {
       });
       node.setAttribute('aria-disabled', String(locked));
       node.dataset.asset = entry.id;
+      node.dataset.category = category;
       if (policy) { node.setAttribute('role', 'switch'); node.setAttribute('aria-checked', String(active)); }
       else node.setAttribute('aria-pressed', String(entry.id === toolId));
       const icon = element('span', 'game-catalog-icon', policy ? active ? '●' : '○' : ICONS[entry.id] ?? '◆');
       icon.setAttribute('aria-hidden', 'true');
+      if (policy && active) node.classList.add('is-active');
       node.append(icon, element('span', 'game-catalog-name', entry.name),
         element('small', 'game-catalog-size', item ? `${item.size.width}×${item.size.height}` : 'Tota la ciutat'),
         element('small', 'game-catalog-price', cost));

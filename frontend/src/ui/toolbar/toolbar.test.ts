@@ -62,7 +62,7 @@ describe('Toolbar', () => {
 
 describe('AssetDrawer', () => {
   it('renders available assets before all locked groups, regardless of catalog order', () => {
-    const { view } = drawer(); const children = [...view.root.children];
+    const { view } = drawer(); const children = [...view.root.children].filter(node => !node.matches('.game-palette-head'));
     const firstFuture = children.findIndex(node => node.matches('details'));
     expect(firstFuture).toBeGreaterThan(0);
     expect(children.slice(0, firstFuture).every(node => node.matches('[aria-disabled=false]'))).toBe(true);

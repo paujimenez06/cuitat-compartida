@@ -31,6 +31,7 @@ import { AssetDrawer } from './toolbar/AssetDrawer';
 import { Toolbar } from './toolbar/Toolbar';
 import type { BuildingInfo, DecisionPreview, MissionCard, NoticeOptions, UIActions } from './shared';
 import './styles/tokens.css';
+import './styles/game-skin.css';
 import './styles/a11y.css';
 import { applyA11y, loadA11y } from './settings/a11y';
 

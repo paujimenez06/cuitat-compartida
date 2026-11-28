@@ -1,6 +1,7 @@
 import type { CatalogCategory } from '../../core/contracts';
 import { element } from '../common';
 import { CATEGORIES, button } from '../shared';
+import { toolIcon } from './icons';
 import './toolbar.css';
 
 export interface ToolbarHandlers {
@@ -18,6 +19,8 @@ export interface ToolbarHandlers {
 const CATEGORY_ICONS: Record<CatalogCategory, string> = {
   roads: '━', zones: '▦', services: '⛲', furniture: '▰', transport: '▣', monuments: '♜', policies: '☷',
 };
+
+const CATEGORY_BY_LABEL = new Map(CATEGORIES.map(([id, label]) => [label, id as string]));
 
 /** Categories and editing tools. Selection is synchronous, independently of the HUD refresh. */
 export class Toolbar {
@@ -49,18 +52,20 @@ export class Toolbar {
     const separator = element('span', 'game-tools-separator');
     separator.setAttribute('role', 'separator');
     separator.setAttribute('aria-orientation', 'vertical');
-    const demolish = this.makeButton('⛏', 'Enderrocar', () => handlers.demolish());
+    const demolish = this.makeButton('⛏', 'Enderrocar', () => handlers.demolish(), 'demolish');
     demolish.dataset.action = 'demolish';
-    this.undoButton = this.makeButton('↶', 'Desfer', () => handlers.undo());
+    this.undoButton = this.makeButton('↶', 'Desfer', () => handlers.undo(), 'undo');
     this.undoButton.dataset.action = 'undo';
     this.tabs.append(separator, demolish, this.undoButton);
     this.setCategory(null);
     this.setUndo(null);
   }
 
-  private makeButton(icon: string, label: string, action: () => void): HTMLButtonElement {
+  private makeButton(icon: string, label: string, action: () => void, iconId?: string): HTMLButtonElement {
     const node = button('', 'game-tool-button');
-    const glyph = element('span', 'game-tool-icon', icon);
+    const glyph = element('span', 'game-tool-icon');
+    const drawing = toolIcon(iconId ?? CATEGORY_BY_LABEL.get(label) ?? '');
+    if (drawing) glyph.append(drawing); else glyph.textContent = icon;
     glyph.setAttribute('aria-hidden', 'true');
     node.append(glyph, element('span', 'game-tool-label', label));
     node.setAttribute('aria-label', label);

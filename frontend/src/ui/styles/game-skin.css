@@ -1,0 +1,478 @@
+/*
+ * Game skin: makes the overlay read as a city-builder interface instead of a web page.
+ * - Status bar: a solid bar flush with the top edge, with segmented read-outs.
+ * - Build dock: square tool tiles at the bottom; the catalog opens right above it as a strip of
+ *   thumbnail cards with a category tab on the left.
+ * - Windows: dark, bevelled, with a title bar that drags them (see PanelHost) and minimise/close buttons.
+ * - Objectives, notices, layers and key help share the same materials.
+ * Only looks change here: layout and behaviour stay with each component. Loaded after the component
+ * stylesheets and before a11y.css, so high contrast and text size still win.
+ */
+
+:root {
+  --gs-font-title: 'Barlow Condensed', 'Bahnschrift', 'Arial Narrow', 'Inter', system-ui, sans-serif;
+  --gs-bg-0: #0d161d;
+  --gs-bg-1: #15222c;
+  --gs-bg-2: #1c2c38;
+  --gs-bg-3: #253a49;
+  --gs-edge: #34505f;
+  --gs-edge-soft: rgba(255, 255, 255, .07);
+  --gs-bevel: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 -1px 0 rgba(0, 0, 0, .35);
+  --gs-text: #e8eff2;
+  --gs-muted: #a3b6c1;
+  --gs-gold: #e8bf55;
+  --gs-gold-text: #f2d27e;
+  --gs-accent: #2e7550;
+  --gs-accent-hi: #3d9467;
+  --gs-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .35);
+  --gs-title-bar: linear-gradient(180deg, #2a4252 0%, #1d303d 100%);
+  --gs-panel: linear-gradient(180deg, #182733 0%, #121e27 100%);
+}
+html[data-a11y-contrast] {
+  --gs-bg-0: #000; --gs-bg-1: #05090b; --gs-bg-2: #0b1116; --gs-bg-3: #141c22;
+  --gs-edge: #fff; --gs-text: #fff; --gs-muted: #fff; --gs-gold-text: #ffe08a;
+  --gs-title-bar: #000; --gs-panel: #05090b;
+}
+
+/* ------------------------------------------------------------------ status bar */
+html .game-shell .game-hud {
+  top: 0; left: 0; right: 0;
+  height: 48px;
+  padding: 0 6px 0 0;
+  gap: 0;
+  border: 0;
+  border-bottom: 1px solid #000;
+  border-radius: 0;
+  background: linear-gradient(180deg, #223644 0%, #15232d 55%, #111c24 100%);
+  box-shadow: inset 0 -2px 0 rgba(232, 191, 85, .55), 0 3px 12px rgba(0, 0, 0, .35);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* Each read-out is a segment separated by an engraved line. */
+html .game-shell .game-hud > :not([hidden]) {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-right: 1px solid rgba(0, 0, 0, .45);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, .05);
+  border-radius: 0;
+}
+html .game-shell .game-hud > :last-child { border-right: 0; box-shadow: none; }
+html .game-shell .game-hud .game-milestone {
+  flex-direction: column; align-items: stretch; justify-content: center;
+  background: linear-gradient(90deg, rgba(232, 191, 85, .14), transparent);
+}
+html .game-shell .game-hud .game-milestone > span { font: 600 13px/1.1 var(--gs-font-title); letter-spacing: .03em; text-transform: uppercase; color: var(--gs-gold-text); }
+html .game-shell .game-hud .game-milestone-progress { height: 5px; border-radius: 1px; box-shadow: inset 0 1px 2px #0008; }
+html .game-shell .game-hud .game-milestone-progress::-webkit-progress-value { background: linear-gradient(90deg, #c99a2e, var(--gs-gold)); }
+html .game-shell .game-hud .game-milestone-progress::-moz-progress-bar { background: linear-gradient(90deg, #c99a2e, var(--gs-gold)); }
+html .game-shell .game-hud .game-stat { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+html .game-shell .game-hud .game-stat strong { font: 700 20px/1 var(--gs-font-title); letter-spacing: .01em; }
+html .game-shell .game-hud .game-stat small { font: 600 12px/1.1 var(--gs-font-title); letter-spacing: .02em; }
+html .game-shell .game-hud .game-finances strong::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--gs-gold); box-shadow: 0 0 0 2px rgba(232, 191, 85, .25); vertical-align: 2px; }
+html .game-shell .game-hud .game-population { flex-direction: row; align-items: center; }
+html .game-shell .game-hud .game-clock { font: 600 14px/1 var(--gs-font-title); letter-spacing: .03em; text-transform: uppercase; }
+html .game-shell .game-hud .cc-happiness-toggle .cc-meter-label { font: 600 13px/1 var(--gs-font-title); letter-spacing: .03em; text-transform: uppercase; }
+/* Speed controls: a pressed-in group of three buttons. */
+html .game-shell .game-hud .game-speeds { gap: 0; padding: 0 10px; }
+html .game-shell .game-hud .game-speeds button {
+  min-width: 36px; min-height: 30px; padding: 0 6px; margin: 0 -1px 0 0;
+  border: 1px solid #000; border-radius: 0;
+  background: linear-gradient(180deg, #2d4555, #1c2d39);
+  box-shadow: var(--gs-bevel);
+  font: 700 12px/1 var(--gs-font-title);
+}
+html .game-shell .game-hud .game-speeds button:first-child { border-radius: 5px 0 0 5px; }
+html .game-shell .game-hud .game-speeds button:last-child { border-radius: 0 5px 5px 0; }
+html .game-shell .game-hud .game-speeds button[aria-pressed='true'] {
+  background: linear-gradient(180deg, var(--gs-accent-hi), var(--gs-accent));
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35);
+}
+html .game-shell .game-hud .game-menu-toggle { font-size: 22px; }
+@media (max-width: 900px) {
+  html .game-shell .game-hud { height: 42px; top: 0; }
+  html .game-shell .game-hud > :not([hidden]) { padding: 0 8px; }
+  html .game-shell .game-hud .game-stat strong { font-size: 17px; }
+}
+
+/* ------------------------------------------------------------------ build dock */
+html .game-shell .game-tabs {
+  bottom: 0;
+  gap: 2px;
+  padding: 6px 8px 8px;
+  border: 1px solid #000;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #24394a 0%, #15232d 100%);
+  box-shadow: inset 0 2px 0 rgba(232, 191, 85, .5), 0 -4px 18px rgba(0, 0, 0, .35);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html .game-shell .game-tabs .game-tool-button {
+  flex-direction: column;
+  gap: 3px;
+  width: 74px; min-width: 74px; height: 62px;
+  padding: 6px 4px 5px;
+  border: 1px solid rgba(0, 0, 0, .55);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #2c4556 0%, #1d2f3c 100%);
+  box-shadow: var(--gs-bevel);
+  color: var(--gs-text);
+}
+html .game-shell .game-tabs .game-tool-icon { display: grid; place-items: center; width: 28px; height: 28px; font-size: 20px; line-height: 1; }
+html .game-shell .game-tabs .game-tool-icon svg { width: 26px; height: 26px; }
+html .game-shell .game-tabs .game-tool-label { font: 600 12px/1 var(--gs-font-title); letter-spacing: .04em; text-transform: uppercase; }
+html .game-shell .game-tabs .game-tool-button:hover:not(:disabled):not([aria-pressed='true']) {
+  background: linear-gradient(180deg, #375568 0%, #243a49 100%);
+  border-color: rgba(0, 0, 0, .55);
+}
+html .game-shell .game-tabs .game-tool-button[aria-pressed='true'] {
+  background: linear-gradient(180deg, var(--gs-accent-hi) 0%, var(--gs-accent) 100%);
+  border-color: #0b2a1b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 1px rgba(232, 191, 85, .6), 0 0 14px rgba(61, 148, 103, .45);
+}
+html .game-shell .game-tabs .game-tool-button[aria-pressed='true']::after {
+  content: ''; position: absolute; left: 14px; right: 14px; bottom: -6px; height: 3px; border-radius: 2px; background: var(--gs-gold);
+}
+html .game-shell .game-tabs .game-tool-button { position: relative; }
+html .game-shell .game-tabs .game-tool-button[data-action='demolish'] { color: #f3b3a6; }
+html .game-shell .game-tabs .game-tool-button:disabled { opacity: .45; }
+html .game-shell .game-tabs .game-tools-separator { width: 2px; margin: 4px 6px; background: rgba(0, 0, 0, .5); box-shadow: 1px 0 0 rgba(255, 255, 255, .06); }
+@media (max-width: 900px) {
+  html .game-shell .game-tabs { height: auto; padding: 4px 4px 6px; }
+  html .game-shell .game-tabs .game-tool-button { width: 48px; min-width: 48px; height: 48px; padding: 0; }
+  html .game-shell .game-tabs .game-tool-icon svg { width: 24px; height: 24px; }
+}
+
+/* ------------------------------------------------------------------ catalog strip */
+html .game-shell .game-palette {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  gap: 6px;
+  padding: 0 8px 0 0;
+  border: 1px solid #000;
+  border-radius: 8px;
+  background: var(--gs-panel);
+  box-shadow: var(--gs-shadow), inset 0 1px 0 rgba(255, 255, 255, .06);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.game-palette-head {
+  position: sticky; left: 0; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  flex: 0 0 92px;
+  margin-right: 4px;
+  padding: 10px 6px;
+  border-right: 1px solid #000;
+  border-radius: 8px 0 0 8px;
+  background: linear-gradient(180deg, #2a4252 0%, #1b2c38 100%);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, .05), inset 3px 0 0 var(--gs-gold);
+  color: var(--gs-gold-text);
+}
+.game-palette-head svg { width: 30px; height: 30px; }
+.game-palette-head strong { font: 700 15px/1 var(--gs-font-title); letter-spacing: .05em; text-transform: uppercase; text-align: center; }
+html .game-shell .game-palette > :not(.game-palette-head):first-of-type,
+html .game-shell .game-palette > .game-palette-head + * { margin-left: 2px; }
+html .game-shell .game-palette .game-catalog-item,
+html .game-shell .game-palette .game-upcoming-summary { margin: 8px 0; }
+/* A card is a square thumbnail with the name and price underneath. */
+html .game-shell .game-palette .game-catalog-item {
+  justify-content: flex-start;
+  gap: 4px;
+  width: 104px; min-width: 104px; min-height: 120px;
+  padding: 5px 5px 6px;
+  border: 1px solid #000;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #213441 0%, #182833 100%);
+  box-shadow: var(--gs-bevel);
+}
+html .game-shell .game-palette .game-catalog-icon {
+  display: grid; place-items: center;
+  width: 100%; height: 56px;
+  margin-bottom: 2px;
+  border-radius: 4px;
+  font-size: 26px; line-height: 1;
+  color: #fff;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, .4);
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, .22), transparent 65%), var(--thumb, linear-gradient(180deg, #4b7a8f, #2d5263));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 -10px 18px rgba(0, 0, 0, .25);
+}
+.game-catalog-item[data-category='roads'] { --thumb: linear-gradient(180deg, #6d7a82, #434e55); }
+.game-catalog-item[data-category='zones'] { --thumb: linear-gradient(180deg, #4f9a68, #2c6a45); }
+.game-catalog-item[data-category='services'] { --thumb: linear-gradient(180deg, #4d86b0, #2b5a7d); }
+.game-catalog-item[data-category='furniture'] { --thumb: linear-gradient(180deg, #7f9a52, #536b31); }
+.game-catalog-item[data-category='transport'] { --thumb: linear-gradient(180deg, #c07b3e, #8a4f22); }
+.game-catalog-item[data-category='monuments'] { --thumb: linear-gradient(180deg, #b28f5a, #7a5c32); }
+.game-catalog-item[data-category='policies'] { --thumb: linear-gradient(180deg, #7a68a8, #4d3f78); }
+.game-catalog-item[data-category='policies'].is-active { --thumb: linear-gradient(180deg, var(--gs-accent-hi), var(--gs-accent)); }
+html .game-shell .game-palette .game-catalog-name { font: 600 14px/1.05 var(--gs-font-title); letter-spacing: .02em; }
+html .game-shell .game-palette .game-catalog-size { font: 500 11px/1 var(--gs-font-title); color: var(--gs-muted); }
+html .game-shell .game-palette .game-catalog-price {
+  margin-top: auto;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, .35);
+  color: var(--gs-gold-text);
+  font: 700 12px/1.2 var(--gs-font-title);
+  letter-spacing: .02em;
+}
+html .game-shell .game-palette .game-catalog-item:hover:not([aria-disabled='true']):not([aria-checked='true']) {
+  background: linear-gradient(180deg, #2b4455 0%, #1f3341 100%);
+  border-color: #000;
+  box-shadow: var(--gs-bevel), 0 0 0 1px rgba(232, 191, 85, .55);
+  transform: translateY(-2px);
+}
+html .game-shell .game-palette .game-catalog-item[aria-pressed='true'],
+html .game-shell .game-palette .game-catalog-item[aria-checked='true'] {
+  background: linear-gradient(180deg, #2f5a45 0%, #1f3e30 100%);
+  box-shadow: 0 0 0 2px var(--gs-gold), 0 0 14px rgba(232, 191, 85, .35);
+}
+html .game-shell .game-palette .game-catalog-item[aria-disabled='true'] { filter: grayscale(.85); opacity: .6; }
+html .game-shell .game-palette .game-drawer-action { justify-content: center; font: 600 14px/1.1 var(--gs-font-title); letter-spacing: .03em; text-transform: uppercase; }
+html .game-shell .game-palette .game-upcoming-summary { border-color: rgba(255, 255, 255, .18); background: rgba(0, 0, 0, .2); font: 600 12px/1.2 var(--gs-font-title); letter-spacing: .03em; text-transform: uppercase; }
+html .game-shell .game-palette .game-zone-demand { border-right: 1px solid #000; box-shadow: 1px 0 0 rgba(255, 255, 255, .05); }
+html .game-shell .game-palette .game-zone-demand > strong { font: 700 13px/1 var(--gs-font-title); letter-spacing: .04em; text-transform: uppercase; color: var(--gs-gold-text); }
+@media (max-width: 900px) {
+  html .game-shell .game-palette { bottom: calc(env(safe-area-inset-bottom, 0px) + 64px); }
+  .game-palette-head { flex-basis: 64px; }
+  .game-palette-head strong { font-size: 12px; }
+  html .game-shell .game-palette .game-catalog-item { width: 92px; min-width: 92px; min-height: 108px; }
+  html .game-shell .game-palette .game-catalog-icon { height: 46px; }
+}
+
+/* Tool hint above the dock reads as an in-game tooltip. */
+html .game-shell .game-tool-hint {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
+  border: 1px solid #000; border-left: 3px solid var(--gs-gold); border-radius: 4px;
+  background: var(--gs-bg-1); box-shadow: var(--gs-shadow);
+  font: 600 13px/1.3 var(--gs-font-title); letter-spacing: .03em;
+}
+
+/* ------------------------------------------------------------------ windows */
+html .game-shell .game-sheet {
+  /* Dark material for everything inside a window (components read these variables). */
+  --ink: var(--gs-text);
+  --muted: var(--gs-muted);
+  --line: rgba(255, 255, 255, .1);
+  --line-strong: rgba(255, 255, 255, .2);
+  --surface: var(--gs-bg-2);
+  --surface-tint: rgba(255, 255, 255, .06);
+  --paper: var(--gs-bg-1);
+  --paper-solid: var(--gs-bg-2);
+  --green: var(--gs-accent);
+  --green-hover: var(--gs-accent-hi);
+  --green-soft: rgba(61, 148, 103, .18);
+  --terracotta: var(--gs-gold);
+  --terracotta-soft: rgba(232, 191, 85, .14);
+  --error: #ff9c8c;
+  --error-soft: rgba(255, 112, 90, .14);
+  top: 60px;
+  border: 1px solid #000;
+  border-radius: 8px;
+  background: var(--gs-panel);
+  color: var(--gs-text);
+  box-shadow: var(--gs-shadow), inset 0 0 0 1px rgba(255, 255, 255, .05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: hidden;
+}
+html .game-shell .game-sheet-header {
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 6px 6px 8px;
+  border-bottom: 1px solid #000;
+  background: var(--gs-title-bar);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 -2px 0 rgba(232, 191, 85, .45);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+html .game-shell .game-sheet.is-dragging { box-shadow: 0 18px 40px rgba(0, 0, 0, .55), 0 0 0 1px rgba(232, 191, 85, .5); }
+html .game-shell .game-sheet.is-dragging .game-sheet-header { cursor: grabbing; }
+html .game-shell .game-sheet-icon {
+  width: 32px; height: 32px;
+  border-radius: 5px;
+  font-size: 17px;
+  background: linear-gradient(180deg, #3b5b6e, #24394a);
+  color: var(--gs-gold-text);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .15);
+}
+html .game-shell .game-sheet-header h2 {
+  font: 700 19px/1.05 var(--gs-font-title);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+html .game-shell .game-sheet-subtitle { margin-top: 1px; font: 600 12px/1.1 var(--gs-font-title); letter-spacing: .05em; text-transform: uppercase; color: var(--gs-gold-text); }
+.game-sheet-controls { display: flex; gap: 4px; flex-shrink: 0; align-self: flex-start; }
+html .game-shell .game-sheet-controls button {
+  display: grid; place-items: center;
+  width: 30px; min-width: 30px; height: 30px; min-height: 30px;
+  padding: 0;
+  border: 1px solid #000;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #34505f, #213441);
+  box-shadow: var(--gs-bevel);
+  color: var(--gs-text);
+  font: 700 18px/1 var(--gs-font-title);
+}
+html .game-shell .game-sheet-controls button:hover:not(:disabled) { background: linear-gradient(180deg, #41627a, #2a4252); border-color: #000; }
+html .game-shell .game-sheet-controls .game-close:hover:not(:disabled) { background: linear-gradient(180deg, #b34a3c, #7d2c22); }
+/* Minimised: only the title bar stays, so the map is free. */
+.game-sheet.is-minimized .game-sheet-body,
+.game-sheet.is-minimized .game-sheet-footer { display: none; }
+html .game-shell .game-sheet.is-minimized .game-sheet-header { border-bottom: 0; }
+
+html .game-shell .game-sheet-body { padding: 12px 14px 14px; scrollbar-color: #3b5566 transparent; }
+html .game-shell .game-sheet-footer {
+  padding: 8px 10px;
+  border-top: 1px solid #000;
+  border-radius: 0;
+  background: linear-gradient(180deg, #172632, #101a22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+/* Buttons inside windows: bevelled slabs; the primary one is green with a gold rim. */
+html .game-shell .game-sheet button:not(.game-sheet-controls button):not(.conv-row):not([role='switch']) {
+  border: 1px solid #000;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #304b5c 0%, #20333f 100%);
+  box-shadow: var(--gs-bevel);
+  color: var(--gs-text);
+  font-weight: 600;
+}
+html .game-shell .game-sheet button:not(.game-sheet-controls button):not(.conv-row):not([role='switch']):hover:not(:disabled) {
+  background: linear-gradient(180deg, #3b5b6e 0%, #27404f 100%);
+  border-color: #000;
+}
+html .game-shell .game-sheet .game-primary,
+html .game-shell .game-sheet button[aria-pressed='true'],
+html .game-shell .game-sheet button[aria-checked='true'] {
+  background: linear-gradient(180deg, var(--gs-accent-hi) 0%, var(--gs-accent) 100%) !important;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 1px rgba(232, 191, 85, .55);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font: 700 14px/1 var(--gs-font-title);
+}
+html .game-shell .game-sheet .game-primary:hover:not(:disabled) { filter: brightness(1.08); }
+html .game-shell .game-sheet select,
+html .game-shell .game-sheet input:not([type='range']):not([type='checkbox']):not([type='radio']),
+html .game-shell .game-sheet textarea {
+  border: 1px solid #000;
+  border-radius: 4px;
+  background: var(--gs-bg-0);
+  color: var(--gs-text);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5);
+}
+html .game-shell .game-sheet .game-chip,
+html .game-shell .game-sheet .game-scope,
+html .game-shell .game-sheet .game-building-economy,
+html .game-shell .game-sheet .conv-row,
+html .game-shell .game-sheet .conv-post {
+  border-color: #000;
+  background: var(--gs-bg-2);
+  box-shadow: var(--gs-bevel);
+}
+html .game-shell .game-sheet .conv-row:hover { background: var(--gs-bg-3); border-color: var(--gs-gold); }
+html .game-shell .game-sheet .conv-headline { background: rgba(232, 191, 85, .12); border-color: rgba(232, 191, 85, .45); }
+html .game-shell .game-sheet .game-forecast-heading { font: 700 13px/1 var(--gs-font-title); letter-spacing: .05em; text-transform: uppercase; color: var(--gs-gold-text); }
+html .game-shell .game-sheet .game-forecast-track { background: rgba(0, 0, 0, .4); }
+html .game-shell .game-sheet .is-better strong,
+html .game-shell .game-sheet .cc-up { color: var(--ui-better-text); }
+html .game-shell .game-sheet .is-worse strong,
+html .game-shell .game-sheet .cc-down { color: var(--ui-worse-text); }
+html .game-shell .game-sheet .game-error { border: 1px solid rgba(255, 112, 90, .5); }
+html .game-shell .game-sheet .ai-badge.is-local { background: rgba(255, 255, 255, .1); color: var(--gs-text); border-color: rgba(255, 255, 255, .2); }
+html .game-shell .game-sheet .ai-badge.is-ai { background: rgba(79, 159, 216, .18); color: #b9dcf5; border-color: rgba(79, 159, 216, .5); }
+html .game-shell .game-sheet .ai-why summary,
+html .game-shell .game-sheet .ai-why button { color: var(--gs-gold-text); }
+/* The panels that already were dark glass now use the same window material. */
+html .game-shell .game-sheet:is([data-kind='menu'], [data-kind='notices'], [data-kind='milestones']) { top: 60px; background: var(--gs-panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html .game-shell .game-menu-entry { border: 1px solid #000; background: linear-gradient(180deg, #24394a, #1a2a36); box-shadow: var(--gs-bevel); }
+@media (max-width: 900px) {
+  html .game-shell .game-sheet { top: 50px; }
+  html .game-shell .game-sheet-header { min-height: 40px; }
+  html .game-shell .game-sheet-header h2 { font-size: 16px; }
+}
+@media (max-width: 900px) {
+  html .game-shell .game-sheet-controls button { width: 44px; min-width: 44px; height: 36px; }
+}
+
+/* ------------------------------------------------------------------ objectives card */
+html .game-shell .game-mission {
+  top: 60px;
+  padding: 0 0 8px;
+  overflow: hidden;
+  border: 1px solid #000;
+  border-radius: 8px;
+  background: var(--gs-panel);
+  color: var(--gs-text);
+  box-shadow: var(--gs-shadow);
+  --muted: var(--gs-muted);
+}
+html .game-shell .game-mission .game-mission-head {
+  padding: 8px 10px 7px;
+  background: var(--gs-title-bar);
+  box-shadow: inset 0 -2px 0 rgba(232, 191, 85, .45);
+  font: 700 14px/1.1 var(--gs-font-title);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--gs-gold-text);
+}
+html .game-shell .game-mission > :not(.game-mission-head) { margin-left: 10px; margin-right: 10px; }
+html .game-shell .game-mission .game-mission-bar { height: 7px; border-radius: 2px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 1px 2px #000; }
+html .game-shell .game-mission .game-mission-bar i { background: linear-gradient(90deg, #c99a2e, var(--gs-gold)); }
+html .game-shell .game-mission small { color: var(--gs-muted); font: 600 12px/1.2 var(--gs-font-title); letter-spacing: .03em; }
+
+/* ------------------------------------------------------------------ notices */
+html .game-shell .game-toast { top: 58px; }
+html .game-shell .game-toast-notice {
+  border: 1px solid #000;
+  border-left: 4px solid var(--gs-gold);
+  border-radius: 4px;
+  background: linear-gradient(90deg, #203340 0%, #15222c 100%);
+  box-shadow: var(--gs-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html .game-shell .game-toast .game-toast-dismiss { font: 600 14px/1.3 var(--gs-font-title); letter-spacing: .03em; }
+html .game-shell .game-toast-notice[data-priority='conflict'] { border-left-color: var(--ui-worse); }
+html .game-shell .game-toast-notice[data-priority='warning'] { border: 1px solid #000; border-left: 4px solid #ff8a7a; background: linear-gradient(90deg, #4a1d18 0%, #2a1210 100%); }
+
+/* ------------------------------------------------------------------ layers and legend */
+html .game-shell .layer-rail { top: 60px; }
+html .game-shell .layer-rail-toggle,
+html .game-shell .layer-rail-body,
+html .game-shell .game-legend {
+  border: 1px solid #000;
+  border-radius: 6px;
+  background: var(--gs-panel);
+  box-shadow: var(--gs-shadow), inset 0 1px 0 rgba(255, 255, 255, .06);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html .game-shell .layer-rail-toggle { background: linear-gradient(180deg, #2c4556, #1d2f3c); }
+
+/* ------------------------------------------------------------------ keyboard help */
+html .key-help {
+  border: 1px solid #000;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1c2c38, #121e27);
+  box-shadow: var(--gs-shadow);
+  font-family: var(--gs-font-title);
+  font-size: 13px;
+  letter-spacing: .03em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .game-shell .game-palette .game-catalog-item:hover { transform: none; }
+}
+
+/* Section headings inside windows use the title face (the serif stays for the assembly and the review). */
+html .game-shell .game-sheet :is(.cc-heading, .game-sheet-body h3) {
+  font: 700 15px/1.1 var(--gs-font-title);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--gs-gold-text);
+}

@@ -1,5 +1,7 @@
-// The one side panel (decision D1, task 025): opening a panel always closes the previous one.
-// Common header (icon, title, subtitle, ✕); opaque from the first frame; 120–180 ms in and out, none with reduced motion.
+// The one game window (decision D1, task 025): opening a window always closes the previous one.
+// Title bar (icon, title, subtitle, minimise, ✕) that drags the window around the screen; each kind of window
+// reopens where the player left it (double-click the title bar to send it back). Opaque from the first frame;
+// 120–180 ms in and out, none with reduced motion.
 import { element } from '../common';
 import { button } from '../shared';
 import { reducedMotion } from '../settings/a11y';
@@ -28,6 +30,10 @@ const KIND_META:Record<string,PanelOptions> = {
 };
 /** Exit animation length; keep in sync with `panel-out` in panels.css. */
 export const PANEL_EXIT_MS=140;
+/** Margin kept between a dragged window and the screen edges (and the status bar on top). */
+const EDGE=6, TOP=52;
+/** Where the player left each kind of window during this session. */
+const positions=new Map<string,{left:number;top:number}>();
 
 
 export class PanelHost {
@@ -37,6 +43,9 @@ export class PanelHost {
   private readonly subtitle=element('p','game-sheet-subtitle');
   private readonly body=element('div','game-sheet-body');
   private readonly footer=element('div','game-sheet-footer');
+  private readonly header=element('header','game-sheet-header');
+  private readonly minimize:HTMLButtonElement;
+  private drag:{id:number;dx:number;dy:number}|null=null;
   private kind='';
   private cleanups:Array<()=>void>=[];
   /** Task 029: where the focus was before the panel opened, to give it back on close (2.4.3). */
@@ -47,11 +56,64 @@ export class PanelHost {
     this.root.hidden=true;
     this.root.setAttribute('role','dialog');
     this.icon.setAttribute('aria-hidden','true');
-    const header=element('header','game-sheet-header');
+    const header=this.header;
     const titles=element('div','game-sheet-titles');titles.append(this.title,this.subtitle);
-    const close=button('×','game-close',closeRequested);close.setAttribute('aria-label','Tancar panell');
-    header.append(this.icon,titles,close);
+    this.minimize=button('–','game-minimize',()=>this.setMinimized(!this.root.classList.contains('is-minimized')));
+    this.minimize.setAttribute('aria-label','Minimitzar finestra');this.minimize.setAttribute('aria-expanded','true');
+    this.minimize.title='Minimitzar';
+    const close=button('×','game-close',closeRequested);close.setAttribute('aria-label','Tancar panell');close.title='Tancar';
+    const controls=element('div','game-sheet-controls');controls.append(this.minimize,close);
+    header.append(this.icon,titles,controls);
+    header.title='Arrossega per moure la finestra · doble clic per tornar-la al seu lloc';
     this.root.setAttribute('aria-label','Detall de ciutat');this.root.append(header,this.body,this.footer);
+    this.enableDrag();
+  }
+
+  /** Drag the window by its title bar (mouse, pen or finger). Buttons in the bar keep working. */
+  private enableDrag():void {
+    const header=this.header;
+    header.addEventListener('pointerdown',event=>{
+      if(event.button!==0||(event.target as Element).closest('button'))return;
+      const rect=this.root.getBoundingClientRect();
+      this.drag={id:event.pointerId,dx:event.clientX-rect.left,dy:event.clientY-rect.top};
+      header.setPointerCapture?.(event.pointerId);
+      this.root.classList.add('is-dragging');
+      event.preventDefault();
+    });
+    header.addEventListener('pointermove',event=>{
+      if(!this.drag||event.pointerId!==this.drag.id)return;
+      this.place(event.clientX-this.drag.dx,event.clientY-this.drag.dy);
+    });
+    const end=(event:PointerEvent)=>{
+      if(!this.drag||event.pointerId!==this.drag.id)return;
+      this.drag=null;this.root.classList.remove('is-dragging');
+      if(this.kind&&this.root.style.left)positions.set(this.kind,{left:parseFloat(this.root.style.left),top:parseFloat(this.root.style.top)});
+    };
+    header.addEventListener('pointerup',end);
+    header.addEventListener('pointercancel',end);
+    header.addEventListener('dblclick',event=>{
+      if((event.target as Element).closest('button'))return;
+      positions.delete(this.kind);this.clearPlacement();
+    });
+  }
+
+  /** Put the window at (left, top), kept fully inside the screen. */
+  private place(left:number, top:number):void {
+    const width=this.root.offsetWidth, height=this.header.offsetHeight||40;
+    const maxLeft=Math.max(EDGE,window.innerWidth-width-EDGE), maxTop=Math.max(TOP,window.innerHeight-height-EDGE);
+    this.root.style.left=`${Math.round(Math.min(maxLeft,Math.max(EDGE,left)))}px`;
+    this.root.style.top=`${Math.round(Math.min(maxTop,Math.max(TOP,top)))}px`;
+    this.root.style.right='auto';
+  }
+  private clearPlacement():void { this.root.style.left='';this.root.style.top='';this.root.style.right=''; }
+
+  /** Fold the window down to its title bar (the map stays visible) or open it again. */
+  setMinimized(minimized:boolean):void {
+    this.root.classList.toggle('is-minimized',minimized);
+    this.minimize.textContent=minimized?'▢':'–';
+    this.minimize.setAttribute('aria-label',minimized?'Restaurar finestra':'Minimitzar finestra');
+    this.minimize.setAttribute('aria-expanded',String(!minimized));
+    this.minimize.title=minimized?'Restaurar':'Minimitzar';
   }
 
   /** Kind of the open panel ("decision", "building"…), or null. */
@@ -69,6 +131,10 @@ export class PanelHost {
     this.icon.textContent=meta.icon??'';this.icon.hidden=!meta.icon;
     this.subtitle.textContent=meta.subtitle??'';this.subtitle.hidden=!meta.subtitle;
     this.kind=kind;this.root.dataset.kind=kind;this.root.hidden=false;
+    this.setMinimized(false);
+    const saved=positions.get(kind);
+    if(saved)this.place(saved.left,saved.top);
+    else this.clearPlacement();
     // Only a panel that appears slides in; switching between panels is instant.
     this.root.classList.toggle('is-entering',!wasOpen&&!reducedMotion());
     return {body:this.body,footer:this.footer};

@@ -11,6 +11,8 @@ Each part lives in its own folder so tasks 022–026 can work in parallel withou
 | `shared.ts` | — | Constants (categories, milestones, layer names, icons), `button`/`utilityButton`, `money`, public types (`UIActions`, `DecisionPreview`, `BuildingInfo`…). |
 | `layout/Shell.ts` + `shell.css` | — | `.game-shell` root with the regions `top`, `left`, `overlay`, `bottom`, `right`, `toasts` (`display: contents`: layout-neutral). Base styles and palette variables. |
 | `styles/tokens.css` | — | Tokens of the new UI (UI-SPEC §3). Declared, not used yet. |
+| `styles/game-skin.css` | — | Game look on top of every component: solid status bar, build dock of square tiles, catalog of thumbnail cards with a category tab, dark bevelled windows, objectives card, notices, layers. Only looks; loaded before `a11y.css` so high contrast and text size still win. |
+| `toolbar/icons.ts` | — | Line SVG icons for the build dock and the catalog tab (`toolIcon(id)`). |
 | `hud/StatusBar.ts` | top | Money, population, happiness, R/C/T demand, date, festival chip, speed, skip. |
 | `hud/PanelTabs.ts` | top | Indicadors / Conflictes / La Xarxa / Capes tabs (task 022 replaces them with ☰ and 🔔). |
 | `toolbar/Toolbar.ts` | top + bottom | Category tabs, utility row, active-tool hint, undo and quality buttons. |
@@ -18,7 +20,7 @@ Each part lives in its own folder so tasks 022–026 can work in parallel withou
 | `layers/Legend.ts` | left | Legend of the active layer. |
 | `layers/LayerRail.ts` | (panel) | Layer and "Veure la ciutat com…" pickers; remembers the selection. Task 024 turns it into the left rail. |
 | `missions/MissionCard.ts` | overlay | Tutorial mission card. |
-| `panels/PanelHost.ts` | right | The one side panel: `open(kind, title)` → `{ body, footer }`, `close()`, `current()`, `onClose(cleanup)`. |
+| `panels/PanelHost.ts` | right | The one game window: `open(kind, title)` → `{ body, footer }`, `close()`, `current()`, `onClose(cleanup)`. Drag it by the title bar (each kind reopens where it was left; double-click resets), `–` folds it to the title bar. |
 | `panels/context.ts` | — | `PanelContext`: what a panel needs from the UI. |
 | `panels/*Panel.ts` | right | Decision (forecast), bus, building, protagonist, walk, festival, taxes, reset, city (indicators / conflicts / feed). |
 | `ai/AiBadge.ts` + `ai/AiHelp.ts` + `ai.css` | — | Task 031: badge ✦ IA / ⚙ Text local, "Per què?" (`whyBox`), "Com funciona la IA" (`GameUI.showAiHelp()`; any link dispatches `cc:ai-help`). |
