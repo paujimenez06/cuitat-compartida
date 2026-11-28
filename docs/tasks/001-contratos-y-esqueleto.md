@@ -1,6 +1,6 @@
 # Tarea 001 — Contratos y esqueleto del proyecto
 
-**Estado:** En revisión (Claude)
+**Estado:** Integrada
 **Rama:** `task/001-contratos-y-esqueleto`
 **Carpetas permitidas:** `frontend/` (todo), `backend/` (todo), `.gitignore` en la raíz.
 **Excepción:** en esta tarea **sí** debes crear `frontend/src/core/` y `backend/app/schemas.py` (después ya no se tocan sin permiso).
