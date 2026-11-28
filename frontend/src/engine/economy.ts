@@ -1,4 +1,4 @@
-import type { ActivePolicy, Cell, DecisionRecord, Franja, GameState, PlacedItem, Policy, PolicyScope, Road } from '../core/contracts';
+import type { Side, ActivePolicy, Cell, DecisionRecord, Franja, GameState, PlacedItem, Policy, PolicyScope, Road } from '../core/contracts';
 import { defaultConfig, type EngineConfig } from './state';
 
 export interface EconomyOptions { eventActive?: boolean; busLineCount?: number }
@@ -82,10 +82,11 @@ export function buyRoad(state: GameState, itemId: string, cells: readonly Cell[]
   return roads;
 }
 
-export function buyItem(state: GameState, itemId: string, cell: Cell, config: EngineConfig = defaultConfig): PlacedItem | null {
+/** `side`: sidewalk items only (task 012); the caller validates the spot with grid.sidewalkSpot. */
+export function buyItem(state: GameState, itemId: string, cell: Cell, config: EngineConfig = defaultConfig, side?: Side): PlacedItem | null {
   const item = config.catalog.find(item => item.id === itemId);
   if (!item || item.roadType || item.zoneType || item.bikeLane || state.money < item.cost) return null;
-  const placed = { uid: uniqueId(state, 'item'), itemId, cell: { ...cell } };
+  const placed: PlacedItem = { uid: uniqueId(state, 'item'), itemId, cell: { ...cell }, ...(side ? { side } : {}) };
   state.money -= item.cost;
   state.items.push(placed);
   record(state, 'buyItem', `Construcció: ${item.name}`);

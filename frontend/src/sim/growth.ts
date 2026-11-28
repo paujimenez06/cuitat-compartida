@@ -1,6 +1,8 @@
 import type { Building, GameState, MapData, ZoneType } from "../core/contracts";
 import { computeDemand } from "./demand";
 import { canZoneCell, cellKey, distanceToRoad } from "./zones";
+import { frontageSide, hasFrontage } from "../engine/grid";
+import { variantFromUid } from "../engine/city";
 import {
   COMMERCIAL_JOBS,
   DEMAND_PER_ADDITIONAL_BUILDING,
@@ -16,7 +18,6 @@ import {
   RESIDENTIAL_MAX_RESIDENTS,
   RESIDENTIAL_MIN_RESIDENTS,
   WORK_JOBS,
-  ZONE_ROAD_DISTANCE,
 } from "./constants";
 import type { GrowthChanges, SimConfig } from "./types";
 
@@ -150,6 +151,7 @@ function grow(
   runtime: Runtime,
   changed: GrowthChanges,
 ): void {
+  // Buildings that lose their street are emptied by the demolition itself (engine/city.ts).
   const demand = computeDemand(state);
   for (const building of state.buildings) {
     if (
@@ -158,7 +160,7 @@ function grow(
       building.occupancy === 0 &&
       building.satisfaction >= REOCCUPY_SATISFACTION_THRESHOLD &&
       demand.residential > GROWTH_DEMAND_THRESHOLD &&
-      distanceToRoad(state.roads, building.cell) <= ZONE_ROAD_DISTANCE
+      hasFrontage(state.roads, building.cell, map)
     ) {
       building.residents =
         timerFor(runtime, building).baseResidents * building.density;
@@ -231,6 +233,8 @@ function grow(
               : 0,
         occupancy: demand[type] / 100,
         satisfaction: INITIAL_SATISFACTION,
+        facing: frontageSide(state.roads, zone.cell, map) ?? "s",
+        variant: variantFromUid(uid),
       };
       state.buildings.push(building);
       built.add(cellKey(zone.cell));

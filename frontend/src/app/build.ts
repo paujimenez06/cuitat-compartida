@@ -1,6 +1,6 @@
 import type { BuildPreview, CatalogItem, Cell, GameState, MapData, MilestoneId } from '../core/contracts';
 import { milestones } from '../config';
-import { canPlaceItem, canPlaceRoad, inBounds, isAdjacentToRoad, tileAt } from '../engine/grid';
+import { canPlaceItem, canPlaceRoad, hasFrontage, inBounds, sidewalkSpot, tileAt, type SidewalkSpot } from '../engine/grid';
 
 export const cellKey = (cell: Cell): string => `${cell.x},${cell.y}`;
 export function isUnlocked(required: MilestoneId, current: MilestoneId): boolean {
@@ -10,6 +10,29 @@ export interface Placement {
   preview: BuildPreview;
   bridgeCells: Cell[];
   reason: string | null;
+  /** Street furniture: where each item goes (road cell + sidewalk side, or a park cell). */
+  spots: SidewalkSpot[];
+}
+
+/**
+ * Street furniture (task 012): a tap places one item on the first free sidewalk side of a
+ * road cell (or in a park); a drag along a street places one every 2 cells on the same side.
+ */
+export function planSidewalk(map: MapData, state: GameState, item: CatalogItem, cells: readonly Cell[],
+  catalog: readonly CatalogItem[]): { spots: SidewalkSpot[]; reason: string | null } {
+  const spots: SidewalkSpot[] = [];
+  const items = [...state.items];
+  let reason: string | null = null;
+  let side: SidewalkSpot['side'];
+  const picked = cells.length > 1 ? cells.filter((_, i) => i % 2 === 0) : cells;
+  for (const cell of picked) {
+    const result = sidewalkSpot(map, state.roads, items, catalog, cell, side);
+    if (!result.spot) { reason ??= result.reason; continue; }
+    side ??= result.spot.side;
+    spots.push(result.spot);
+    items.push({ uid: `plan-${spots.length}`, itemId: item.id, cell: result.spot.cell, side: result.spot.side });
+  }
+  return { spots, reason: spots.length ? null : reason ?? 'Tria un carrer o un parc.' };
 }
 
 /** Derive occupancy from current public state; never mutate the imported terrain. */
@@ -55,17 +78,24 @@ export function assessPlacement(map: MapData, state: GameState, item: CatalogIte
     else if (!canPlaceRoad(occupiedMap(map, state, catalog), cells, true))
       reason = 'No es pot traçar sobre edificis, elements o el turó.';
     else if (!fresh.length) reason = 'Aquí ja hi ha un carrer.';
+  } else if (item.placement === 'sidewalk') {
+    const plan = planSidewalk(map, state, item, cells, catalog);
+    reason = plan.reason;
+    const cost = plan.spots.length * item.cost;
+    if (!reason && state.money < cost) reason = 'No hi ha prou diners.';
+    return { preview: { itemId: item.id, cells: plan.spots.map(spot => spot.cell), valid: reason === null, cost, radius: item.radius },
+      bridgeCells: [], reason, spots: plan.spots };
   } else {
     const current = occupiedMap(map, state, catalog, false);
     if (!canPlaceItem(current, state.roads, state.items, cells[0], item, catalog)) {
       const nextToRoad = Array.from({length: item.size.width * item.size.height}, (_, i) =>
         ({x: cells[0].x + i % item.size.width, y: cells[0].y + Math.floor(i / item.size.width)}))
-        .some(cell => isAdjacentToRoad(state.roads, cell));
+        .some(cell => hasFrontage(state.roads, cell, map));
       reason = item.requiresRoad && !nextToRoad ? "Ha d'estar al costat d'un carrer." : 'Aquesta casella està ocupada o no és edificable.';
     }
   }
   if (!reason && state.money < cost) reason = 'No hi ha prou diners.';
   const footprint = !item.roadType && !item.bikeLane && cells.length ? Array.from({length: item.size.width * item.size.height}, (_, i) =>
     ({x: cells[0].x + i % item.size.width, y: cells[0].y + Math.floor(i / item.size.width)})) : [...cells];
-  return { preview: { itemId: item.id, cells: footprint, valid: reason === null, cost, radius: item.radius }, bridgeCells, reason };
+  return { preview: { itemId: item.id, cells: footprint, valid: reason === null, cost, radius: item.radius }, bridgeCells, reason, spots: [] };
 }

@@ -14,7 +14,8 @@ import { connectConvivencia } from './app/convivencia';
 import demoSave from './demo/demo-save.json';
 import { DEMO_TERRACE_CELL } from './demo/buildDemoSave';
 import { GROUP_LABELS } from './ui/labels';
-import { computeDemand, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones } from './sim';
+import { computeDemand, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones, zoneCellsAlongRoad } from './sim';
+import { applyDemolish, demolishCells, demolishTarget, describeDemolish, forecastDemolish, type DemolishTarget } from './app/demolish';
 import { createCityFixture } from './app/fixtures';
 
 export interface GameSession { engine: Engine; bus: EventBus; view: ViewAdapter; city: City; dispose(): void }
@@ -75,7 +76,9 @@ export function startGame(): GameSession {
     catch { ui.notify('No s’ha pogut desar la partida en aquest navegador.'); }
   };
   const names = () => Object.fromEntries(engine.state.protagonists.map(person => [person.id, person.name]));
-  const showPlacement = (item: CatalogItem | null, cells: Cell[], final: boolean): void => {
+  const showPlacement = (item: CatalogItem | null, line: Cell[], final: boolean): void => {
+    // Zones (task 012): dragging along a street selects both of its sidewalks.
+    const cells = !item || item.zoneType ? zoneCellsAlongRoad(engine.state, line) : line;
     ui.root.dataset.selection = JSON.stringify(cells);
     let preview: BuildPreview, reason: string | null = null;
     if (!item || item.zoneType) {
@@ -94,7 +97,7 @@ export function startGame(): GameSession {
     view.showBuildPreview(preview);
     ui.setToolHint(`${item?.name ?? 'Treure zona'} · ${preview.cells.length} caselles · ${money(preview.cost)}${reason ? ' · ' + reason : ''}`);
     if (!final) return;
-    pending = { item, cells }; pendingPreview = preview;
+    pending = { item, cells: line }; pendingPreview = preview;
     const prediction = item && !item.zoneType ? item.bikeLane ? forecastBikeLane(engine, cells)
       : forecastBuild(baseMap, engine.state, item.roadType ? { kind: 'drawRoad', itemId: item.id, cells }
         : { kind: 'placeItem', itemId: item.id, cell: cells[0] })
@@ -105,7 +108,8 @@ export function startGame(): GameSession {
   };
   const confirmBuild = (): void => {
     if (!pending) return;
-    const { item, cells } = pending;
+    const { item, cells: line } = pending;
+    const cells = !item || item.zoneType ? zoneCellsAlongRoad(engine.state, line) : line;
     if (!item || item.zoneType) {
       if (item && !isUnlocked(item.unlockMilestone, engine.state.milestone)) return;
       const changed = commitDecision(engine, () => item?.zoneType
@@ -125,9 +129,41 @@ export function startGame(): GameSession {
         if (!commitDecision(engine, () => engine.buyRoad(item.id, cells, assessment.bridgeCells), { kind: 'drawRoad', itemId: item.id, cells })) return;
         unpaintZones(engine.state, cells); zonesDirty = true;
         ui.notify(`Carrer construït · ${money(assessment.preview.cost)}`);
+      } else if (item.placement === 'sidewalk') {
+        const spots = assessment.spots;
+        const bought = commitDecision(engine, () => spots.filter(spot => engine.buyItem(item.id, spot.cell, spot.side)).length,
+          { kind: 'placeItem', itemId: item.id, cell: spots[0].cell });
+        if (!bought) return;
+        ui.notify(`${item.name} ${bought > 1 ? `×${bought} ` : ''}a la vorera · ${money(item.cost * bought)}`);
       } else bus.emit('constructionRequested', { itemId: item.id, cell: cells[0] });
     }
     cancel(); updateUI();
+  };
+  let demolition: DemolishTarget | null = null;
+  const showDemolish = (cells: Cell[], final: boolean): void => {
+    demolition = demolishTarget(engine, cells);
+    if (!demolition) {
+      view.showBuildPreview(null);
+      ui.setToolHint('Enderrocar · Aquí no hi ha res a enderrocar');
+      if (final) ui.notify('Aquí no hi ha res a enderrocar.');
+      return;
+    }
+    const text = describeDemolish(demolition, catalog, engine.state);
+    // Red preview: valid=false paints the cells in red; the decision itself stays confirmable.
+    view.showBuildPreview({ itemId: 'demolish', cells: demolishCells(demolition), valid: false, cost: 0, radius: 0 });
+    ui.setToolHint(`${text.title} · ${text.detail}${text.warning ? ' · ' + text.warning : ''}`);
+    if (!final) return;
+    const target = demolition;
+    ui.showDecision({ title: text.title, detail: text.warning ? `${text.detail} · ⚠️ ${text.warning}` : text.detail, reason: null,
+      forecast: { ...forecastDemolish(engine, target), valid: true, protagonistNames: names() },
+      confirm: () => {
+        if (!commitDecision(engine, () => applyDemolish(engine, target))) { ui.notify('No s’ha pogut enderrocar.'); return; }
+        city.invalidate(); dirty = true;
+        ui.notify(target.kind === 'roads' && target.plan.buildingsWithoutAccess.length
+          ? `Carrer enderrocat · ${target.plan.buildingsWithoutAccess.length} cases sense accés` : 'Enderrocat.');
+        cancel(); updateUI();
+      } });
+    engine.pause('decision');
   };
   const addStop = (cell: Cell): void => {
     const road = engine.state.roads.find(road => cellKey(road.cell) === cellKey(cell) && road.type !== 'vianants');
@@ -210,10 +246,13 @@ export function startGame(): GameSession {
   listeners.push(bus.on('toolSelected', ({ itemId }) => {
     engine.resume('decision'); offDrag?.(); offDrag = null;
     tool = catalog.find(item => item.id === itemId) ?? null;
-    special = itemId === 'bus_line' || itemId === 'unpaint_zone' ? itemId : null;
+    special = itemId === 'bus_line' || itemId === 'unpaint_zone' || itemId === 'demolish' ? itemId : null;
+    demolition = null;
     pending = null; pendingPreview = null; view.showBuildPreview(null); stops.length = 0;
     if (special === 'bus_line') { updateUI(); ui.showBusEditor(stops); return; }
-    if (tool?.roadType || tool?.zoneType || tool?.bikeLane || special === 'unpaint_zone') {
+    if (special === 'demolish') {
+      offDrag = view.onStraightDrag((start, end, done) => showDemolish(straightLine(start, end), done));
+    } else if (tool?.roadType || tool?.zoneType || tool?.bikeLane || tool?.placement === 'sidewalk' || special === 'unpaint_zone') {
       offDrag = view.onStraightDrag((start, end, done) => showPlacement(tool, straightLine(start, end), done));
     }
   }));
@@ -227,6 +266,7 @@ export function startGame(): GameSession {
   listeners.push(view.onCellTap(cell => {
     ui.root.dataset.lastCell = cellKey(cell);
     if (special === 'bus_line') { addStop(cell); return; }
+    if (special === 'demolish') { showDemolish([cell], true); return; }
     if (tool && !tool.roadType || special === 'unpaint_zone') {
       if (pending && pending.item?.id === tool?.id && cellKey(pending.cells[0]) === cellKey(cell)) confirmBuild();
       else showPlacement(tool, [cell], true);
@@ -241,6 +281,8 @@ export function startGame(): GameSession {
     bus.on('constructionCompleted', () => { itemsDirty = true; markChanged(); }),
     bus.on('constructionRemoved', () => { itemsDirty = true; markChanged(); }),
     bus.on('zonePainted', () => { zonesDirty = true; markChanged(); }),
+    bus.on('roadRemoved', () => { roadsDirty = itemsDirty = buildingsDirty = zonesDirty = true; markChanged(); }),
+    bus.on('buildingRemoved', () => { buildingsDirty = zonesDirty = true; markChanged(); }),
     bus.on('buildingsChanged', () => { buildingsDirty = zonesDirty = true; markChanged(); }),
     bus.on('policyActivated', markChanged), bus.on('policyDeactivated', markChanged), bus.on('reactionsReceived', markChanged),
     bus.on('gameLoaded', () => { allDirty = true; markChanged(); }),

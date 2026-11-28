@@ -1,5 +1,6 @@
 import { EventBus } from '../core/events';
-import type { Cell, Franja, GameState, Impact, MapData, PolicyScope, Speed } from '../core/contracts';
+import type { Cell, Franja, GameState, Impact, MapData, PolicyScope, Side, Speed } from '../core/contracts';
+import { normalizeCity, removeBuilding, removeRoads } from './city';
 import * as economy from './economy';
 import { computeLayers, type LayerOptions } from './layers';
 import * as persistence from './save';
@@ -21,6 +22,7 @@ export * from './happiness';
 export * from './forecast';
 export * from './perspective';
 export * from './milestones';
+export * from './city';
 
 export class Engine {
   state: GameState;
@@ -29,6 +31,7 @@ export class Engine {
 
   constructor(readonly map: MapData, readonly config: EngineConfig = defaultConfig, readonly bus = new EventBus()) {
     this.state = createGame(map, config);
+    normalizeCity(this.state, map, config.catalog, { emptyWithoutAccess: false, refundRatio: 0 });
     this.targets = computeTargets(map, this.state, this.state.time.period, config);
     applyHappiness(this.state, this.targets, 0, config, true);
     this.state.indicators = computeIndicators(map, this.state, config);
@@ -145,8 +148,8 @@ export class Engine {
     decision.impacts = structuredClone([...impacts]);
     return true;
   }
-  buyItem(itemId: string, cell: Cell) {
-    const item = economy.buyItem(this.state, itemId, cell, this.config);
+  buyItem(itemId: string, cell: Cell, side?: Side) {
+    const item = economy.buyItem(this.state, itemId, cell, this.config, side);
     if (item) { this.refreshHappiness(); this.bus.emit('constructionCompleted', item); }
     return item;
   }
@@ -154,6 +157,22 @@ export class Engine {
     const removed = economy.removeItem(this.state, uid, this.config);
     if (removed) { this.refreshHappiness(); this.bus.emit('constructionRemoved', { uid }); }
     return removed;
+  }
+  /** Demolish road cells (task 012): 50 % back, furniture retired, buildings without access emptied. */
+  demolishRoads(cells: readonly Cell[]) {
+    const plan = removeRoads(this.state, this.map, this.config.catalog, cells, this.config.balance.economy.refundRatio);
+    if (!plan) return null;
+    this.bus.emit('roadRemoved', { cells: plan.cells });
+    for (const item of plan.items) this.bus.emit('constructionRemoved', { uid: item.uid });
+    this.bus.emit('buildingsChanged', { buildings: this.state.buildings });
+    return plan;
+  }
+  /** Demolish one building; its zone stays painted and empty. */
+  demolishBuilding(uid: string): boolean {
+    if (!removeBuilding(this.state, uid)) return false;
+    this.bus.emit('buildingRemoved', { uid });
+    this.bus.emit('buildingsChanged', { buildings: this.state.buildings });
+    return true;
   }
   activatePolicy(id: string, scope: PolicyScope = { kind: 'city' }) {
     const active = economy.activatePolicy(this.state, id, scope, this.config);
@@ -173,6 +192,7 @@ export class Engine {
     const state = persistence.loadGame(storage);
     if (!state) return false;
     this.state = state;
+    normalizeCity(this.state, this.map, this.config.catalog, { refundRatio: this.config.balance.economy.refundRatio });
     this.refreshHappiness();
     this.bus.emit('gameLoaded', state);
     return true;

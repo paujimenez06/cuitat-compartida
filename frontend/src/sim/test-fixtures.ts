@@ -14,13 +14,14 @@ export function fixture(): {
     height: 8,
     tiles: new Array(96).fill("grass"),
     initialBuildings: [],
-    initialRoads: [{ cell: { x: 2, y: 3 }, type: "carrer", bikeLane: false }],
+    // A street along row 3: rows 2 and 4 have frontage (task 012).
+    initialRoads: Array.from({ length: 12 }, (_, x) => ({ cell: { x, y: 3 }, type: "carrer" as const, bikeLane: false })),
     initialItems: [],
     landmarks: [],
     districts: [],
     riverPath: [],
   };
-  map.tiles[3 * map.width + 2] = "road";
+  for (let x = 0; x < map.width; x++) map.tiles[3 * map.width + x] = "road";
   const config: SimConfig = {
     balance: structuredClone(balance),
     catalog: structuredClone(catalog),
@@ -39,7 +40,7 @@ export function building(
 ): Building {
   return {
     uid,
-    cell: { x: 0, y: 0 },
+    cell: { x: 0, y: 2 },
     zone,
     residents,
     jobs,
