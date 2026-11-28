@@ -11,7 +11,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 005 | [Satisfacción, barras, indicadores y perspectivas](005-satisfaccion-barras-perspectivas.md) | engine (excepto grid.ts), ui | Integrada |
 | 004 | [Zonas, demanda y crecimiento](004-zonas-y-crecimiento.md) | sim, dev, ui/DemandBars | Integrada |
 | 006 | [Interfaz completa y juego conectado](006-interfaz-y-juego-conectado.md) | app, ui, main | Integrada |
-| 008 | [Cliente de IA, conflictos, incidencias y organización ciudadana](008-ia-conflictos-incidencias.md) | ai, civic, tarjetas de ui | En curso (Codex) |
+| 008 | [Cliente de IA, conflictos, incidencias y organización ciudadana](008-ia-conflictos-incidencias.md) | ai, civic, tarjetas de ui | Integrada |
 | 010 | [Rutas, tráfico, agentes, buses y Balanç del mandat](010-trafico-buses-y-balance.md) | sim, citizens, engine/layers, ui/MandateReview, dev | Integrada |
 | 011 | [Conectar zonas, tráfico, buses y balance en el juego](011-conectar-ciudad-viva.md) | app, ui/GameUI, engine/index | Pendiente |
 

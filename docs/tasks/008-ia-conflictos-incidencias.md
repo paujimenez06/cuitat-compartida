@@ -1,6 +1,6 @@
 # Tarea 008 — Cliente de IA, conflictos, incidencias y organización ciudadana
 
-**Estado:** Pendiente
+**Estado:** Integrada
 **Carpeta de trabajo:** `~/hackeps/cuitat-008` (worktree ya creado, rama `task/008-convivencia` ya activa: **no cambies de rama**).
 **Carpetas permitidas:**
 - `frontend/src/ai/` (todo): cliente del backend y orquestación de la IA.
@@ -69,15 +69,154 @@ HTML/CSS, catalán, móvil horizontal, `mount/update/destroy`, sin frameworks.
 - Página `civic-preview.html` que monta las 3 tarjetas con datos de ejemplo.
 
 ## Criterios de aceptación
-- [ ] `npm run build` y `npm test` pasan.
-- [ ] Tests (con `fetch` simulado, sin backend): recorte ±15 de impactos; `groupModifiers` cambia la satisfacción del colectivo; `incomeModifiers` reduce y caduca; debounce de reacciones con una sola llamada para varios afectados; el director respeta máximo activo e intervalo, precalienta en la tarde y abre el conflicto de ruido la primera noche; penalización por conflicto sin resolver; respaldo local si el backend falla; incidencias deterministas y sus 4 respuestas; firma → protesta.
-- [ ] Con el backend arrancado (sin clave, respuestas de respaldo), una prueba manual de extremo a extremo en `civic-preview.html` o en un test: abrir conflicto → resolver con medida propia → efectos aplicados.
-- [ ] README de `ai/` y `civic/` explicando cada archivo y cómo conectarlo en `app.ts`.
+- [x] `npm run build` y `npm test` pasan.
+- [x] Tests (con `fetch` simulado, sin backend): recorte ±15 de impactos; `groupModifiers` cambia la satisfacción del colectivo; `incomeModifiers` reduce y caduca; debounce de reacciones con una sola llamada para varios afectados; el director respeta máximo activo e intervalo, precalienta en la tarde y abre el conflicto de ruido la primera noche; penalización por conflicto sin resolver; respaldo local si el backend falla; incidencias deterministas y sus 4 respuestas; firma → protesta.
+- [x] Con el backend arrancado (sin clave, respuestas de respaldo), una prueba manual de extremo a extremo en `civic-preview.html` o en un test: abrir conflicto → resolver con medida propia → efectos aplicados.
+- [x] README de `ai/` y `civic/` explicando cada archivo y cómo conectarlo en `app.ts`.
 
 ---
 
 ## Informe de Codex
-*(Rellenar al terminar. Incluye un apartado "Cómo conectarlo en app.ts" para el integrador.)*
+
+Implementada en `~/hackeps/cuitat-008`, rama existente `task/008-convivencia`, sin
+cambiar de rama. Lista para revisión e integración; no se conecta todavía a `app.ts`
+porque la tarea reserva ese archivo al integrador.
+
+### Archivos
+
+- `frontend/src/ai/`: `client.ts`, `validation.ts`, `fallbacks.ts`, `context.ts`,
+  `reactions.ts`, `director.ts`, `feed.ts`, `index.ts`, `client.test.ts`,
+  `orchestration.test.ts` y `README.md` actualizado.
+- Nuevo `frontend/src/civic/`: `constants.ts`, `shared.ts`, `effects.ts`,
+  `incidents.ts`, `petitions.ts`, `index.ts`, `cards.css`, `preview.ts`,
+  `test-support.ts`, `effects.test.ts`, `civic.test.ts` y `README.md`.
+- Nuevas `frontend/src/ui/ConflictCard.ts`, `IncidentCard.ts`, `PetitionCard.ts`
+  y página `frontend/civic-preview.html`.
+- `frontend/src/engine/satisfaction.ts`: exclusivamente sumar el modificador de
+  cada colectivo al objetivo, con recorte 0–100.
+- `frontend/src/engine/economy.ts`: exclusivamente `getEconomy`, multiplicación
+  de ingresos y caducidad de modificadores en el mismo array del estado.
+- Este informe y `docs/CONTRACT_REQUESTS.md`. Sin dependencias nuevas ni cambios
+  en contratos, configuración, backend o los módulos reservados a otras tareas.
+
+### Comprobaciones
+
+- `npm run build`: correcto (TypeScript y Vite). Persiste el aviso del bundle
+  principal superior a 500 kB; esta tarea no modifica el arranque de la aplicación.
+- `npm test`: **113 pruebas correctas**, 10 archivos; 38 pruebas nuevas cubren
+  cliente/validación/respaldo/SSE, efectos ±15, satisfacción y economía,
+  debounce real, director y relojes, incidencias, firmas/protestas y feed.
+- `npm test -- src/ai src/civic`: **38 correctas**. Fetch simulado, sin backend.
+- Build adicional de la página aislada con la API de Vite:
+  `node --input-type=module -e 'import {build} from "vite"; await build({build:{outDir:"/private/tmp/task008-preview-dist",rolldownOptions:{input:"civic-preview.html"}}})'`:
+  correcto. La preview es una entrada de desarrollo adicional; no se modifica
+  `vite.config.ts` para incluirla en el build principal.
+- En `backend`, `ANTHROPIC_API_KEY='' DEMO_MODE=false RECORD_DEMO=false <venv>/bin/python -m pytest -q -p no:cacheprovider`:
+  **82 correctas**, sin modificar backend; se reutilizó el entorno Python 3.11
+  existente de `cuitat-compartida/backend/.venv`.
+- Prueba manual real: backend con esas variables en `127.0.0.1:8008` y preview
+  Vite con `VITE_API_URL=http://127.0.0.1:8008` en `/civic-preview.html`.
+  Abrir el conflicto → escribir «Acordar una hora de silenci a la plaça i reduir
+  el soroll de nit.» → aplicar. `POST /api/director/resolve` devolvió 200,
+  log `source=fallback`; conflictos activos 1→0 y seis impactos aplicados:
+  Gent gran/Montse +4, Comerciants/Jordi −3, Joves/Pau −2. La tarjeta muestra
+  el resumen y las flechas. Sin errores ni avisos de consola.
+- Vista horizontal 844×390: contenido de 844 px, sin desbordamiento horizontal;
+  tarjetas en columna con scroll vertical y controles de al menos 44 px.
+
+### Decisiones y balance
+
+- Plazo de cliente 10 s, como pide esta tarea (prevalece sobre los 8 s generales
+  de `CLAUDE.md`); un reintento de JSON inválido comparte el mismo plazo.
+  SSE valida mensajes y resultado, borra provisionales con `reset`, cancela la
+  lectura y acepta un único `final`. Los reintentos de generación los hace backend.
+- El backend sin clave devuelve una resolución vacía. Si viene explícitamente
+  como `fallback`, el cliente la sustituye por reglas locales moderadas, conservando
+  esa fuente. No se presenta como interpretación libre de IA. El respaldo de
+  reacciones/feed es vacío y silencioso.
+- Recuerdos: últimos diez, efecto real recortado ±15, sin duplicarlo en
+  `aiModifier`. Colectivos: acumulado ±15. Capas: deltas ±15 y radio máximo 8.
+  Los efectos cívicos usan el registro existente de resoluciones para que las
+  capas los lean sin tocar contratos ni `layers.ts`.
+- El contexto usa extremos habitados: diez de más ruido, diez de menos limpieza
+  y diez de menos luz de noche, deduplicados; las repeticiones aparecen como
+  `incidentEscalation` en las diez decisiones recientes.
+- Director: intervalos y máximos de balance en tiempo real; precalienta en tarda;
+  primera noche con terraza/comercio cerca de Montse abre el tutorial sin esperar
+  la red. Penalización de balance por gravedad y segundo de juego. Recuperación
+  hacia cero **0,02/s** cuando no hay conflicto que afecte al colectivo. El reloj
+  se vacía antes de abrir/resolver y al cambiar de franja, evitando penalizaciones
+  retroactivas y la doble multiplicación por velocidad.
+- `conflictResolved` libera la pausa de decisión incluso para ignorar, con
+  `resolution.resolved=false` y conflicto aún activo. Asamblea libera esa pausa
+  y abre la de `assemblyOpened`, sin inventar una resolución negociada.
+
+Tabla de respuestas, constantes en `civic/constants.ts`:
+
+| Respuesta | Efectos por colectivo |
+| --- | --- |
+| Sancionar | Joves −3, Nouvinguts −2, Comerciants +2 |
+| Educar | Joves +2, Famílies +1, Nouvinguts +2 |
+| Infraestructura | Mobilitat reduïda +3, Famílies +2, Dones de nit +1 |
+| Ignorar | Famílies −2, Gent gran −2, Comerciants −1 |
+
+- Educación: 40 € una vez, una franja para resolver. Infraestructura: papelera,
+  pipicán, farola, aparcamiento de patinetes o centro cívico según tipo; valida
+  desbloqueo, fondos, terreno, tamaño, ocupación y acceso antes de `engine.buyItem`.
+  Resolver limpia +6; ignorar ensucia −3; para gritos baja ruido −5 o lo sube +3.
+  Radio 2, efectos en todas las franjas.
+- Incidencias: máximo tres; zonas 4×4, escalado a la tercera repetición. El generador
+  usa `randomSeed`, riesgo limitado a 0,85 y capas/franja; las fórmulas y todos los
+  pesos se detallan en `civic/README.md`. Se permiten repeticiones aun con tres activas.
+- Firmas del 60 % del grupo, mínimo una; una petición pendiente por colectivo.
+  Umbral/duración y +10/−5 salen de balance. Espera una franja, protesta de tres
+  calles conectadas, duración de balance (0,5 franja). Se liberan al caducar.
+  Estas constantes adicionales están documentadas porque `config/` queda fuera
+  de alcance. No se atribuyen conductas a colectivos en los textos.
+- Feed cada 30 s reales y tras resolución, máximo 30 posts en memoria, crónica
+  disponible mediante `requestChronicle()`.
+
+### Cómo conectarlo en app.ts
+
+1. `const civic = createConvivencia(engine, engine.bus)` desde `./civic` una sola vez.
+   Los servicios se suscriben solos: **no** llamar `tick()` en el bucle de la app.
+2. Montar las tres tarjetas. Sus constructores reciben callbacks a
+   `civic.director.resolve(id, choice)`, `civic.incidents.respond(id, response)` y
+   `civic.petitions.respond(id, action)`. Los README incluyen ejemplos completos.
+3. `conflictOpened` actualiza conflicto y protagonistas; la tarjeta muestra la
+   resolución devuelta. Al consumir `conflictResolved`, comprobar `resolved` antes
+   de quitar una alerta. `assemblyOpened` se entrega a la UI de la tarea 009.
+4. `incidentOpened` actualiza la tarjeta y coste de infraestructura;
+   `incidentResolved` permite marcar resuelta también la educación diferida.
+   `petitionOpened` entrega un ID para buscar en `state.petitions`; pasar además
+   `civic.petitions.wasIgnored(id)`. `reactionsReceived` alimenta bocadillos y
+   `feedPosted` el feed; el balance llama `civic.feed.requestChronicle()`.
+5. El consumidor de rutas/tráfico debe usar `civic.petitions.blockedCells()` y el
+   de actividad comercial `civic.petitions.commerceBlocked(cell)`, respetando los
+   flags de balance. La 008 registra/libera bloqueos, pero no edita `sim/` ni el
+   impuesto comercial fuera de `getEconomy`. Esa conexión corresponde al integrador.
+6. Al desmontar: desuscribir listeners de UI, `destroy()` de las tarjetas y
+   `civic.dispose()`. No duplicar servicios construyéndolos además por separado.
+
+### Límites y peticiones al integrador
+
+- La validación/migración de guardados antiguos para los dos nuevos modificadores
+  corresponde a `engine/save.ts`, fuera de alcance; petición registrada.
+- Los plazos parciales de descontento y educación son temporales; cargar reinicia
+  el descontento y deja abierta la incidencia educativa. Una petición pendiente
+  vuelve a esperar una franja. Los efectos, decisiones, repeticiones y protestas
+  creadas sí se guardan. Propuesta de extensión en `docs/CONTRACT_REQUESTS.md`.
+- La conexión a `app.ts`, tráfico/comercio y la asamblea queda para las tareas
+  reservadas; los módulos y la página aislada son utilizables ya. No se ha usado
+  una clave ni se ha medido la latencia del modelo real, conforme al criterio sin clave.
+
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+
+**Veredicto: ✅ Aprobada e integrada en `main`.**
+
+Comprobado sobre la fusión con `main` (todas las tareas anteriores): `npm run build` correcto y **169 tests** correctos. Recorte ±15 riguroso (también al caer recuerdos antiguos), `groupModifiers` en la satisfacción e `incomeModifiers` en la economía, director con precalentado en la tarde y conflicto de ruido garantizado la primera noche, respaldo local sin backend, incidencias deterministas con 4 respuestas distintas por colectivo, firmas → protesta, feed y crónica. Prueba de extremo a extremo con medida propia: Montse/gent gran +4, Jordi/comerciants −3, Pau/joves −2.
+
+Al integrar: conflicto solo en `docs/CONTRACT_REQUESTS.md` (dos tareas añadían texto); se han conservado ambas peticiones. La petición 1 de esta tarea (normalizar partidas antiguas sin `groupModifiers`/`incomeModifiers`) ya la resolvió el supervisor en la integración de la 010.
+
+Pendiente para el integrador: conectar `createConvivencia` y las 3 tarjetas en `app.ts` (después de la 011), y la UI de asamblea (tarea 009).

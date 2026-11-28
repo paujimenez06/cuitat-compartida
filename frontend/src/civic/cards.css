@@ -1,0 +1,160 @@
+.civic-card {
+  max-width: none;
+  min-width: 0;
+  border: 1px solid #d9dece;
+  background: #fffdf6;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 8px 25px #273e3610;
+  color: #293e36;
+}
+.civic-eyebrow {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.7px;
+  color: #788775;
+}
+.civic-card h2 {
+  font-family: Georgia, serif;
+  font-size: 23px;
+  line-height: 1.2;
+  font-weight: 500;
+  margin: 10px 0;
+}
+.civic-description {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.civic-meta {
+  font-size: 11px;
+  color: #6b7867;
+  line-height: 1.5;
+}
+.civic-voices {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0;
+}
+.civic-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: #e0b48e;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 650;
+  color: #654b35;
+}
+.civic-avatar:nth-child(2n) {
+  background: #cbd8ac;
+  color: #40593d;
+}
+.civic-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+.civic-button {
+  border: 1px solid #d1d9c8;
+  background: #f4f6ec;
+  color: #354e3e;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.civic-button small {
+  display: block;
+  margin-top: 4px;
+}
+.civic-button:hover {
+  background: #e4ecd9;
+}
+.civic-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.civic-primary {
+  background: #44644e;
+  color: #fff;
+  border-color: #44644e;
+  text-align: center;
+}
+.civic-primary:hover {
+  background: #35513e;
+}
+.civic-button:focus-visible,
+.civic-card textarea:focus-visible {
+  outline: 3px solid #ce9572;
+  outline-offset: 2px;
+}
+.civic-proposal label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+.civic-card textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  margin: 7px 0 9px;
+  padding: 10px;
+  background: #fffef9;
+  border: 1px solid #cbd5c3;
+  border-radius: 7px;
+  color: #293e36;
+  font: inherit;
+  font-size: 13px;
+}
+.civic-proposal button {
+  width: 100%;
+}
+.civic-result {
+  margin: 16px 0;
+  padding: 12px;
+  border-left: 3px solid #799d65;
+  background: #edf4e6;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.civic-result h3 {
+  margin: 0 0 6px;
+}
+.civic-impacts {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.civic-signatures {
+  display: block;
+  font-size: 20px;
+  margin: 16px 0;
+}
+.civic-error {
+  background: #f8e7da;
+  color: #944c37;
+  padding: 10px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+@media (max-height: 450px) {
+  .civic-card {
+    padding: 14px;
+  }
+  .civic-card h2 {
+    font-size: 19px;
+  }
+  .civic-description {
+    font-size: 12px;
+  }
+}

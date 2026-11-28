@@ -20,3 +20,24 @@ Hasta esa revisión, `citizens/AgentTrafficInput`, `engine/TrafficLayerInput` y 
 También se propone mover los parámetros provisionales a `balance.json` y `BalanceConfig`: velocidades a pie/bici/coche/bus 0,8/1,8/2,2/1,6 casillas por segundo de juego; pesos de carga 0,15/0,25/1,4/3; escala de intensidad 2; ocupación de coche 1,5; distancia a pie 8 y acceso al bus 3; proporción de cuidados 15 %; espera de bus 3 s y parada de 1 s; factores de viajes por franja/colectivo y muestreo de madrugada. El ruido 0,4 × tráfico y ×1,5 de noche aplica exactamente la tarea; el indicador provisional del banco usa 100 − 2 × tiempo medio de viaje. Los valores y decisiones están documentados en README/informe.
 
 Esta petición no bloquea las rutas, los agentes, las capas ni el balance en esta tarea. El integrador conectará el resultado a `app.ts`, a la satisfacción por rutas y a la economía con `busLines.length`, después de las tareas 006/008.
+
+# Peticiones de contrato e integración
+
+## Tarea 008 — Persistencia de convivencia
+
+Para el integrador; no bloquea la preview ni los criterios de la tarea.
+
+1. `engine/save.ts` todavía no valida `groupModifiers` e `incomeModifiers` añadidos
+   al contrato. Migrar las partidas v1 antiguas a `{}` y `[]` y validar claves,
+   valores finitos, ratios y fechas al cargar. Los consumidores de la 008 toleran
+   campos ausentes, pero no sustituye una validación completa de persistencia.
+2. Si se requiere continuar plazos parciales al cargar, añadir estado serializable
+   para el tiempo continuo de descontento, campañas educativas pendientes y espera
+   de protesta. Ahora esos acumuladores son temporales: el descontento se reinicia,
+   una educación pendiente deja la incidencia abierta y la petición pendiente
+   vuelve a esperar una franja. Decisiones, efectos, repeticiones y protestas ya
+   creadas sí permanecen en `GameState`.
+
+La integración en `app.ts`, el consumidor de bloqueos de tráfico/comercio y la UI
+de asamblea se describen en los README de `ai/` y `civic/`. Los contratos actuales
+permiten conectar esos consumidores sin cambiarlos.
