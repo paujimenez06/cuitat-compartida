@@ -18,7 +18,7 @@
   flex-shrink: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius);
   background: #ffffff06; color: var(--ui-text); scroll-snap-align: start;
 }
-.game-shell .game-palette .game-catalog-item:hover:not([aria-disabled='true']) { background: #ffffff13; border-color: #80b79b; }
+.game-shell .game-palette .game-catalog-item:hover:not([aria-disabled='true']):not([aria-checked='true']) { background: #ffffff13; border-color: #80b79b; }
 .game-shell .game-palette .game-catalog-item[aria-checked='true'] { background: var(--ui-accent); }
 .game-shell .game-palette .game-catalog-item:focus-visible { outline: 2px solid var(--ui-better); outline-offset: -2px; }
 .game-palette .game-catalog-item[aria-disabled='true'] { color: var(--ui-muted); background: #0002; }
