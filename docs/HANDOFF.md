@@ -41,3 +41,7 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 - Medir **fps reales** con la pestaña visible: `http://localhost:5173/?fixture=city&n=400`.
 - Pinch y rotación con dos dedos en un móvil real.
 - Repo con nombre `cuitat-compartida` (propuesto renombrar a `ciutat-compartida`; decisión del equipo).
+
+## Tanda de diseño (IPO) — en preparación
+- Hecho: `docs/ipo/IPO.md` (investigación y evaluación), `docs/ipo/UI-SPEC.md` (interfaz nueva), `docs/JURAT.md` (estrategia para el jurado), `docs/maqueta/` (captura de la maqueta, `overlay.js`, `huerta-terrain.patch`).
+- Falta: `docs/FUTUR.md`, las tareas 021–033 para Codex y `docs/CODEX_PROMPT.md`. Instrucciones exactas en `docs/PROMPT-CONTINUAR.md`.
