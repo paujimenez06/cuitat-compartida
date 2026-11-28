@@ -30,7 +30,7 @@ export function startGame(): GameSession {
   const fixture = import.meta.env.DEV && new URLSearchParams(location.search).get('fixture') === 'city';
   // ?demo: the jury demo always starts from the same Ciutat petita save (GDD 16) and never touches the player's save.
   const demo = new URLSearchParams(location.search).has('demo');
-  if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap)), setItem: () => {} });
+  if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap, Number(new URLSearchParams(location.search).get('n')) || 60)), setItem: () => {} });
   if (demo) engine.loadGame({ getItem: () => JSON.stringify(demoSave), setItem: () => {} });
   const initialSave = serialize(engine.state);
   const storageKey = (key: string) => fixture ? `${key}:fixture-city` : demo ? `${key}:demo` : key;

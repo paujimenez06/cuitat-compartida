@@ -1,6 +1,6 @@
 # Tarea 013 — Edificios variados por nivel y mobiliario en la acera
 
-**Estado:** Pendiente
+**Estado:** Integrada
 **Carpeta de trabajo:** `~/hackeps/cuitat-013` (worktree ya creado, rama `task/013-edificios` ya activa: **no cambies de rama**).
 **Carpetas permitidas:** `frontend/src/render/` (todo) y sus tests.
 **No toques:** nada fuera de `render/`. En paralelo trabajan la **012** (`sim`, `engine`, `app`, `ui`) y la **018** (`config/map.json`, `scripts/`, `src/demo/`).
@@ -64,8 +64,34 @@ Reglas de fachada, de acera y de demolición (012), mapa (018), economía y riqu
 
 ---
 
-## Informe de Codex
-*(Rellenar al terminar.)*
+## Informe (hecha por Claude, a petición de Pau)
+
+### Qué se ha hecho
+- **`render/buildings.ts`** (nuevo, funciones puras + piezas):
+  - `archetypeFor(zone, density)`: 9 arquetipos — residencial *casa baja → casa entre medianeras con balcones → bloque de pisos con azotea*; comercial *tienda con toldo → tienda con pisos → edificio comercial con rótulo*; trabajo *taller con persiana → nave con tejado de dientes de sierra → oficina de vidrio*.
+  - `variantOf` (mismo hash FNV-1a que el motor si falta `variant`), `facingOf` (deduce la calle de la fachada si falta `facing`), `paletteFor` (ocres y teja en Centre Històric y La Ribera; blancos y grises en las zonas nuevas), `heightOf` (para los marcadores de protagonistas).
+  - Variación por `variant`: ancho, número de plantas, tejado a dos o cuatro aguas o azotea, chimenea, depósito o antena, color de fachada, teja y toldo.
+  - Orientación: un *builder* rotado gira toda la composición para que la puerta, el escaparate y los balcones miren a su calle.
+  - Edificios vacíos: colores apagados y ventanas oscuras, sin luz de noche.
+  - Subida de nivel: andamios de madera y el edificio crece del 25 % al 100 % en 2,2 s (`prefers-reduced-motion` la desactiva).
+- **`render/models.ts`**: el mobiliario con `side` se dibuja al 55 %, en el borde de su acera y mirando a la calle. Farola con brazo sobre la calzada y la mancha de luz en el asfalto; árbol con alcorque. Sin `side` (parques) sigue en el centro.
+- **`render/ThreeView.ts`**: detecta subidas de nivel entre dos `paintBuildings` y anima; cámara, zoom máximo y sombras salen del tamaño del mapa (preparado para el 96 × 72 de la 018).
+- Fuera de `render/` (mínimo y solo de desarrollo): la escena `?fixture=city` ahora mezcla niveles 1–3 y acepta `&n=` para el número de edificios.
+
+### Pruebas
+- `npm run build` y `npm test`: **224 tests** correctos (11 nuevos en `render/buildings.test.ts`: los 9 arquetipos, alturas crecientes, variante estable e igual a la del motor, variedad visual, orientación de la puerta en los 4 lados, paleta por barrio, edificios vacíos sin ventanas iluminadas, andamios, posición del mobiliario según el lado, farola hacia la calzada).
+- El test de rendimiento del tráfico (`sim/traffic.test.ts`) falló una vez en la suite completa con el servidor arrancado y pasa solo: es la inestabilidad de tiempos ya conocida, no está relacionado con esta tarea.
+
+### Rendimiento
+- Generar las piezas de **400 edificios: 0,5 ms** (test). El número de llamadas de dibujo no depende de los edificios: las piezas se agrupan por forma y material en `InstancedMesh`.
+- No se han podido medir fps fiables en el navegador: el panel estaba oculto y el navegador frena `requestAnimationFrame`. Queda pendiente medirlo en un portátil con la pestaña visible (`?fixture=city&n=400`).
+
+### Capturas
+- ![Niveles de día](img/013-nivells-dia.jpg) — torre de oficinas, casas entre medianeras, bloques y casas bajas; farolas en la acera.
+- ![Noche](img/013-nit.jpg) — ventanas iluminadas por planta, oficina de vidrio encendida, farolas con la luz sobre la calle.
+
+### Notas para la integración
+- **La partida de demo tiene los 154 edificios en nivel 1**: al regenerarla (018 + integrador) conviene dejar que algunos suban de nivel (o subirlos en el generador cerca de la avenida) para que se vea la variedad.
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+Hecha e integrada por el supervisor.
