@@ -1,171 +1,272 @@
 import { balance, catalog, map, policies } from './config';
 import type { BuildPreview, CatalogItem, Cell, LayerId, Perspective, ViewAdapter } from './core/contracts';
 import { EventBus } from './core/events';
-import { Engine, buyRoad, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
+import { Engine, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
 import { straightLine } from './engine/grid';
 import { ThreeView } from './render/ThreeView';
 import { GameUI, LAYER_NAMES, money } from './ui/GameUI';
+import { MandateReview } from './ui/MandateReview';
 import { assessPlacement, cellKey, isUnlocked } from './app/build';
+import { createCity, type City } from './app/city';
+import { commitDecision, compareTargets, forecastBikeLane } from './app/decisions';
+import { createMandateController } from './app/mandate';
 import { GROUP_LABELS } from './ui/labels';
+import { computeDemand, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones } from './sim';
+import { createCityFixture } from './app/fixtures';
 
-export interface GameSession { engine:Engine; bus:EventBus; view:ViewAdapter; dispose():void }
+export interface GameSession { engine: Engine; bus: EventBus; view: ViewAdapter; city: City; dispose(): void }
 
-/** Composition root: simulation changes use the public engine API and shared events. */
-export function startGame():GameSession {
-  const stage=document.querySelector<HTMLElement>('#stage')!;
-  const overlay=document.querySelector<HTMLElement>('#ui')!;
-  const baseMap=structuredClone(map);
-  const bus=new EventBus();
-  const engine=new Engine(baseMap,undefined,bus);
-  const initialSave=serialize(engine.state);
-  const storage={getItem:(key:string)=>window.localStorage.getItem(key),setItem:(key:string,value:string)=>window.localStorage.setItem(key,value)};
-  let loadNotice='';
+/** Composition root. All numeric changes use existing engine/simulation APIs. */
+export function startGame(): GameSession {
+  const stage = document.querySelector<HTMLElement>('#stage')!;
+  const overlay = document.querySelector<HTMLElement>('#ui')!;
+  const baseMap = structuredClone(map);
+  const bus = new EventBus();
+  const engine = new Engine(baseMap, undefined, bus);
+  const fixture = import.meta.env.DEV && new URLSearchParams(location.search).get('fixture') === 'city';
+  if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap)), setItem: () => {} });
+  const initialSave = serialize(engine.state);
+  const storageKey = (key: string) => fixture ? `${key}:fixture-city` : key;
+  const storage = {
+    getItem: (key: string) => window.localStorage.getItem(storageKey(key)),
+    setItem: (key: string, value: string) => window.localStorage.setItem(storageKey(key), value),
+  };
+  let loadNotice = fixture ? 'Escena de prova: 60 edificis. La partida habitual es conserva.' : '';
   try {
-    const saved=storage.getItem(SAVE_KEY);
-    if(saved!==null)loadNotice=engine.loadGame(storage)?'Continuem la partida desada.':'No s’ha pogut llegir la partida. Comencem de nou.';
+    if (storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
+      ? 'Continuem la partida desada.' : 'No s’ha pogut llegir la partida. Comencem de nou.';
   } catch {
-    engine.loadGame({getItem:()=>initialSave,setItem:()=>{}});
-    loadNotice='No s’ha pogut carregar la partida. Comencem de nou.';
+    engine.loadGame({ getItem: () => initialSave, setItem: () => {} });
+    loadNotice = 'No s’ha pogut carregar la partida. Comencem de nou.';
   }
-  const view:ViewAdapter=new ThreeView();
-  view.initialize(stage,baseMap);
-  let tool:CatalogItem|null=null;
-  let pending:{item:CatalogItem;cells:Cell[]}|null=null;
-  let pendingPreview:BuildPreview|null=null;
-  let offDrag:(()=>void)|null=null;
-  let layer:LayerId|null=null,perspective:Perspective|null=null;
-  let qualityLow=false,frame=0,last=performance.now(),lastUI=0,lastSavedDay=engine.state.time.day;
-  let dirty=true,allDirty=true,roadsDirty=true,itemsDirty=true,buildingsDirty=true,zonesDirty=true;
-  const listeners:Array<()=>void>=[];
-  const abort=new AbortController();
-  const updateUI=():void=>ui.update(engine.state,engine.getEconomy(),engine.targets.needsByProtagonist,
-    (engine.state.time.day+engine.state.time.dayProgress)*balance.time.daySeconds);
-  const cancel=():void=>{bus.emit('toolSelected',{itemId:null});ui.closePanels();};
-  const save=(silent=false):void=>{
-    try {engine.saveGame(storage);lastSavedDay=engine.state.time.day;if(!silent)ui.notify('Partida desada.');}
-    catch {ui.notify('No s’ha pogut desar la partida en aquest navegador.');}
+  const view: ViewAdapter = new ThreeView();
+  view.initialize(stage, baseMap);
+  let tool: CatalogItem | null = null, special: string | null = null;
+  let pending: { item: CatalogItem | null; cells: Cell[] } | null = null;
+  let pendingPreview: BuildPreview | null = null;
+  let offDrag: (() => void) | null = null;
+  let layer: LayerId | null = null, perspective: Perspective | null = null;
+  let qualityLow = false, frame = 0, last = performance.now(), lastUI = 0, lastSavedDay = engine.state.time.day;
+  let dirty = true, allDirty = true, roadsDirty = true, itemsDirty = true, buildingsDirty = true, zonesDirty = true;
+  let frames = 0, fpsStart = last;
+  const listeners: Array<() => void> = [], stops: Cell[] = [];
+  const abort = new AbortController();
+  const modal = new MandateReview();
+  let ui: GameUI;
+  const updateUI = (): void => {
+    ui.update(engine.state, engine.getEconomy(), engine.targets.needsByProtagonist,
+      (engine.state.time.day + engine.state.time.dayProgress) * balance.time.daySeconds, computeDemand(engine.state));
   };
-  const refreshHeat=():void=>{
-    if(perspective){view.setHeatmap(perspectiveHeatmap(baseMap,engine.state,perspective));}
-    else if(layer){const grid=engine.computeLayers();view.setHeatmap({layer,perspective:null,values:Array.from(grid[layer]),width:grid.width,height:grid.height});}
-    else view.setHeatmap(null);
+  const cancel = (): void => {
+    engine.resume('decision');
+    stops.length = 0;
+    bus.emit('toolSelected', { itemId: null });
+    ui.closePanels();
   };
-  const forecast=(item:CatalogItem,cells:Cell[])=>forecastBuild(baseMap,engine.state,item.roadType
-    ?{kind:'drawRoad',itemId:item.id,cells}:{kind:'placeItem',itemId:item.id,cell:cells[0]});
-  const names=()=>Object.fromEntries(engine.state.protagonists.map(p=>[p.id,p.name]));
-  const showPlacement=(item:CatalogItem,cells:Cell[],final:boolean):void=>{
-    const assessment=assessPlacement(baseMap,engine.state,item,cells,catalog);
-    view.showBuildPreview(assessment.preview);
-    ui.setToolHint(`${item.name} · ${cells.length} ${cells.length===1?'casella':'caselles'} · ${money(assessment.preview.cost)}${assessment.reason?' · '+assessment.reason:''}`);
-    if(!final){if(pending){pending=null;pendingPreview=null;ui.closePanels();}return;}
-    pending={item,cells};pendingPreview=assessment.preview;
-    ui.showDecision({title:item.name,detail:`${cells.length} ${cells.length===1?'casella':'caselles'} · ${money(assessment.preview.cost)}${assessment.bridgeCells.length?` · ${assessment.bridgeCells.length} de pont`:''}`,
-      reason:assessment.reason,forecast:{...forecast(item,cells),valid:assessment.preview.valid,protagonistNames:names()},confirm:confirmBuild});
-    if(assessment.reason)ui.notify(assessment.reason);
+  const save = (silent = false): void => {
+    try { engine.saveGame(storage); lastSavedDay = engine.state.time.day; if (!silent) ui.notify('Partida desada.'); }
+    catch { ui.notify('No s’ha pogut desar la partida en aquest navegador.'); }
   };
-  const confirmBuild=():void=>{
-    if(!pending)return;
-    const {item,cells}=pending;
-    const assessment=assessPlacement(baseMap,engine.state,item,cells,catalog);
-    if(assessment.reason){showPlacement(item,cells,true);return;}
-    if(item.roadType){
-      // The exported economy function accepts bridge cells; the Engine wrapper does not yet.
-      const roads=assessment.bridgeCells.length
-        ?buyRoad(engine.state,item.id,cells,engine.config,assessment.bridgeCells)
-        :engine.buyRoad(item.id,cells);
-      if(!roads){ui.notify('No hi ha prou diners.');return;}
-      if(assessment.bridgeCells.length){engine.refreshHappiness();bus.emit('roadDrawn',{roads});}
-      ui.notify(`Carrer construït · ${money(assessment.preview.cost)}`);
+  const names = () => Object.fromEntries(engine.state.protagonists.map(person => [person.id, person.name]));
+  const showPlacement = (item: CatalogItem | null, cells: Cell[], final: boolean): void => {
+    ui.root.dataset.selection = JSON.stringify(cells);
+    let preview: BuildPreview, reason: string | null = null;
+    if (!item || item.zoneType) {
+      if (item && !isUnlocked(item.unlockMilestone, engine.state.milestone)) reason = 'Aquesta zona encara no està desbloquejada.';
+      const plan = item?.zoneType ? planZonePaint(engine.state, baseMap, cells, item.zoneType, engine.config) : null;
+      const built = new Set(engine.state.buildings.map(building => cellKey(building.cell)));
+      const selected = plan ? plan.zones.map(zone => zone.cell)
+        : engine.state.zones.filter(zone => cells.some(cell => cellKey(cell) === cellKey(zone.cell)) && !built.has(cellKey(zone.cell))).map(zone => zone.cell);
+      reason ??= !selected.length ? 'No hi ha caselles disponibles al costat d’un carrer.'
+        : plan && !plan.affordable ? 'No hi ha prou diners.' : null;
+      preview = { itemId: item?.id ?? 'residential', cells: selected.length ? selected : cells, valid: !reason, cost: plan?.cost ?? 0, radius: 0 };
     } else {
-      bus.emit('constructionRequested',{itemId:item.id,cell:cells[0]});
+      const assessment = assessPlacement(baseMap, engine.state, item, cells, catalog);
+      preview = assessment.preview; reason = assessment.reason;
     }
-    cancel();updateUI();
+    view.showBuildPreview(preview);
+    ui.setToolHint(`${item?.name ?? 'Treure zona'} · ${preview.cells.length} caselles · ${money(preview.cost)}${reason ? ' · ' + reason : ''}`);
+    if (!final) return;
+    pending = { item, cells }; pendingPreview = preview;
+    const prediction = item && !item.zoneType ? item.bikeLane ? forecastBikeLane(engine, cells)
+      : forecastBuild(baseMap, engine.state, item.roadType ? { kind: 'drawRoad', itemId: item.id, cells }
+        : { kind: 'placeItem', itemId: item.id, cell: cells[0] })
+      : compareTargets(engine.targets, engine.targets);
+    ui.showDecision({ title: item?.name ?? 'Treure zona', detail: `${preview.cells.length} caselles · ${money(preview.cost)}`,
+      reason, forecast: { ...prediction, valid: preview.valid, protagonistNames: names() }, confirm: confirmBuild });
+    engine.pause('decision');
   };
-  const ui=new GameUI(overlay,bus,catalog,policies,{
-    speed:speed=>{engine.setSpeed(speed);updateUI();},save:()=>save(),cancel,
-    quality:()=>{qualityLow=!qualityLow;view.setQuality(qualityLow?'low':'high');ui.setQuality(qualityLow);},
-    reset:()=>{cancel();bus.emit('layerSelected',null);bus.emit('perspectiveSelected',null);
-      engine.loadGame({getItem:()=>initialSave,setItem:()=>{}});lastSavedDay=engine.state.time.day;save(true);ui.notify('Una nova oportunitat per compartir la ciutat.');updateUI();},
-    policy:id=>{
-      const policy=policies.find(p=>p.id===id);if(!policy)return;
-      if(!isUnlocked(policy.unlockMilestone,engine.state.milestone)){ui.notify('Aquesta política encara no està desbloquejada.');return;}
-      if(engine.state.activePolicies.some(p=>p.id===id)){engine.deactivatePolicy(id);ui.notify('Política desactivada.');updateUI();return;}
-      const prediction=forecastBuild(baseMap,engine.state,{kind:'activatePolicy',id});
-      ui.showDecision({title:policy.name,detail:`A tota la ciutat · ${money(policy.costPerMinute-policy.incomePerMinute)}/min`,
-        reason:prediction.valid?null:'No hi ha prou diners.',forecast:{...prediction,protagonistNames:names()},confirm:()=>{
-          if(!engine.activatePolicy(id)){ui.notify('No es pot activar aquesta política.');return;}
-          ui.closePanels();ui.notify('Política activada.');updateUI();
-        }});
+  const confirmBuild = (): void => {
+    if (!pending) return;
+    const { item, cells } = pending;
+    if (!item || item.zoneType) {
+      if (item && !isUnlocked(item.unlockMilestone, engine.state.milestone)) return;
+      const changed = commitDecision(engine, () => item?.zoneType
+        ? paintZones(engine.state, baseMap, cells, item.zoneType, engine.config) : unpaintZones(engine.state, cells));
+      if (!changed.length) { showPlacement(item, cells, true); return; }
+      bus.emit('zonePainted', { zones: engine.state.zones });
+      engine.refreshHappiness();
+      ui.notify(item ? `Zona pintada · ${changed.length} caselles` : `Zona retirada · ${changed.length} caselles`);
+    } else {
+      const assessment = assessPlacement(baseMap, engine.state, item, cells, catalog);
+      if (assessment.reason) { showPlacement(item, cells, true); return; }
+      if (item.bikeLane) {
+        const prediction = forecastBikeLane(engine, cells);
+        if (!commitDecision(engine, () => engine.addBikeLane(cells), prediction)) return;
+        ui.notify(`Carril bici afegit · ${money(assessment.preview.cost)}`);
+      } else if (item.roadType) {
+        if (!commitDecision(engine, () => engine.buyRoad(item.id, cells, assessment.bridgeCells), { kind: 'drawRoad', itemId: item.id, cells })) return;
+        unpaintZones(engine.state, cells); zonesDirty = true;
+        ui.notify(`Carrer construït · ${money(assessment.preview.cost)}`);
+      } else bus.emit('constructionRequested', { itemId: item.id, cell: cells[0] });
+    }
+    cancel(); updateUI();
+  };
+  const addStop = (cell: Cell): void => {
+    const road = engine.state.roads.find(road => cellKey(road.cell) === cellKey(cell) && road.type !== 'vianants');
+    const placed = engine.state.items.some(item => item.itemId === 'bus_stop' && cellKey(item.cell) === cellKey(cell));
+    const candidate = road?.cell ?? (placed ? engine.state.roads.find(road => road.type !== 'vianants' && Math.abs(road.cell.x-cell.x)+Math.abs(road.cell.y-cell.y) === 1)?.cell : undefined);
+    if (!candidate) { ui.notify('Tria un carrer o una parada accessible al bus.'); return; }
+    if (stops.some(stop => cellKey(stop) === cellKey(candidate))) { ui.notify('Aquesta parada ja és a la línia.'); return; }
+    stops.push({ ...candidate });
+    ui.showBusEditor(stops);
+    view.showBuildPreview({ itemId: 'bus_stop', cells: stops, valid: true, cost: 0, radius: 0 });
+  };
+  ui = new GameUI(overlay, bus, catalog, policies, {
+    speed: speed => { engine.setSpeed(speed); updateUI(); }, save: () => save(), cancel,
+    quality: () => { qualityLow = !qualityLow; view.setQuality(qualityLow ? 'low' : 'high'); ui.setQuality(qualityLow); },
+    reset: () => {
+      cancel(); modal.destroy(); mandate.dispose();
+      bus.emit('layerSelected', null); bus.emit('perspectiveSelected', null);
+      engine.loadGame({ getItem: () => initialSave, setItem: () => {} });
+      mandate = makeMandate(); lastSavedDay = engine.state.time.day; save(true); updateUI();
+    },
+    mandate: () => mandate.launch(), addBusStop: addStop, decisionClosed: () => engine.resume('decision'),
+    createBus: () => {
+      const busStop = catalog.find(item => item.id === 'bus_stop')!;
+      if (!isUnlocked(busStop.unlockMilestone, engine.state.milestone)) { ui.notify('Les línies de bus es desbloquegen a Vila.'); return; }
+      const line = commitDecision(engine, () => createBusLine(engine.state, stops));
+      if (!line) { ui.notify('No hi ha un camí complet entre les parades.'); return; }
+      engine.refreshHappiness(); city.invalidate(); dirty = true;
+      cancel(); updateUI(); ui.notify(`${line.name} creada.`);
+    },
+    removeBus: id => {
+      if (!commitDecision(engine, () => removeBusLine(engine.state, id))) return;
+      engine.refreshHappiness(); city.invalidate(); dirty = true; updateUI(); ui.showBusEditor(stops);
+    },
+    policy: id => {
+      const policy = policies.find(policy => policy.id === id);
+      if (!policy || !isUnlocked(policy.unlockMilestone, engine.state.milestone)) { ui.notify('Aquesta política encara no està desbloquejada.'); return; }
+      const active = engine.state.activePolicies.some(policy => policy.id === id);
+      const before = computeTargets(baseMap, engine.state);
+      const copy = structuredClone(engine.state); copy.activePolicies = copy.activePolicies.filter(policy => policy.id !== id);
+      const prediction = active ? compareTargets(before, computeTargets(baseMap, copy)) : forecastBuild(baseMap, engine.state, { kind: 'activatePolicy', id });
+      ui.showDecision({ title: policy.name, detail: active ? 'Desactivar a tota la ciutat' : `${money(policy.costPerMinute-policy.incomePerMinute)}/min · Tota la ciutat`,
+        reason: prediction.valid ? null : 'No hi ha prou diners.', forecast: { ...prediction, protagonistNames: names() }, confirm: () => {
+          const result = active ? commitDecision(engine, () => engine.deactivatePolicy(id))
+            : commitDecision(engine, () => engine.activatePolicy(id), { kind: 'activatePolicy', id });
+          if (!result) { ui.notify('No es pot canviar aquesta política.'); return; }
+          cancel(); updateUI(); ui.notify(active ? 'Política desactivada.' : 'Política activada.');
+        } });
+      engine.pause('decision');
     },
   });
-  updateUI();
-  listeners.push(bus.on('toolSelected',({itemId})=>{
-    offDrag?.();offDrag=null;tool=catalog.find(item=>item.id===itemId)??null;pending=null;pendingPreview=null;view.showBuildPreview(null);
-    if(tool?.roadType)offDrag=view.onStraightDrag((start,end,done)=>{
-      if(tool?.roadType)showPlacement(tool,straightLine(start,end),done);
-    });
-  }));
-  listeners.push(bus.on('constructionRequested',({itemId,cell})=>{
-    const item=catalog.find(item=>item.id===itemId);if(!item)return;
-    const placement=assessPlacement(baseMap,engine.state,item,[cell],catalog);
-    if(placement.reason){ui.notify(placement.reason);return;}
-    if(engine.buyItem(itemId,cell))ui.notify(`${item.name} construït · ${money(item.cost)}`);
-  }));
-  listeners.push(view.onCellTap(cell=>{
-    if(tool&&!tool.roadType){
-      if(pending?.item.id===tool.id&&cellKey(pending.cells[0])===cellKey(cell))confirmBuild();
-      else showPlacement(tool,[cell],true);
-    } else if(!tool){
-      const building=engine.state.buildings.find(b=>cellKey(b.cell)===cellKey(cell));
-      if(building)ui.showBuilding(building);
+  const city = createCity(engine, view, () => { dirty = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const makeMandate = () => createMandateController(engine, (review, close) => {
+    cancel();
+    modal.update({ review, chronicle: null, protagonistNames: names(), onContinue: () => { close(); save(true); updateUI(); } });
+    modal.mount(overlay); updateUI();
+  });
+  let mandate = makeMandate();
+  const refreshHeat = (): void => {
+    if (perspective) view.setHeatmap(perspectiveHeatmap(baseMap, engine.state, perspective));
+    else if (layer) {
+      const grid = engine.computeLayers(engine.state.time.period, { traffic: city.traffic });
+      view.setHeatmap({ layer, perspective: null, values: Array.from(grid[layer]), width: grid.width, height: grid.height });
+    } else view.setHeatmap(null);
+  };
+  listeners.push(bus.on('toolSelected', ({ itemId }) => {
+    engine.resume('decision'); offDrag?.(); offDrag = null;
+    tool = catalog.find(item => item.id === itemId) ?? null;
+    special = itemId === 'bus_line' || itemId === 'unpaint_zone' ? itemId : null;
+    pending = null; pendingPreview = null; view.showBuildPreview(null); stops.length = 0;
+    if (special === 'bus_line') { updateUI(); ui.showBusEditor(stops); return; }
+    if (tool?.roadType || tool?.zoneType || tool?.bikeLane || special === 'unpaint_zone') {
+      offDrag = view.onStraightDrag((start, end, done) => showPlacement(tool, straightLine(start, end), done));
     }
   }));
-  listeners.push(view.onProtagonistTap(id=>{cancel();ui.showProtagonist(id);updateUI();}));
-  const markChanged=():void=>{dirty=true;};
-  listeners.push(bus.on('roadDrawn',()=>{roadsDirty=true;markChanged();}),
-    bus.on('constructionCompleted',()=>{itemsDirty=true;markChanged();}),
-    bus.on('constructionRemoved',()=>{itemsDirty=true;markChanged();}),
-    bus.on('zonePainted',()=>{zonesDirty=true;markChanged();}),
-    bus.on('buildingsChanged',()=>{buildingsDirty=true;markChanged();}),
-    bus.on('policyActivated',markChanged),bus.on('policyDeactivated',markChanged),
-    bus.on('reactionsReceived',markChanged),
-    bus.on('gameLoaded',()=>{allDirty=true;markChanged();}),
-    bus.on('periodChanged',({current})=>{view.setPeriod(current);markChanged();}),
-    bus.on('timeTick',()=>{if(engine.state.time.day>lastSavedDay){lastSavedDay=engine.state.time.day;save(true);}}),
-    bus.on('layerSelected',value=>{layer=value;if(value)perspective=null;
-      ui.setLegend(value?LAYER_NAMES[value]:null,value==='noise'||value==='traffic');markChanged();}),
-    bus.on('perspectiveSelected',value=>{perspective=value;if(value)layer=null;
-      const label=value?.kind==='protagonist'?engine.state.protagonists.find(p=>p.id===value.id)?.name:value?.kind==='colectivo'?GROUP_LABELS[value.id]:null;
-      ui.setLegend(value?`Mirada · ${label??''}`:null);markChanged();}));
-  const repaint=():void=>{
-    if(allDirty||roadsDirty)view.paintRoads(engine.state.roads);
-    if(allDirty||itemsDirty)view.paintItems(engine.state.items);
-    if(allDirty||buildingsDirty)view.paintBuildings(engine.state.buildings);
-    if(allDirty||zonesDirty)view.paintZones(engine.state.zones);
-    if(allDirty)view.setProtagonists(engine.state.protagonists.map(p=>({id:p.id,name:p.name,position:p.home})));
-    allDirty=roadsDirty=itemsDirty=buildingsDirty=zonesDirty=false;
-    if(dirty){refreshHeat();dirty=false;}
+  listeners.push(bus.on('constructionRequested', ({ itemId, cell }) => {
+    const item = catalog.find(item => item.id === itemId);
+    if (!item) return;
+    const placement = assessPlacement(baseMap, engine.state, item, [cell], catalog);
+    if (placement.reason) { ui.notify(placement.reason); return; }
+    if (commitDecision(engine, () => engine.buyItem(itemId, cell), { kind: 'placeItem', itemId, cell })) ui.notify(`${item.name} construït · ${money(item.cost)}`);
+  }));
+  listeners.push(view.onCellTap(cell => {
+    ui.root.dataset.lastCell = cellKey(cell);
+    if (special === 'bus_line') { addStop(cell); return; }
+    if (tool && !tool.roadType || special === 'unpaint_zone') {
+      if (pending && pending.item?.id === tool?.id && cellKey(pending.cells[0]) === cellKey(cell)) confirmBuild();
+      else showPlacement(tool, [cell], true);
+    } else if (!tool) {
+      const building = engine.state.buildings.find(building => cellKey(building.cell) === cellKey(cell));
+      if (building) ui.showBuilding(building);
+    }
+  }));
+  listeners.push(view.onProtagonistTap(id => { cancel(); ui.showProtagonist(id); updateUI(); }));
+  const markChanged = () => { dirty = true; };
+  listeners.push(bus.on('roadDrawn', () => { roadsDirty = true; markChanged(); }),
+    bus.on('constructionCompleted', () => { itemsDirty = true; markChanged(); }),
+    bus.on('constructionRemoved', () => { itemsDirty = true; markChanged(); }),
+    bus.on('zonePainted', () => { zonesDirty = true; markChanged(); }),
+    bus.on('buildingsChanged', () => { buildingsDirty = zonesDirty = true; markChanged(); }),
+    bus.on('policyActivated', markChanged), bus.on('policyDeactivated', markChanged), bus.on('reactionsReceived', markChanged),
+    bus.on('gameLoaded', () => { allDirty = true; markChanged(); }),
+    bus.on('periodChanged', ({ current }) => { view.setPeriod(current); markChanged(); }),
+    bus.on('timeTick', () => { if (engine.state.time.day > lastSavedDay) { lastSavedDay = engine.state.time.day; save(true); } }),
+    bus.on('layerSelected', value => { layer = value; if (value) perspective = null; ui.setLegend(value ? LAYER_NAMES[value] : null, value === 'noise' || value === 'traffic'); markChanged(); }),
+    bus.on('perspectiveSelected', value => {
+      perspective = value; if (value) layer = null;
+      const label = value?.kind === 'protagonist' ? engine.state.protagonists.find(person => person.id === value.id)?.name : value?.kind === 'colectivo' ? GROUP_LABELS[value.id] : null;
+      ui.setLegend(value ? `Mirada · ${label ?? ''}` : null); markChanged();
+    }));
+  const repaint = (): void => {
+    if (allDirty || roadsDirty) view.paintRoads(engine.state.roads);
+    if (allDirty || itemsDirty) view.paintItems(engine.state.items);
+    if (allDirty || buildingsDirty) view.paintBuildings(engine.state.buildings);
+    if (allDirty || zonesDirty) {
+      const built = new Set(engine.state.buildings.map(building => cellKey(building.cell)));
+      view.paintZones(engine.state.zones.filter(zone => !built.has(cellKey(zone.cell))));
+    }
+    if (allDirty) view.setProtagonists(engine.state.protagonists.map(person => ({ id: person.id, name: person.name, position: person.home })));
+    allDirty = roadsDirty = itemsDirty = buildingsDirty = zonesDirty = false;
+    if (dirty) { refreshHeat(); dirty = false; }
   };
-  view.setPeriod(engine.state.time.period);
-  // Engine day starts at matí; renderer phase zero is the middle of the night.
-  const daylight=():void=>view.setDayProgress((engine.state.time.dayProgress+.3)%1);
-  repaint();daylight();
-  const animate=(now:number):void=>{
-    engine.advance(Math.min(Math.max(0,(now-last)/1000),.25));last=now;
-    daylight();repaint();
-    if(now-lastUI>=150){updateUI();lastUI=now;}
-    frame=requestAnimationFrame(animate);
+  updateUI(); view.setPeriod(engine.state.time.period); repaint(); mandate.check();
+  const animate = (now: number): void => {
+    engine.advance(Math.min(Math.max(0, (now-last)/1000), 0.25)); last = now;
+    view.setDayProgress((engine.state.time.dayProgress+0.3)%1); repaint();
+    if (now-lastUI >= 150) { updateUI(); lastUI = now; }
+    frames++;
+    if (now-fpsStart >= 1000) {
+      ui.root.dataset.fps = (frames*1000/(now-fpsStart)).toFixed(1); fpsStart = now; frames = 0;
+      ui.root.dataset.buildingCount = String(engine.state.buildings.length);
+      ui.root.dataset.agentCount = String(city.agents.length);
+      ui.root.dataset.agentKinds = [...new Set(city.agents.map(agent => agent.kind))].join(',');
+      ui.root.dataset.trafficRevision = String(city.recalculations);
+    }
+    frame = requestAnimationFrame(animate);
   };
-  frame=requestAnimationFrame(animate);
-  // The renderer clears transient previews on lost capture; confirmed selection remains reviewable.
-  stage.addEventListener('lostpointercapture',()=>{if(pending&&pendingPreview)view.showBuildPreview(pendingPreview);},{signal:abort.signal});
-  const pointers=new Set<number>();
-  stage.addEventListener('pointerdown',event=>{pointers.add(event.pointerId);if(pointers.size>1)cancel();},{signal:abort.signal});
-  for(const event of ['pointerup','pointercancel'] as const)stage.addEventListener(event,e=>pointers.delete(e.pointerId),{signal:abort.signal});
-  document.addEventListener('visibilitychange',()=>{last=performance.now();},{signal:abort.signal});
-  window.addEventListener('pagehide',()=>save(true),{signal:abort.signal});
-  if(loadNotice)ui.notify(loadNotice);
-  return {engine,bus,view,dispose:()=>{
-    cancelAnimationFrame(frame);abort.abort();offDrag?.();for(const off of listeners)off();ui.destroy();engine.dispose();view.dispose();
-  }};
+  frame = requestAnimationFrame(animate);
+  stage.addEventListener('lostpointercapture', () => { if (pending && pendingPreview) view.showBuildPreview(pendingPreview); }, { signal: abort.signal });
+  const pointers = new Set<number>();
+  stage.addEventListener('pointerdown', event => { pointers.add(event.pointerId); if (pointers.size > 1) cancel(); }, { signal: abort.signal });
+  for (const event of ['pointerup', 'pointercancel'] as const) stage.addEventListener(event, e => pointers.delete(e.pointerId), { signal: abort.signal });
+  document.addEventListener('visibilitychange', () => { last = performance.now(); }, { signal: abort.signal });
+  window.addEventListener('pagehide', () => save(true), { signal: abort.signal });
+  if (loadNotice) ui.notify(loadNotice);
+  return { engine, bus, view, city, dispose: () => {
+    cancelAnimationFrame(frame); abort.abort(); offDrag?.(); listeners.forEach(off => off());
+    mandate.dispose(); modal.destroy(); city.dispose(); ui.destroy(); engine.dispose(); view.dispose();
+  } };
 }

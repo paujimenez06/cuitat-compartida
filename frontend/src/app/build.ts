@@ -37,12 +37,19 @@ export function assessPlacement(map: MapData, state: GameState, item: CatalogIte
   const fresh = cells.filter(cell => !taken.has(cellKey(cell)));
   const bridge = catalog.find(entry => entry.id === 'bridge');
   const bridgeCells = item.roadType ? fresh.filter(cell => tileAt(map, cell) === 'water') : [];
-  const cost = item.roadType ? fresh.reduce((sum, cell) => sum +
+  const selectedRoads = new Map(state.roads.map(road => [cellKey(road.cell), road]));
+  const laneCells = [...new Map(cells.map(cell => [cellKey(cell), cell])).values()];
+  const cost = item.bikeLane ? laneCells.filter(cell => !selectedRoads.get(cellKey(cell))?.bikeLane).length * item.cost
+    : item.roadType ? fresh.reduce((sum, cell) => sum +
     (tileAt(map, cell) === 'water' ? bridge?.cost ?? Infinity : item.cost), 0) : item.cost;
   let reason: string | null = null;
   if (!isUnlocked(item.unlockMilestone, state.milestone)) reason = 'Aquest element encara no està desbloquejat.';
   else if (!cells.length) reason = 'Tria una casella del mapa.';
-  else if (item.roadType) {
+  else if (item.bikeLane) {
+    if (laneCells.some(cell => !selectedRoads.has(cellKey(cell)) || selectedRoads.get(cellKey(cell))!.type === 'vianants'))
+      reason = 'El carril bici necessita un carrer existent per a vehicles.';
+    else if (laneCells.every(cell => selectedRoads.get(cellKey(cell))!.bikeLane)) reason = 'Aquí ja hi ha carril bici.';
+  } else if (item.roadType) {
     if (bridgeCells.length && (!bridge || !isUnlocked(bridge.unlockMilestone, state.milestone)))
       reason = 'Els ponts es desbloquegen a Ciutat petita.';
     else if (!canPlaceRoad(occupiedMap(map, state, catalog), cells, true))
@@ -58,7 +65,7 @@ export function assessPlacement(map: MapData, state: GameState, item: CatalogIte
     }
   }
   if (!reason && state.money < cost) reason = 'No hi ha prou diners.';
-  const footprint = !item.roadType && cells.length ? Array.from({length: item.size.width * item.size.height}, (_, i) =>
+  const footprint = !item.roadType && !item.bikeLane && cells.length ? Array.from({length: item.size.width * item.size.height}, (_, i) =>
     ({x: cells[0].x + i % item.size.width, y: cells[0].y + Math.floor(i / item.size.width)})) : [...cells];
   return { preview: { itemId: item.id, cells: footprint, valid: reason === null, cost, radius: item.radius }, bridgeCells, reason };
 }
