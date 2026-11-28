@@ -172,7 +172,7 @@ export function startGame(): GameSession {
   };
   const cancel = (): void => {
     clearScope();
-    view.setMarkers('walk', []);
+    view.setMarkers('walk', []); view.setMarkers('blocked', []);
     engine.resume('decision');
     stops.length = 0;
     bus.emit('toolSelected', { itemId: null });
@@ -180,14 +180,14 @@ export function startGame(): GameSession {
   };
   const save = (silent = false): void => {
     try { engine.saveGame(storage); lastSavedDay = engine.state.time.day; if (!silent) ui.notify('Partida desada.'); }
-    catch { ui.notify('No s’ha pogut desar la partida en aquest navegador.'); }
+    catch { ui.warn('No s’ha pogut desar la partida en aquest navegador.'); }
   };
   const names = () => Object.fromEntries(engine.state.protagonists.map(person => [person.id, person.name]));
   const showPlacement = (item: CatalogItem | null, line: Cell[], final: boolean): void => {
     // Zones (task 012): dragging along a street selects both of its sidewalks.
     const cells = !item || item.zoneType ? zoneCellsAlongRoad(engine.state, line) : line;
     ui.root.dataset.selection = JSON.stringify(cells);
-    let preview: BuildPreview, reason: string | null = null;
+    let preview: BuildPreview, reason: string | null = null, blocked: Cell | null = null;
     if (!item || item.zoneType) {
       if (item && !isUnlocked(item.unlockMilestone, engine.state.milestone)) reason = 'Aquesta zona encara no està desbloquejada.';
       const plan = item?.zoneType ? planZonePaint(engine.state, baseMap, cells, item.zoneType, engine.config) : null;
@@ -200,10 +200,17 @@ export function startGame(): GameSession {
     } else {
       const assessment = assessPlacement(baseMap, engine.state, item, cells, catalog);
       preview = assessment.preview; reason = assessment.reason;
+      // Task 037: a street stops before an obstacle; mark the obstacle with ⛔.
+      if (assessment.cells) { line = assessment.cells; cells.splice(0, cells.length, ...assessment.cells); }
+      blocked = assessment.blocked ?? null;
     }
     view.showBuildPreview(preview);
-    ui.setToolHint(`${item?.name ?? 'Treure zona'} · ${preview.cells.length} caselles · ${money(preview.cost)}${reason ? ' · ' + reason : ''}`);
+    view.setMarkers('blocked', blocked ? [{ id: 'blocked', cell: blocked, text: '⛔', tone: 'problem', title: 'Aquí no es pot construir' }] : []);
+    ui.setToolHint(`${item?.name ?? 'Treure zona'} · ${preview.cells.length} caselles · ${money(preview.cost)}${reason ? ' · ' + reason : blocked ? ' · S’atura davant d’un obstacle' : ''}`);
     if (!final) return;
+    // Task 037: say clearly why an action is not possible (⛔ notice), and when a street was shortened.
+    if (reason) ui.warn(reason);
+    else if (blocked) ui.notify('El carrer s’atura davant d’un obstacle (edifici, element o turó).');
     pending = { item, cells: line }; pendingPreview = preview;
     const action = item && !item.zoneType && !item.bikeLane ? (item.roadType ? { kind: 'drawRoad' as const, itemId: item.id, cells }
       : { kind: 'placeItem' as const, itemId: item.id, cell: cells[0] }) : null;
@@ -236,13 +243,16 @@ export function startGame(): GameSession {
     } else {
       const assessment = assessPlacement(baseMap, engine.state, item, cells, catalog);
       if (assessment.reason) { showPlacement(item, cells, true); return; }
+      const built = assessment.cells ?? cells; // Task 037: never build through an obstacle
       if (item.bikeLane) {
         const prediction = forecastBikeLane(engine, cells);
-        if (!decide(() => engine.addBikeLane(cells), prediction)) return;
+        if (!decide(() => engine.addBikeLane(cells), prediction)) { ui.warn('No s’ha pogut afegir el carril bici.'); return; }
         ui.notify(`Carril bici afegit · ${money(assessment.preview.cost)}`);
       } else if (item.roadType) {
-        if (!decide(() => engine.buyRoad(item.id, cells, assessment.bridgeCells), { kind: 'drawRoad', itemId: item.id, cells })) return;
-        unpaintZones(engine.state, cells); zonesDirty = true;
+        if (!decide(() => engine.buyRoad(item.id, built, assessment.bridgeCells), { kind: 'drawRoad', itemId: item.id, cells: built })) {
+          ui.warn(engine.state.money < assessment.preview.cost ? 'No hi ha prou diners per a aquest carrer.' : 'No s’ha pogut construir el carrer.'); return;
+        }
+        unpaintZones(engine.state, built); zonesDirty = true;
         ui.notify(`Carrer construït · ${money(assessment.preview.cost)}`);
       } else if (item.placement === 'sidewalk') {
         const spots = assessment.spots;
@@ -260,7 +270,7 @@ export function startGame(): GameSession {
     if (!demolition) {
       view.showBuildPreview(null);
       ui.setToolHint('Enderrocar · Aquí no hi ha res a enderrocar');
-      if (final) ui.notify('Aquí no hi ha res a enderrocar.');
+      if (final) ui.warn('Aquí no hi ha res a enderrocar.');
       return;
     }
     const text = describeDemolish(demolition, catalog, engine.state);
@@ -274,7 +284,7 @@ export function startGame(): GameSession {
     ui.showDecision({ title: text.title, detail: `${text.warning ? `${text.detail} · ⚠️ ${text.warning}` : text.detail}${demolishScope}`, reason: null,
       forecast: { ...demolishForecast, valid: true, protagonistNames: names() },
       confirm: () => {
-        if (!decide(() => applyDemolish(engine, target))) { ui.notify('No s’ha pogut enderrocar.'); return; }
+        if (!decide(() => applyDemolish(engine, target))) { ui.warn('No s’ha pogut enderrocar.'); return; }
         city.invalidate(); dirty = true;
         ui.notify(target.kind === 'roads' && target.plan.buildingsWithoutAccess.length
           ? `Carrer enderrocat · ${target.plan.buildingsWithoutAccess.length} cases sense accés` : 'Enderrocat.', { priority: target.kind === 'roads' && target.plan.buildingsWithoutAccess.length ? 'conflict' : 'info' });
@@ -286,8 +296,8 @@ export function startGame(): GameSession {
     const road = engine.state.roads.find(road => cellKey(road.cell) === cellKey(cell) && road.type !== 'vianants');
     const placed = engine.state.items.some(item => item.itemId === 'bus_stop' && cellKey(item.cell) === cellKey(cell));
     const candidate = road?.cell ?? (placed ? engine.state.roads.find(road => road.type !== 'vianants' && Math.abs(road.cell.x-cell.x)+Math.abs(road.cell.y-cell.y) === 1)?.cell : undefined);
-    if (!candidate) { ui.notify('Tria un carrer o una parada accessible al bus.'); return; }
-    if (stops.some(stop => cellKey(stop) === cellKey(candidate))) { ui.notify('Aquesta parada ja és a la línia.'); return; }
+    if (!candidate) { ui.warn('Tria un carrer o una parada accessible al bus.'); return; }
+    if (stops.some(stop => cellKey(stop) === cellKey(candidate))) { ui.warn('Aquesta parada ja és a la línia.'); return; }
     stops.push({ ...candidate });
     ui.showBusEditor(stops);
     view.showBuildPreview({ itemId: 'bus_stop', cells: stops, valid: true, cost: 0, radius: 0 });
@@ -315,7 +325,7 @@ export function startGame(): GameSession {
       if (!person) return;
       cancel();
       const route = walkRoute(engine, person);
-      if (route.length < 3) { ui.notify('Cal una mica més de carrer per fer una marxa.'); return; }
+      if (route.length < 3) { ui.warn('Cal una mica més de carrer per fer una marxa.'); return; }
       view.showBuildPreview({ itemId: 'walk', cells: route, valid: true, cost: 0, radius: 0 });
       view.focusCell(route[Math.floor(route.length / 2)]);
       engine.pause('decision');
@@ -344,21 +354,21 @@ export function startGame(): GameSession {
     },
     buyPreparation: (id: string) => {
       const preparation = decide(() => engine.buyPreparation(id));
-      if (!preparation) { ui.notify('No es pot contractar ara.'); return; }
+      if (!preparation) { ui.warn('No es pot contractar ara.'); return; }
       dirty = true; updateUI(); ui.notify(`${preparation.name} contractat · ${money(preparation.cost)}`);
     },
     skipToFestival: () => {
       cancel();
-      if (!engine.skipToFestival()) { ui.notify('No hi ha cap festa per avançar.'); return; }
+      if (!engine.skipToFestival()) { ui.warn('No hi ha cap festa per avançar.'); return; }
       city.invalidate(); allDirty = true; dirty = true; updateUI();
       if (!festivalStatus(engine.state, engine.config).active) ui.notify('S’ha aturat per un conflicte obert: resol-lo i torna a avançar.', { priority: 'conflict' });
     },
     setTaxes: (taxes: Record<ZoneType, number>) => { engine.setTaxes(taxes); updateUI(); ui.notify('Impostos actualitzats.'); }, decisionClosed: () => engine.resume('decision'),
     createBus: () => {
       const busStop = catalog.find(item => item.id === 'bus_stop')!;
-      if (!isUnlocked(busStop.unlockMilestone, engine.state.milestone)) { ui.notify('Les línies de bus es desbloquegen a Vila.'); return; }
+      if (!isUnlocked(busStop.unlockMilestone, engine.state.milestone)) { ui.warn('Les línies de bus es desbloquegen a Vila.'); return; }
       const line = decide(() => createBusLine(engine.state, stops));
-      if (!line) { ui.notify('No hi ha un camí complet entre les parades.'); return; }
+      if (!line) { ui.warn('No hi ha un camí complet entre les parades.'); return; }
       bus.emit('busLineCreated', { lineId: line.id });
       engine.refreshHappiness(); city.invalidate(); dirty = true;
       cancel(); updateUI(); ui.notify(`${line.name} creada.`);
@@ -369,7 +379,7 @@ export function startGame(): GameSession {
     },
     policy: id => {
       const policy = policies.find(policy => policy.id === id);
-      if (!policy || !isUnlocked(policy.unlockMilestone, engine.state.milestone)) { ui.notify('Aquesta política encara no està desbloquejada.'); return; }
+      if (!policy || !isUnlocked(policy.unlockMilestone, engine.state.milestone)) { ui.warn('Aquesta política encara no està desbloquejada.'); return; }
       const active = engine.state.activePolicies.some(policy => policy.id === id);
       const before = computeTargets(baseMap, engine.state);
       const copy = structuredClone(engine.state); copy.activePolicies = copy.activePolicies.filter(policy => policy.id !== id);
@@ -378,7 +388,7 @@ export function startGame(): GameSession {
         reason: prediction.valid ? null : 'No hi ha prou diners.', forecast: { ...prediction, protagonistNames: names() }, confirm: () => {
           const result = active ? decide(() => engine.deactivatePolicy(id))
             : decide(() => engine.activatePolicy(id), { kind: 'activatePolicy', id });
-          if (!result) { ui.notify('No es pot canviar aquesta política.'); return; }
+          if (!result) { ui.warn('No es pot canviar aquesta política.'); return; }
           cancel(); updateUI(); ui.notify(active ? 'Política desactivada.' : 'Política activada.');
         } });
       engine.pause('decision');
@@ -457,7 +467,7 @@ export function startGame(): GameSession {
     const item = catalog.find(item => item.id === itemId);
     if (!item) return;
     const placement = assessPlacement(baseMap, engine.state, item, [cell], catalog);
-    if (placement.reason) { ui.notify(placement.reason); return; }
+    if (placement.reason) { ui.warn(placement.reason); return; }
     if (decide(() => engine.buyItem(itemId, cell), { kind: 'placeItem', itemId, cell })) ui.notify(`${item.name} construït · ${money(item.cost)}`);
   }));
   const handleTap = (cell: Cell): void => {

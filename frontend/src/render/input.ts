@@ -85,7 +85,8 @@ export class GridInput {
       cell,
       moved: false,
     };
-    if (cell && event.pointerType !== "mouse") {
+    // A hold must not cancel a street being traced (it would silently drop the road).
+    if (cell && event.pointerType !== "mouse" && !this.roadActive()) {
       const pointer = event.pointerId;
       this.holdTimer = setTimeout(() => this.fireLongPress(pointer), LONG_PRESS_MS);
     }

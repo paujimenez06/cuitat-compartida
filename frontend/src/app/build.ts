@@ -12,6 +12,20 @@ export interface Placement {
   reason: string | null;
   /** Street furniture: where each item goes (road cell + sidewalk side, or a park cell). */
   spots: SidewalkSpot[];
+  /** Task 037: for streets, the cells that will really be built (the line stops before an obstacle). */
+  cells?: Cell[];
+  /** Task 037: the first cell that blocks a street, to mark it on the map with ⛔. */
+  blocked?: Cell | null;
+}
+
+/**
+ * Task 037: a street drawn into a building, an item or the hill stops just before it (like city builders do),
+ * instead of rejecting the whole line. `blocked` is the first cell that stops it (null if none).
+ */
+export function trimRoadLine(map: MapData, state: GameState, cells: readonly Cell[], catalog: readonly CatalogItem[]): { cells: Cell[]; blocked: Cell | null } {
+  const occupied = occupiedMap(map, state, catalog);
+  const index = cells.findIndex(cell => !canPlaceRoad(occupied, [cell], true));
+  return index < 0 ? { cells: [...cells], blocked: null } : { cells: cells.slice(0, index), blocked: { ...cells[index] } };
 }
 
 /**
@@ -55,7 +69,9 @@ export function occupiedMap(map: MapData, state: GameState, catalog: readonly Ca
 }
 
 export function assessPlacement(map: MapData, state: GameState, item: CatalogItem,
-  cells: readonly Cell[], catalog: readonly CatalogItem[]): Placement {
+  requested: readonly Cell[], catalog: readonly CatalogItem[]): Placement {
+  const trim = item.roadType && !item.bikeLane && requested.length ? trimRoadLine(map, state, requested, catalog) : null;
+  const cells: readonly Cell[] = trim && trim.cells.length ? trim.cells : requested;
   const taken = new Set(state.roads.map(road => cellKey(road.cell)));
   const fresh = cells.filter(cell => !taken.has(cellKey(cell)));
   const bridge = catalog.find(entry => entry.id === 'bridge');
@@ -76,7 +92,7 @@ export function assessPlacement(map: MapData, state: GameState, item: CatalogIte
     if (bridgeCells.length && (!bridge || !isUnlocked(bridge.unlockMilestone, state.milestone)))
       reason = 'Els ponts es desbloquegen a Ciutat petita.';
     else if (!canPlaceRoad(occupiedMap(map, state, catalog), cells, true))
-      reason = 'No es pot traçar sobre edificis, elements o el turó.';
+      reason = 'No es pot començar un carrer sobre un edifici, un element o el turó.';
     else if (!fresh.length) reason = 'Aquí ja hi ha un carrer.';
   } else if (item.placement === 'sidewalk') {
     const plan = planSidewalk(map, state, item, cells, catalog);
@@ -99,5 +115,6 @@ export function assessPlacement(map: MapData, state: GameState, item: CatalogIte
   if (!reason && state.money < cost) reason = 'No hi ha prou diners.';
   const footprint = !item.roadType && !item.bikeLane && cells.length ? Array.from({length: item.size.width * item.size.height}, (_, i) =>
     ({x: cells[0].x + i % item.size.width, y: cells[0].y + Math.floor(i / item.size.width)})) : [...cells];
-  return { preview: { itemId: item.id, cells: footprint, valid: reason === null, cost, radius: item.radius }, bridgeCells, reason, spots: [] };
+  return { preview: { itemId: item.id, cells: footprint, valid: reason === null, cost, radius: item.radius }, bridgeCells, reason, spots: [],
+    ...(trim ? { cells: [...cells], blocked: trim.blocked } : {}) };
 }

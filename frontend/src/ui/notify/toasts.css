@@ -26,6 +26,8 @@
 
 .game-toast-notice[data-priority='conflict'] { border-color: var(--ui-worse, #e08a3c); }
 .game-toast-notice[data-priority='reward'] { border-color: var(--ui-festival, #e3b23c); }
+/* Task 037: actions that are not allowed. */
+.game-toast-notice[data-priority='warning'] { border: 2px solid #ff8a7a; background: #3a1714; }
 
 .game-shell .game-toast .game-toast-dismiss {
   display: block;

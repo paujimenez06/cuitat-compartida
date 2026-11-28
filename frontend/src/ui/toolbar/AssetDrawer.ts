@@ -20,7 +20,7 @@ export class AssetDrawer {
   private readonly abort = new AbortController();
 
   constructor(private readonly bus: EventBus, private readonly catalog: readonly CatalogItem[], private readonly policies: readonly Policy[],
-    private readonly handlers: { policy(id: string): void; notify(text: string): void; dismiss?(): void }) {
+    private readonly handlers: { policy(id: string): void; notify(text: string): void; warn?(text: string): void; dismiss?(): void }) {
     this.root.setAttribute('aria-label', 'Catàleg de construcció');
     document.addEventListener('pointerdown', event => {
       if (this.root.hidden || !(event.target instanceof Element) || !event.target.closest('#stage')) return;
@@ -51,7 +51,7 @@ export class AssetDrawer {
       const active = Boolean(policy && state.activePolicies.some(p => p.id === policy.id));
       const cost = policy ? `${money(policy.costPerMinute - policy.incomePerMinute)}/min` : money(item!.cost);
       const node = button('', 'game-catalog-item', () => {
-        if (locked) { this.handlers.notify(`Es desbloqueja a ${milestoneName(entry.unlockMilestone)}.`); return; }
+        if (locked) { (this.handlers.warn ?? this.handlers.notify)(`🔒 Encara no: es desbloqueja a ${milestoneName(entry.unlockMilestone)}.`); return; }
         if (policy) { this.handlers.policy(policy.id); return; }
         if (item!.id === 'bridge') {
           this.handlers.notify('Tria Carrer i traça una línia sobre el riu; cada casella de pont costa ' + money(item!.cost) + '.');
@@ -74,7 +74,7 @@ export class AssetDrawer {
     if (category === 'zones') cards.push({ milestone: 'poble', node: button('Treure zona', 'game-catalog-item game-drawer-action', () => this.bus.emit('toolSelected', { itemId: 'unpaint_zone' })) });
     if (category === 'transport') {
       const line = button('Línia de bus', 'game-catalog-item game-drawer-action', () => {
-        if (!unlocked('vila')) { this.handlers.notify('Es desbloqueja a Vila.'); return; }
+        if (!unlocked('vila')) { (this.handlers.warn ?? this.handlers.notify)('🔒 Encara no: les línies de bus es desbloquegen a Vila.'); return; }
         this.bus.emit('toolSelected', { itemId: 'bus_line' });
       });
       line.setAttribute('aria-disabled', String(!unlocked('vila')));

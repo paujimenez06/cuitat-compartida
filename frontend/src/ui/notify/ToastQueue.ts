@@ -1,7 +1,7 @@
 // DOM-independent scheduler: visibility time starts only when a notice enters a slot.
 import type { NoticeOptions, NoticePriority } from '../shared';
 
-const RANK: Record<NoticePriority, number> = { conflict: 2, reward: 1, info: 0 };
+const RANK: Record<NoticePriority, number> = { conflict: 3, warning: 2, reward: 1, info: 0 };
 export const TOAST_DURATION_MS = 4000;
 export const MAX_WAITING_TOASTS = 6;
 

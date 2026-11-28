@@ -67,5 +67,6 @@ export interface DecisionPreview {
   confirm():void;
 }
 /** Task 021: priority of a notice (task 026 orders the queue with it). */
-export type NoticePriority = 'conflict'|'reward'|'info';
+/** Task 037: "warning" = something the player tried that is not allowed (shown at once, with ⛔). */
+export type NoticePriority = 'conflict'|'warning'|'reward'|'info';
 export interface NoticeOptions { priority?:NoticePriority }
