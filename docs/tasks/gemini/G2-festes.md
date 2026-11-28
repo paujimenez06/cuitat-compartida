@@ -62,4 +62,6 @@ Durante la fiesta la ciudad cambia: más actividad, más ruido de noche, más su
 - [ ] Catalán correcto; ningún colectivo es "el problema".
 
 ## Informe
-*(Rellenar al terminar.)*
+- Creat `frontend/src/config/events.json` amb les 2 festes (`festa_major` i `aplec_del_caragol`), cadascuna amb `datesApproximate: true`, efectes globals de capes, multiplicadors de comerç/visitants, `conflictHints` sense estereotips i 4 preparatius amb ids únics.
+- Validat el JSON amb `node -e "JSON.parse(require('fs').readFileSync('src/config/events.json','utf8')); console.log('ok')"` → `ok`.
+- Tots els preparatius tenen costos entre 250 i 850 i compromisos reals entre col·lectius.

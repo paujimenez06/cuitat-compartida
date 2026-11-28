@@ -1,0 +1,196 @@
+[
+  {
+    "id": "festa_major",
+    "name": "Festa Major de Lleida",
+    "description": "Celebració de Sant Anastasi amb concerts, cercaviles i activitats als carrers i places de la ciutat. Omple el centre de vida durant tres dies, però també augmenta el soroll nocturn i la brutícia.",
+    "month": 5,
+    "day": 10,
+    "durationDays": 3,
+    "datesApproximate": true,
+    "effects": {
+      "layers": [
+        { "layer": "activity", "delta": 25, "periods": ["tarda", "nit"] },
+        { "layer": "noise", "delta": 20, "periods": ["nit", "matinada"] },
+        { "layer": "cleanliness", "delta": -15, "periods": ["mati", "tarda", "nit", "matinada"] }
+      ],
+      "commerceIncomeMultiplier": 1.5,
+      "visitorsMultiplier": 2,
+      "groupDeltas": {
+        "joves": 6,
+        "comerciants": 6,
+        "estudiants": 4,
+        "gent_gran": -3,
+        "families": -1
+      }
+    },
+    "conflictHints": [
+      "Soroll dels concerts i de les barres fins a la matinada a les places cèntriques.",
+      "Voreres ocupades per parades i terrasses que dificulten el pas de cotxets i cadires de rodes.",
+      "Acumulació d'envasos i brutícia als carrers després de les revetlles."
+    ],
+    "preparations": [
+      {
+        "id": "fm_neteja_reforcada",
+        "name": "Neteja reforçada",
+        "description": "Dispositiu extra de recollida i neteja viària durant i després de cada jornada festiva.",
+        "cost": 450,
+        "effects": {
+          "layers": [
+            { "layer": "cleanliness", "delta": 15, "periods": ["mati", "tarda", "nit", "matinada"] }
+          ],
+          "groupDeltas": {
+            "gent_gran": 3,
+            "families": 2,
+            "comerciants": 2
+          }
+        }
+      },
+      {
+        "id": "fm_punt_lila",
+        "name": "Punt lila de festes",
+        "description": "Espai d'atenció, informació i acompanyament nocturn amb reforç d'enllumenat als accessos.",
+        "cost": 350,
+        "effects": {
+          "layers": [
+            { "layer": "light", "delta": 10, "periods": ["nit", "matinada"] }
+          ],
+          "groupDeltas": {
+            "dones_nit": 6,
+            "families": 2,
+            "joves": -1
+          }
+        }
+      },
+      {
+        "id": "fm_bus_nocturn",
+        "name": "Bus nocturn especial",
+        "description": "Línies especials d'autobús durant la nit per tornar als barris sense agafar el cotxe.",
+        "cost": 800,
+        "effects": {
+          "layers": [
+            { "layer": "accessibility", "delta": 15, "periods": ["nit", "matinada"] }
+          ],
+          "groupDeltas": {
+            "estudiants": 5,
+            "joves": 4,
+            "gent_gran": -2
+          }
+        }
+      },
+      {
+        "id": "fm_horari_concerts",
+        "name": "Horari de concerts fins a les 2 h",
+        "description": "Límit d'horari per a la música amplificada a l'aire lliure per protegir el descans nocturn.",
+        "cost": 250,
+        "effects": {
+          "layers": [
+            { "layer": "noise", "delta": -12, "periods": ["matinada"] }
+          ],
+          "groupDeltas": {
+            "gent_gran": 5,
+            "families": 3,
+            "joves": -4,
+            "estudiants": -2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "aplec_del_caragol",
+    "name": "Aplec del Caragol",
+    "description": "Trobada gastronòmica i festiva de colles a la vora del Segre amb milers de visitants. Impulsa el comerç local i la convivència festiva, tot i que concentra trànsit, soroll i residus.",
+    "month": 5,
+    "day": 24,
+    "durationDays": 3,
+    "datesApproximate": true,
+    "effects": {
+      "layers": [
+        { "layer": "activity", "delta": 28, "periods": ["mati", "tarda", "nit"] },
+        { "layer": "noise", "delta": 18, "periods": ["tarda", "nit", "matinada"] },
+        { "layer": "cleanliness", "delta": -18, "periods": ["mati", "tarda", "nit", "matinada"] }
+      ],
+      "commerceIncomeMultiplier": 1.4,
+      "visitorsMultiplier": 2.2,
+      "groupDeltas": {
+        "comerciants": 7,
+        "joves": 5,
+        "families": 2,
+        "gent_gran": -3,
+        "mobilitat_reduida": -2
+      }
+    },
+    "conflictHints": [
+      "Congestió als ponts i passos propers al recinte per l'arribada de visitants.",
+      "Música i celebracions nocturnes que arriben als edificis residencials propers al riu.",
+      "Restes de menjar i envasos fora dels contenidors als voltants de la zona festiva."
+    ],
+    "preparations": [
+      {
+        "id": "aplec_neteja_reforcada",
+        "name": "Neteja reforçada",
+        "description": "Contenidors addicionals i brigades de neteja contínua a l'entorn del recinte i dels accessos.",
+        "cost": 500,
+        "effects": {
+          "layers": [
+            { "layer": "cleanliness", "delta": 15, "periods": ["mati", "tarda", "nit", "matinada"] }
+          ],
+          "groupDeltas": {
+            "gent_gran": 3,
+            "families": 2,
+            "comerciants": 2
+          }
+        }
+      },
+      {
+        "id": "aplec_punt_lila",
+        "name": "Punt lila de festes",
+        "description": "Punt violeta senyalitzat i camins il·luminats fins a les parades de transport i els ponts.",
+        "cost": 350,
+        "effects": {
+          "layers": [
+            { "layer": "light", "delta": 10, "periods": ["nit", "matinada"] }
+          ],
+          "groupDeltas": {
+            "dones_nit": 6,
+            "families": 2,
+            "joves": -1
+          }
+        }
+      },
+      {
+        "id": "aplec_bus_nocturn",
+        "name": "Bus nocturn especial",
+        "description": "Servei llançadora nocturn amb freqüència reforçada per reduir el trànsit privat.",
+        "cost": 850,
+        "effects": {
+          "layers": [
+            { "layer": "accessibility", "delta": 15, "periods": ["nit", "matinada"] }
+          ],
+          "groupDeltas": {
+            "estudiants": 5,
+            "joves": 4,
+            "gent_gran": -2
+          }
+        }
+      },
+      {
+        "id": "aplec_zona_oci_acotada",
+        "name": "Zona d'oci acotada",
+        "description": "Delimitació clara de l'espai musical i tancament perimetral a la nit per contenir el soroll.",
+        "cost": 300,
+        "effects": {
+          "layers": [
+            { "layer": "noise", "delta": -10, "periods": ["nit", "matinada"] }
+          ],
+          "groupDeltas": {
+            "gent_gran": 4,
+            "families": 3,
+            "joves": -3,
+            "comerciants": -1
+          }
+        }
+      }
+    ]
+  }
+]
