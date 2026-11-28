@@ -51,3 +51,9 @@ npm test
 
 The reward regression runs at both limits: a reward followed by three info notices
 remains visible at 3999 ms and expires at 4000 ms. No API key/network is needed.
+
+The compositor callback is wired in `GameUI.ts` with the integrator's explicit
+coordination approval (21:44): it cancels the active tool and opens the existing
+Conflictes provider until task 022 is integrated. The adjacent
+`TODO(022): this.showNotices()` marks the single replacement the integrator
+requested for the new 🔔 hub. No NoticesPanel/PanelHost changes belong to this task.
