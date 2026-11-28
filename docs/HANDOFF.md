@@ -22,7 +22,8 @@
 - **019 integrada:** fecha real (1 de mayo = día 0), Festa Major y Aplec con efectos, preparativos, conflicto de fiesta, "Avançar fins a la festa". Economía demasiado holgada en 7 días (≈98.000 €): revisar en la final.
 - **016 integrada:** parques 2×2/3×3/4×4, escola 3×2, mercat y centre cívic 2×2, escenari 3×3, efectos desde el centro, áreas de servicio visibles, pestaña Monuments (Pont Vell, Paeria, Mercat del Pla, Auditori; Gardeny no, ya está en el mapa). El test de rendimiento de previsión falla a veces en la suite completa (pasa solo).
 - **Gemini G4–G6 integradas** (restyle CSS, castillo de Gardeny, misiones).
-- **015 integrada:** marxa exploratòria (botón 🚶 Marxa), 13 misiones (no en `?demo`), botón Desfer. **Queda solo la tarea final.**
+- **015 integrada:** marxa exploratòria (botón 🚶 Marxa), 13 misiones (no en `?demo`), botón Desfer. 
+- **Final integrada:** serveis municipals por habitante, impuestos con coste de satisfacción, demo el dimarts 9 de maig (Festa Major el 11), `DEMO.md` con 4 pasos, tests de tiempo con reintentos. **Todas las tareas de la lista están hechas.**
 
 ## Siguientes tareas (tanda 2 y 3), ya decididas con Pau
 Escribirlas como las anteriores (contratos primero, carpetas permitidas, criterios). Contratos aún no escritos.
