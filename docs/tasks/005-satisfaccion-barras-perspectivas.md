@@ -1,6 +1,6 @@
 # Tarea 005 — Satisfacción, barras, indicadores y perspectivas
 
-**Estado:** Pendiente
+**Estado:** Integrada
 **Carpeta de trabajo:** `~/hackeps/cuitat-005` (worktree ya creado, rama `task/005-satisfaccion` ya activa: **no cambies de rama**).
 **Carpetas permitidas:**
 - `frontend/src/engine/` **excepto `grid.ts`** (puedes ampliar `index.ts` y los archivos de la tarea 003).
@@ -73,17 +73,75 @@ HTML/CSS normal, **sin frameworks**, textos en **catalán**, pensados para móvi
 Rutas reales y tráfico (tarea 10), zonas y crecimiento (tarea 4), HUD completo y menús (tarea 6), conectar con `main.ts` y la vista 3D (integrador), IA.
 
 ## Criterios de aceptación
-- [ ] `npm run build` y `npm test` pasan.
-- [ ] Tests de: necesidades desde capas (incluido ruido ×1.5 de noche y seguridad de día fija), `dones_nit` usa siempre la noche, recorte ±15 de los protagonistas, peso ×3 de los protagonistas en la felicidad general, las 9 fórmulas de indicadores, que la economía usa la felicidad real, `forecastBuild` no modifica el estado y **da signos opuestos para colectivos distintos** en un caso como "terraza junto a viviendas" (joves ▲, gent_gran ▼), y la perspectiva devuelve un mapa del tamaño correcto.
-- [ ] Tiempos medidos de `forecastBuild` y `perspectiveHeatmap` anotados en el informe.
-- [ ] `/ui-preview.html` muestra los 4 componentes y se ven bien a 844 × 390.
-- [ ] `engine/` sigue sin Three.js ni DOM; los componentes de `ui/` no importan Three.js.
-- [ ] README de `engine/` y `ui/` actualizados.
+- [x] `npm run build` y `npm test` pasan.
+- [x] Tests de: necesidades desde capas (incluido ruido ×1.5 de noche y seguridad de día fija), `dones_nit` usa siempre la noche, recorte ±15 de los protagonistas, peso ×3 de los protagonistas en la felicidad general, las 9 fórmulas de indicadores, que la economía usa la felicidad real, `forecastBuild` no modifica el estado y **da signos opuestos para colectivos distintos** en un caso como "terraza junto a viviendas" (joves ▲, gent_gran ▼), y la perspectiva devuelve un mapa del tamaño correcto.
+- [x] Tiempos medidos de `forecastBuild` y `perspectiveHeatmap` anotados en el informe.
+- [x] `/ui-preview.html` muestra los 4 componentes y se ven bien a 844 × 390.
+- [x] `engine/` sigue sin Three.js ni DOM; los componentes de `ui/` no importan Three.js.
+- [x] README de `engine/` y `ui/` actualizados.
 
 ---
 
 ## Informe de Codex
-*(Rellenar al terminar: archivos, comandos, tiempos, decisiones, dudas. Si puedes, una captura de `/ui-preview.html` en `docs/tasks/img/005-preview.png`.)*
+### Resultado
+Implementada la tarea en el worktree `cuitat-005`, conservando la rama `task/005-satisfaccion`.
+Cada colectivo y protagonista comparte la misma fórmula para satisfacción, previsiones y perspectivas.
+La fachada utiliza felicidad calculada para ingresos, suaviza las barras en tiempo de juego y guarda una muestra por día.
+Los cuatro componentes se prueban en `/ui-preview.html`, con textos en catalán y sin conectar `main.ts`.
+
+### Archivos
+- Nuevos en `frontend/src/engine/`: `population.ts`, `satisfaction.ts`, `happiness.ts`, `forecast.ts`, `perspective.ts`, `satisfaction.test.ts`.
+- Ampliados en `frontend/src/engine/`: `index.ts`, `state.ts`, `engine.test.ts`, `README.md`.
+- Nuevos en `frontend/src/ui/`: `HappinessBar.ts`, `IndicatorsPanel.ts`, `ForecastBadge.ts`, `ProtagonistCard.ts`, `common.ts`, `labels.ts`, `index.ts`, `components.css`, `preview.ts`, `preview.css`.
+- Actualizado `frontend/src/ui/README.md`; añadidos `frontend/ui-preview.html` y `docs/tasks/img/005-preview.png`; actualizado este informe.
+- Sin cambios en `grid.ts`, `core/`, `config/`, `render/`, `dev/`, `main.ts` ni backend. Sin nuevas dependencias.
+
+### Comandos y aceptación
+- `npm run build` desde `frontend/`: correcto, TypeScript y Vite. Permanece el aviso del bundle existente de más de 500 kB; no es un error y la entrada principal no se ha cambiado.
+- `npm test -- --reporter=verbose`: **59 pruebas correctas en 4 archivos** (17 nuevas de satisfacción y 42 existentes).
+- Cobertura nueva: reparto exacto de población y comerciantes; las seis necesidades; ruido nocturno ×1,5; seguridad diurna 70; muestreo radial/distrito y sus pesos; noche permanente para `dones_nit` y Laia; suma IA+recuerdos limitada a ±15 y satisfacción a 0–100; ponderación por personas y protagonistas ×3; satisfacción residencial; suavizado independiente del tamaño del paso; las nueve fórmulas de indicadores; felicidad real en economía; recálculo tras acciones; historial diario independiente; previsión sin mutación y signos opuestos en terraza (jóvenes/Pau suben, gente mayor/Montse bajan); previsión de retirar, calles y política; dimensiones y coincidencia de perspectiva con los objetivos; rendimiento.
+- Se adaptó una prueba existente de economía a la nueva felicidad variable: compara un avance grande a ×4 con 120 pasos de un segundo, en vez de asumir que la renta permanece constante al cambiar de franja.
+- `PYTHONDONTWRITEBYTECODE=1 /Users/paujimenezmoreno/hackeps/cuitat-compartida/backend/.venv/bin/python -m pytest -p no:cacheprovider` desde `backend/`: **27 pruebas correctas**, sin escribir en backend.
+- `git diff --check`: correcto. Búsqueda en `.ts`: motor sin referencias a `window`/`document` ni imports de Three.js; UI sin imports de Three.js.
+- Se reutilizaron temporalmente dependencias de frontend y el entorno Python existentes. El enlace temporal `frontend/node_modules` se retiró antes de terminar.
+
+### Rendimiento
+Prueba reproducible en `satisfaction.test.ts`: **64 × 48**, **200 viviendas**, **300 fuentes** (parques y farolas), distrito con todas las casillas; 5 ejecuciones de calentamiento y 20 mediciones de cada función, con Node **26.8.1** en este Mac.
+
+| Función | Media | p95 | Máximo | Límite |
+|---|---:|---:|---:|---:|
+| `forecastBuild` | 5,117 ms | 5,714 ms | 7,409 ms | <30 ms |
+| `perspectiveHeatmap` | 5,033 ms | 5,372 ms | 5,488 ms | <50 ms |
+
+También se comprueba la perspectiva sin distritos (recorridos por radio 6) por debajo de 50 ms. El cálculo de capas conserva su prueba y pasó con media 0,265 ms. Las sumas prefijas por fila y las medias reutilizadas evitan recalcular recorridos completos por cada colectivo/casilla.
+Comando: `npm test -- src/engine/satisfaction.test.ts --reporter=verbose`.
+
+### Revisión visual
+- `npm run dev -- --host 127.0.0.1 --port 5175 --strictPort`; navegador en `/ui-preview.html` (copia temporal de los mismos archivos entregados).
+- Verificado explícitamente **844 × 390**: página sin desbordamiento horizontal ni vertical, panel de 326 px sin scroll interno y mapa decorativo con **67,3 %** del ancho.
+- Cuatro componentes montados. Nueve indicadores visibles, colores invertidos para Soroll/Cost, lista compacta ▲▼ ordenada por magnitud, ficha de Montse con sus seis necesidades, últimos tres recuerdos y fuentes (incluido “+5 · per l’assemblea”). La ficha completa termina dentro del viewport.
+- Desplegable de felicidad con los ocho colectivos y tendencias ▲▼, números cambiando cada 2 s; Escape lo cierra. Al abrirlo se oculta el otro panel; los botones alternan indicadores y ficha. Sin errores ni avisos de consola.
+- Captura: [vista de prueba a 844 × 390](img/005-preview.png). Se restableció el tamaño de navegador al terminar.
+
+### Decisiones y notas para integración
+- **Pasar a config:** `RESIDENT_SHARES` mantiene los porcentajes pedidos (joves 12 %, gent_gran 18 %, families 25 %, dones_nit 10 %, mobilitat_reduida 6 %, nouvinguts 11 %, estudiants 12 %, comerciants 6 %). No se redondean personas fraccionales. Los empleos comerciales ocupados se suman a comerciantes.
+- `computeTargets` es puro y devuelve también las necesidades de protagonistas y satisfacción objetivo de edificios. Se usa radio euclídeo 2 para casa; para recorridos, media del primer distrito que contiene la casa, o radio 6 si no hay uno. Se convierten necesidades por separado y después se mezclan con los pesos configurados.
+- Protagonistas de `dones_nit` usan siempre noche. Se suma `aiModifier` con todos los recuerdos y se recorta el conjunto a los límites de `balance.ai`; no se duplican efectos de asamblea.
+- Grupos sin personas y ciudad completamente vacía usan 50 neutral; los grupos se ponderan por sus personas y los protagonistas se añaden aparte a la felicidad general con peso 3. Inclusión toma el mínimo de las ocho barras. Para indicadores de casas se cuentan residentes, comerciantes en su tienda y cada protagonista una vez; el ×3 se aplica a felicidad general.
+- Se mantienen las fórmulas explícitas de la tarea: las políticas influyen por sus capas. No se añaden por segunda vez `groupDeltas`/`indicatorDeltas` a las fórmulas de esta tarea.
+- Suavizado exponencial con la constante de 3 s configurada (63 % del cambio a los 3 s; 95 % a los 9 s), sin movimiento en pausa. Se integra analíticamente la curva de felicidad en los ingresos para que el dinero no dependa de la frecuencia de fotogramas. Los saltos también suavizan por el tiempo de juego recorrido y respetan cada frontera de franja/día.
+- `Engine` sustituye los valores iniciales provisionales al construirse. Expone `targets` y `refreshHappiness(immediate?)`; además de acciones/franjas, refresca tras `buildingsChanged`, `reactionsReceived`, `conflictResolved` y `assemblyClosed`. El integrador debe aplicar primero los datos a `state` y después emitir el evento; este módulo no inventa efectos de IA ni población. Se conserva la misma versión de guardado.
+- Las perspectivas y previsiones usan la misma fórmula, no la satisfacción suavizada; una acción inválida financieramente devuelve `valid: false` y diferencias cero. La validación de casillas/desbloqueos sigue correspondiendo al integrador.
+- En UI, `gameSeconds` es absoluto de juego, no de reloj real. `modifierSources` permite traducir `causeId` a una fuente legible. Se reutilizan nodos de barras para animar transiciones y se respeta movimiento reducido.
+- `/ui-preview.html` es una entrada de desarrollo, como pide la tarea; el build de producción conserva la entrada principal existente. La vista utiliza datos de ejemplo y mapa CSS decorativo. La conexión con el juego real y sus menús queda al integrador.
+- Sin bloqueos pendientes de la tarea.
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+
+**Veredicto: ✅ Aprobada e integrada en `main`.**
+
+Comprobado sobre la fusión con `main` (002 + 003 + 007): `npm run build` correcto y **75 tests** correctos. Fórmulas fieles al GDD (ruido ×1,5 de noche, seguridad diurna 70, `dones_nit` siempre de noche, ±15 de protagonistas, ×3 en la felicidad general, 9 indicadores). Previsión con signos opuestos en la terraza (Montse ▼6,2, Pau ▲4,8). Rendimiento: previsión ~5 ms, perspectiva ~5 ms. Captura de `/ui-preview.html` correcta a 844 × 390, en catalán.
+
+Pendiente (no bloquea):
+1. `RESIDENT_SHARES` y las bases de capas a `balance.json`.
+2. Los efectos de IA sobre **colectivos** necesitan un campo en el estado: el integrador añade `GameState.groupModifiers` para la tarea 008.
