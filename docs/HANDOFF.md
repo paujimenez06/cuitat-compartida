@@ -1,0 +1,35 @@
+# Traspaso de sesión — estado del proyecto
+
+> Léelo junto con `CLAUDE.md` (reglas), `AGENTS.md` (reglas para Codex) y `docs/tasks/README.md` (lista de tareas). El diseño completo está en `docs/GDD.md`; balance en `docs/BALANCE.md`; guion de demo en `docs/DEMO.md`.
+
+## Cómo trabajamos
+- **Claude = integrador y supervisor.** Escribe las tareas en `docs/tasks/NNN-*.md`, escribe los contratos (`frontend/src/core/`), revisa, arregla lo pequeño e integra en `main`. A veces hace él mismo una tarea si Pau lo pide.
+- **Codex** (app de ChatGPT) ejecuta tareas grandes. **Gemini** (Antigravity) solo tareas pequeñas de datos/textos/tests (`docs/tasks/gemini/`).
+- **Paralelismo:** cada tarea en su propio worktree: `git worktree add -b task/NNN-x ~/hackeps/cuitat-NNN main`. Avisar siempre a Pau de qué tareas pueden ir en paralelo y en qué carpeta. Dos tareas no pueden tocar los mismos archivos.
+- **Integrar:** `git merge --no-ff task/...` en `~/hackeps/cuitat-compartida` (que está en `main`), `npm run build` + `npm test` en `frontend/`, `pytest` en `backend/`, escribir la revisión al final de la tarea, marcarla en `docs/tasks/README.md`, push, `git worktree remove`.
+- Codex a veces trabaja en una **copia temporal** (`/private/tmp/...`) y no copia el resultado: si una tarea "no tiene cambios", buscar ahí.
+- Para compilar en un worktree: `ln -sfn ../../cuitat-compartida/frontend/node_modules frontend/node_modules` (y borrar el enlace antes de `git add`).
+- Servidores: Pau usa `npm run dev` en el puerto 5173 desde `cuitat-compartida`. Para probar una rama, otro puerto con `--bypass-lock`. Si Vite dice "Found another Vite dev process", hay un proceso viejo (`lsof -iTCP:5173`).
+- Los tests de rendimiento (`traffic`, `forecast`) a veces fallan en la suite completa por carga: repetirlos solos antes de preocuparse.
+
+## Estado (main)
+- **Integradas:** 001–011 (fase 1: juego completo con IA, convivencia, asambleas, zonas, tráfico, balance), balance general, demo con `?demo` y panel de guion, **012** (fachada obligatoria, mobiliario en la acera, Enderrocar) y **013** (9 arquetipos de edificio por nivel, variedad, orientación, mobiliario dibujado en la acera). 224 tests.
+- **En curso: 018 — mapa 96 × 72**, rama `task/018-mapa`, carpeta `~/hackeps/cuitat-018`, commit `85f7fb0`:
+  - Hecho: geografía (Segre desplazado, paseo de ribera `park`, turó de Gardeny + landmark `gardeny`, 6 distritos), protagonistas (Marta y Ramon en Cappont; Jordi con la terraza de la plaza en su rutina, **ahora también en el generador**).
+  - Falta: (1) actualizar los tests del mapa real en `frontend/src/engine/grid.test.ts` (esperan 64 × 48); (2) rehacer `ROADS` de `frontend/src/demo/buildDemoSave.ts` para el mapa nuevo con manzanas de 2 de fondo (calle cada 3 casillas) en el sur (y 31–44, sin tocar Gardeny) y en Pardinyes (norte, x 24–50), y **subir de nivel algunos edificios** (la demo tiene los 154 en nivel 1 y no se ve la variedad de la 013); regenerar con `WRITE_DEMO_SAVE=1 npx vitest run src/demo`; (3) probar en el navegador (`?demo`), informe en la tarea, integrar.
+
+## Siguientes tareas (tanda 2 y 3), ya decididas con Pau
+Escribirlas como las anteriores (contratos primero, carpetas permitidas, criterios). Contratos aún no escritos.
+- **020 Economía:** capa *valor del suelo* (parques, servicios, limpieza, bus, centro, río y monumentos suman; ruido, tráfico y suciedad restan), *alquiler* por edificio, *salarios* por tipo de empleo (comercio bajo, taller medio, oficina alto; escuela cerca los sube), *riqueza* de la llar (baja/media/alta), **impuestos por zona** con deslizador y previsión ▲▼. **Subir de nivel** = satisfacción + servicios cerca + valor del suelo + demanda + que puedan pagar el alquiler; bajar si empeora. **Desplazamiento:** si el alquiler sube, joves/estudiants/nouvinguts se van → conflicto IA "els lloguers del barri" (opciones: habitatge assequible, limitar lloguers, ajuts). La riqueza sale de las decisiones del jugador, nunca del nombre de un barrio real. Capas nuevas "Valor del sòl" y "Riquesa"; ficha de edificio con alquiler, renta y "què li falta per pujar".
+- **019 Calendario y fiestas:** fecha real ("Dimarts, 9 de maig"), inicio **1 de mayo**, 1 día = 4 min a ×1. **Festa Major** (~11 mayo) y **Aplec del Caragol** (finales de mayo) — datos de Gemini (`config/events.json`). Durante la fiesta: actividad, ruido de noche, suciedad, comercio ×1,5, más agentes, conflictos propios. **Preparativos** antes (neteja reforçada, punt lila de festes, bus nocturn, horaris de concerts) con ganadores/perdedores. Botón "Avançar fins a la festa" (también en el panel de la demo).
+- **016 Catálogo urbano + monumentos:** parques 2×2 / 3×3 / 4×4 con camins, arbres i bancs; tamaños realistas (escola 3×2, mercat i centre cívic 2×2, escenari 3×3…); radio de servicio visible; monumentos (datos de Gemini en `config/monuments.json`) con modelos procedurales.
+- **014 Ver el alcance:** al elegir herramienta se abre su capa; mapa verde/rojo de la diferencia antes de confirmar; iconos ▲▼ sobre casas y vecinos afectados; resumen "Afecta 34 cases…"; **iconos de problema** sobre edificios (🔊 🌑 🗑️ 🚶 💶) y "Per què no estan contents?" (3 causas).
+- **015 Marxa exploratòria + misiones:** UI de la marxa (el backend `/api/walk` y el cliente ya existen), misiones cortas que hacen de tutorial, deshacer la última acción.
+- **Final (Claude):** integrar, rebalancear economía/fiestas, regenerar la demo (96 × 72, empezando a 9 de mayo, 2 días antes de la Festa Major), actualizar `docs/DEMO.md`, ensayo.
+- **Paralelismo:** 020 ∥ 019 ∥ 016 cuando la 018 esté integrada (016 y 019 dependen de los datos de Gemini). Después 014 ∥ 015.
+
+## Pendientes conocidos
+- Probar la **IA real** con una clave en `backend/.env` y grabar el modo demo (`RECORD_DEMO=true`, luego `DEMO_MODE=true`).
+- Medir **fps reales** con la pestaña visible: `http://localhost:5173/?fixture=city&n=400`.
+- Pinch y rotación con dos dedos en un móvil real.
+- Repo con nombre `cuitat-compartida` (propuesto renombrar a `ciutat-compartida`; decisión del equipo).

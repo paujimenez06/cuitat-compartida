@@ -1,0 +1,20 @@
+# Tareas para Gemini (Antigravity)
+
+Tareas **pequeñas**: solo datos JSON o textos, en archivos nuevos o en un único archivo. Claude las revisa e integra.
+
+**Carpeta de trabajo:** `~/hackeps/cuitat-gemini` (rama `task/gemini-datos`, ya creada). **No cambies de rama.** Haz las tareas **en orden**, una cada vez.
+
+**Reglas comunes**
+- Toca **solo** el archivo que indica cada tarea. No modifiques código TypeScript ni Python.
+- Textos visibles en **catalán** correcto, cercano y sin estereotipos: ningún colectivo es "el problema" y ningún barrio real de Lleida se presenta como conflictivo o peligroso.
+- El JSON tiene que ser válido. Al terminar cada tarea, comprueba:
+  ```bash
+  cd frontend && node -e "JSON.parse(require('fs').readFileSync('src/config/ARCHIVO.json','utf8')); console.log('ok')"
+  ```
+- Al terminar cada tarea, haz commit en la rama con un mensaje claro (por ejemplo, `config: add monuments data`) y escribe 3–5 líneas de resumen al final del archivo de la tarea, en "Informe".
+
+| # | Tarea | Archivo |
+|---|---|---|
+| G1 | [Monumentos de Lleida](G1-monuments.md) | `frontend/src/config/monuments.json` (nuevo) |
+| G2 | [Fiestas de Lleida y preparativos](G2-festes.md) | `frontend/src/config/events.json` (nuevo) |
+| G3 | [Repaso del catalán de los conflictos guionizados](G3-catala-conflictes.md) | `frontend/src/config/scripted-conflicts.json` |
