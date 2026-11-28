@@ -1,5 +1,12 @@
 """Deterministic narrative stubs, without applying game effects or calling AI."""
+from zlib import crc32
+
 from app import schemas as s
+
+
+def _pick(phrases: list[str], key: str) -> str:
+    """Same phrase for the same protagonist on every run (Python's built-in hash changes per process)."""
+    return phrases[crc32(key.encode()) % len(phrases)]
 
 _REACTION_PHRASES = [
     "Anem veient com canvia el barri i parlem-ne amb calma.",
@@ -26,7 +33,7 @@ def reactions(request: s.ReactionsRequest) -> s.ReactionsResponse:
     return s.ReactionsResponse(source='fallback', reactions=[
         s.Reaction(
             protagonistId=p.id,
-            phrase=_REACTION_PHRASES[hash(p.id) % len(_REACTION_PHRASES)],
+            phrase=_pick(_REACTION_PHRASES, p.id),
             emotion='neutral',
             memoryModifier=0,
             memory=None,
@@ -69,7 +76,7 @@ def assembly(request: s.AssemblyTurnRequest) -> s.AssemblyTurnResponse:
     messages = [
         s.AssemblyMessage(
             protagonistId=p.id,
-            text=_ASSEMBLY_PHRASES[hash(p.id) % len(_ASSEMBLY_PHRASES)],
+            text=_pick(_ASSEMBLY_PHRASES, p.id),
             stance='negocia',
         )
         for p in request.protagonists
@@ -98,7 +105,7 @@ def chronicle(request: s.ChronicleRequest) -> s.ChronicleResponse:
         voices=[
             s.ChronicleVoice(
                 protagonistId=p.id,
-                text=_CHRONICLE_PHRASES[hash(p.id) % len(_CHRONICLE_PHRASES)],
+                text=_pick(_CHRONICLE_PHRASES, p.id),
             )
             for p in request.protagonists[:3]
         ],
