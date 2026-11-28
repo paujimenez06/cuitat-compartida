@@ -151,6 +151,18 @@ export class HeatOverlay {
     const highIsBad =
       !heatmap.perspective &&
       (heatmap.layer === "noise" || heatmap.layer === "traffic");
+    if (heatmap.diverging) {
+      // Task 014: difference map. Green = better, red = worse, transparent where nothing changes.
+      heatmap.values.forEach((value, i) => {
+        const v = Math.max(-100, Math.min(100, Number.isFinite(value) ? value : 0));
+        const strength = Math.min(1, Math.abs(v) / 15);
+        const color = v >= 0 ? [52, 168, 96] : [214, 64, 52];
+        image.data.set([...color, Math.abs(v) < 0.5 ? 0 : 60 + 180 * strength], i * 4);
+      });
+      ctx.putImageData(image, 0, 0);
+      this.texture.needsUpdate = true;
+      return;
+    }
     heatmap.values.forEach((value, i) => {
       const normalized =
         Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0)) / 100;

@@ -14,8 +14,7 @@ import type {
   RenderQuality,
   Road,
   ViewAdapter,
-  Zone,
-} from "../core/contracts";
+  Zone, MapMarker } from "../core/contracts";
 import { InstanceBatch, Resources } from "./instances";
 import type { Part } from "./instances";
 import {
@@ -459,6 +458,24 @@ export class ThreeView implements ViewAdapter {
   }
   clearAlert(id: string): void {
     this.overlays.remove(`alert:${id}`);
+  }
+  setMarkers(group: string, markers: readonly MapMarker[]): void {
+    this.overlays.removePrefix(`marker:${group}:`);
+    for (const marker of markers) {
+      const base =
+        this.buildingHeights.get(`${marker.cell.x},${marker.cell.y}`) ?? 0;
+      const element = this.overlays.put(
+        `marker:${group}:${marker.id}`,
+        marker.text,
+        marker.cell,
+        base + 0.9,
+        `marker ${marker.tone}`,
+      );
+      if (marker.title) {
+        element.title = marker.title;
+        element.setAttribute("aria-label", marker.title);
+      }
+    }
   }
   setIncidents(incidents: readonly CivicIncident[]): void {
     this.overlays.removePrefix("incident:");

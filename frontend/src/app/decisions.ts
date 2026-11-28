@@ -15,7 +15,8 @@ export function forecastImpacts(prediction: Pick<BuildForecast, 'byGroup' | 'byP
 export function compareTargets(before: ReturnType<typeof computeTargets>, after: ReturnType<typeof computeTargets>): BuildForecast {
   return { valid: true,
     byGroup: Object.fromEntries(COLECTIVOS.map(id => [id, after.byGroup[id] - before.byGroup[id]])) as BuildForecast['byGroup'],
-    byProtagonist: Object.fromEntries(Object.entries(after.byProtagonist).map(([id, value]) => [id, value - (before.byProtagonist[id] ?? value)])) };
+    byProtagonist: Object.fromEntries(Object.entries(after.byProtagonist).map(([id, value]) => [id, value - (before.byProtagonist[id] ?? value)])),
+    buildings: Object.fromEntries(Object.entries(after.buildings).map(([uid, value]) => [uid, value - (before.buildings[uid] ?? value)])) };
 }
 /** Re-evaluate at commit time. Only annotate a decision actually created by this action. */
 export function commitDecision<T>(engine: Engine, action: () => T,

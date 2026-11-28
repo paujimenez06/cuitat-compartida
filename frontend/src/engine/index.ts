@@ -228,3 +228,4 @@ export class Engine {
   }
   dispose(): void { for (const off of this.unsubscribe) off(); }
 }
+export * from './scope';
