@@ -27,3 +27,14 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 4. Claude revisa el diff, ejecuta los criterios de aceptación y:
    - si está bien, lo integra en `main`;
    - si no, escribe los cambios pedidos al final de la misma tarea, y vuelta al paso 2.
+
+## Fase 2 — Ciudad tipo Skylines (tanda 1, en paralelo)
+
+| # | Tarea | Módulos | Estado |
+|---|---|---|---|
+| 012 | [Reglas de construcción tipo Skylines y Enderrocar](012-construccion-skylines-y-enderrocar.md) | sim, engine, app, ui/GameUI | Pendiente |
+| 013 | [Edificios variados por nivel y mobiliario en la acera](013-edificios-variados-y-acera.md) | render | Pendiente |
+| 018 | [Mapa de Lleida de 96 × 72](018-mapa-96x72.md) | scripts, config/map, demo | Pendiente |
+
+Siguientes (tanda 2): 020 economía (valor del suelo, alquileres, salarios, riqueza, impuestos), 019 calendario y fiestas de Lleida, 016 catálogo urbano y monumentos. Tanda 3: 014 ver el alcance e iconos de problema, 015 marxa exploratòria y misiones.
+

@@ -52,11 +52,18 @@ export interface Zone {
   type: ZoneType;
 }
 
+/** A side of a cell: which street a building faces, or which sidewalk an item stands on. */
+export type Side = "n" | "s" | "e" | "w";
+
 export interface Building {
   uid: string;
   cell: Cell;
   zone: ZoneType;
   density: DensityLevel;
+  /** Street the façade faces (always a road touching the cell). Render infers it if missing. */
+  facing?: Side;
+  /** Stable per-building seed for visual variety (archetype, colours, roof). Render derives it from uid if missing. */
+  variant?: number;
   residents: number;
   jobs: number;
   occupancy: number;
@@ -121,12 +128,17 @@ export interface CatalogItem {
   bikeLane: boolean;
   zoneType: ZoneType | null;
   incomeDuringEventsOnly: boolean;
+  /** "sidewalk": placed on a road cell, on one of its sidewalks, without using land. Default "land". */
+  placement?: "land" | "sidewalk";
 }
 
 export interface PlacedItem {
   uid: string;
   itemId: string;
+  /** Land cell for "land" items; the road cell for "sidewalk" items. */
   cell: Cell;
+  /** Sidewalk items only: which side of the road cell they stand on (max. 2 items per road cell, one per side). */
+  side?: Side;
 }
 
 export interface GameTime {

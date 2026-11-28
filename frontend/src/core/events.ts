@@ -12,6 +12,9 @@ export interface GameEvents {
   constructionCompleted: PlacedItem;
   constructionRemoved: { uid: string };
   roadDrawn: { roads: Road[] };
+  /** Roads demolished; buildings left without a road are emptied by the simulation. */
+  roadRemoved: { cells: Cell[] };
+  buildingRemoved: { uid: string };
   zonePainted: { zones: Zone[] };
   buildingsChanged: { buildings: Building[] };
   layerSelected: LayerId | null;

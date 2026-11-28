@@ -337,7 +337,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "sidewalk"
   },
   {
     "id": "backrest_bench",
@@ -380,7 +381,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "sidewalk"
   },
   {
     "id": "streetlight",
@@ -410,7 +412,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "sidewalk"
   },
   {
     "id": "bin",
@@ -442,7 +445,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "sidewalk"
   },
   {
     "id": "tree",
@@ -474,7 +478,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "sidewalk"
   },
   {
     "id": "small_park",
@@ -515,7 +520,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "bus_stop",
@@ -569,7 +575,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "sidewalk"
   },
   {
     "id": "ramp",
@@ -601,7 +608,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "public_toilet",
@@ -644,7 +652,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "terrace",
@@ -696,7 +705,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "playground",
@@ -735,7 +745,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "fountain",
@@ -767,7 +778,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "school",
@@ -806,7 +818,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "market",
@@ -843,7 +856,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "dog_park",
@@ -897,7 +911,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "scooter_parking",
@@ -940,7 +955,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "sidewalk"
   },
   {
     "id": "bridge",
@@ -1011,7 +1027,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "civic_center",
@@ -1054,7 +1071,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "skatepark",
@@ -1094,7 +1112,8 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": false
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
   },
   {
     "id": "event_stage",
@@ -1137,6 +1156,7 @@
     "roadType": null,
     "bikeLane": false,
     "zoneType": null,
-    "incomeDuringEventsOnly": true
+    "incomeDuringEventsOnly": true,
+    "placement": "land"
   }
 ]
