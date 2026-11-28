@@ -49,9 +49,10 @@ export class ConflictCard extends Component<ConflictCardData> {
       this.draft = "";
     }
     this.root.classList.add("civic-card");
+    // Task 025 (H8): inside the side panel the header already shows the title and "Convivència".
+    const inPanel = Boolean(this.root.closest(".game-sheet"));
     const content: HTMLElement[] = [
-      element("span", "civic-eyebrow", "CONVIVÈNCIA"),
-      element("h2", "cc-heading", data.conflict.title),
+      ...(inPanel ? [] : [element("span", "civic-eyebrow", "CONVIVÈNCIA"), element("h2", "cc-heading", data.conflict.title)]),
       element("p", "civic-description", data.conflict.description),
     ];
     const voices = element("div", "civic-voices");
