@@ -19,4 +19,9 @@ Revisar y mejorar **solo los textos** (`title`, `description` y los `text` de la
 - [ ] En el informe, lista de los cambios más importantes.
 
 ## Informe
-*(Rellenar al terminar.)*
+- Revisats i ampliats tots 6 conflictes a `frontend/src/config/scripted-conflicts.json` sense modificar cap `id`, `cell`, `protagonistIds`, `groupIds`, `severity`, `cost`, `action` ni l'ordre/text de les opcions d'assemblea i de no fer res.
+- Canvis principals:
+  - Ampliades `night_noise` i `school_traffic` d'una sola frase a 2 frases clares amb les dues cares de cada situació i els col·lectius afectats.
+  - Millorada la redacció i concreció de `blocked_sidewalk`, `dark_park`, `weekend_cleanup` i `pedestrian_access` perquè expliquin què passa, a qui afecta i mantinguin un to sense estereotips.
+  - Polit el redactat de dues opcions (`dark_park` b: «Impulsar activitat al vespre i un punt lila»; `pedestrian_access` a: «Mantenir la zona de vianants amb parada accessible»).
+- Validat el JSON amb `node -e "JSON.parse(require('fs').readFileSync('src/config/scripted-conflicts.json','utf8')); console.log('ok')"` → `ok`.
