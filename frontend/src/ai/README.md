@@ -88,3 +88,7 @@ Desde `frontend`: `npm test -- src/ai src/civic` y `npm run build`.
 `npm run dev -- --host` sirve `/civic-preview.html`; para el backend habitual no hace
 falta definir `VITE_API_URL`. La preview monta las tres tarjetas sin tocar el arranque
 de la aplicación. El README de `civic/` explica incidencias, firmas y bloqueos.
+
+
+## Transparency (task 031)
+`provenance.ts` builds `AiProvenance` (who wrote a text and what it looked at) from the request the game already sends: `conflictProvenance` (layers around the conflict via `zoneValues`, last player decision, groups), `reactionsProvenance`, `contextProvenance`. The director emits `conflictProvenance` just before `conflictOpened`; reactions and feed carry it in their events. Frontend only: the backend schemas do not change.

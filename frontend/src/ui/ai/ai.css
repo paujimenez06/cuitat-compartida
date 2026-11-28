@@ -1,0 +1,26 @@
+/* Task 031: AI transparency (badge, "Per què?", "Com funciona la IA"). */
+.ai-footer { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; margin-top: 8px; }
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 600 10px/1.4 var(--font-sans, 'Inter', system-ui, sans-serif);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.ai-badge.is-ai { background: #e6eef8; color: #24527a; border: 1px solid #b9cde4; }
+.ai-badge.is-local { background: #efeee9; color: #4d5a55; border: 1px solid #d6d2c6; }
+.ai-why { flex: 1 1 100%; font-size: 12px; }
+.ai-why summary { cursor: pointer; color: var(--green, #2f5d48); font-weight: 600; width: max-content; min-height: 24px; display: flex; align-items: center; }
+.ai-why ul { margin: 4px 0; padding-left: 18px; }
+.ai-why p { margin: 4px 0; }
+.ai-why .ai-engine { font-weight: 600; }
+.game-shell .ai-why .ai-help-link,
+.ai-why .ai-help-link {
+  border: 0; background: none; padding: 2px 0; min-height: 24px;
+  color: var(--green, #2f5d48); text-decoration: underline; cursor: pointer; font: inherit;
+}
+.ai-help h3 { margin: 12px 0 4px; font-size: 13px; }
+.ai-help p { margin: 4px 0; font-size: 12px; line-height: 1.5; }
+.ai-help .ai-help-lead { font-weight: 600; font-size: 13px; }

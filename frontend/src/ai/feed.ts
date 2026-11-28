@@ -3,6 +3,7 @@ import type { Engine } from "../engine";
 import type { EventBus } from "../core/events";
 import { AIClient, client as defaultClient } from "./client";
 import { buildContext } from "./context";
+import { contextProvenance } from "./provenance";
 
 export class FeedService {
   private readonly timer: ReturnType<typeof setInterval>;
@@ -41,9 +42,10 @@ export class FeedService {
     }
     const state = this.engine.state;
     this.pending = (async () => {
+      const context = buildContext(this.engine);
       const response = await this.api.feed(
         {
-          context: buildContext(this.engine),
+          context,
           protagonists: structuredClone(state.protagonists),
           trigger,
         },
@@ -56,7 +58,7 @@ export class FeedService {
       }
       this.posts = this.posts.slice(-30);
       if (response.posts.length || response.headline)
-        this.bus.emit("feedPosted", response);
+        this.bus.emit("feedPosted", { ...response, provenance: contextProvenance(response.source, context) });
     })().finally(() => {
       this.pending = null;
       if (this.queued && !this.disposed) {

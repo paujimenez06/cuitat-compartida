@@ -21,6 +21,7 @@ Each part lives in its own folder so tasks 022–026 can work in parallel withou
 | `panels/PanelHost.ts` | right | The one side panel: `open(kind, title)` → `{ body, footer }`, `close()`, `current()`, `onClose(cleanup)`. |
 | `panels/context.ts` | — | `PanelContext`: what a panel needs from the UI. |
 | `panels/*Panel.ts` | right | Decision (forecast), bus, building, protagonist, walk, festival, taxes, reset, city (indicators / conflicts / feed). |
+| `ai/AiBadge.ts` + `ai/AiHelp.ts` + `ai.css` | — | Task 031: badge ✦ IA / ⚙ Text local, "Per què?" (`whyBox`), "Com funciona la IA" (`GameUI.showAiHelp()`; any link dispatches `cc:ai-help`). |
 | `notify/Toasts.ts` | toasts | Notices; `priority` is accepted and ignored until task 026. |
 
 **CSS order matters:** `GameUI.ts` imports `common` (components.css) and `layout/shell.css` first, so the cascade is the same as the old single `game.css`.

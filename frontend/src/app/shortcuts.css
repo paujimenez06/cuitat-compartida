@@ -25,3 +25,6 @@
   text-align: center;
 }
 @media (max-width: 1000px) { .key-help { display: none; } }
+/* Never over the side panel (seen while testing task 031). */
+body:has(.game-sheet:not([hidden]):not(.is-leaving)) .key-help,
+body:has(.mandate-overlay) .key-help { display: none; }
