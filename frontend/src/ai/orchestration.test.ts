@@ -189,7 +189,8 @@ describe("conflict director real/game time", () => {
     expect(engine.state.activeConflicts[0].title).toBe(
       "Soroll a la plaça de nit",
     );
-    expect(engine.state.time.speed).toBe(0);
+    // Task 030: a conflict no longer pauses the game (it slows down to ×1).
+    expect(engine.state.time.speed).toBe(1);
     await vi.advanceTimersByTimeAsync(500_000);
     expect(directorSpy).toHaveBeenCalledOnce();
   });

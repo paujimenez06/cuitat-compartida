@@ -18,6 +18,16 @@ export function setSpeed(state: GameState, speed: Speed): void {
   else state.time.speed = speed;
 }
 
+/**
+ * Task 030 (D8, H13): lower the speed to at most `max` without pausing. A manual pause stays a pause, and while a
+ * modal pause is active the speed to restore afterwards is lowered instead.
+ */
+export function slowDown(state: GameState, max: Speed): void {
+  const pauseState = pauses.get(state);
+  if (pauseState?.reasons.size) { if (pauseState.requestedSpeed > max) pauseState.requestedSpeed = max; }
+  else if (state.time.speed > max) state.time.speed = max;
+}
+
 export function pause(state: GameState, reason: string): void {
   if (!reason) throw new Error('Pause reason is required');
   let pauseState = pauses.get(state);

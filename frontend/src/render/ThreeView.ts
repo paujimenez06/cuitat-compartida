@@ -529,7 +529,7 @@ export class ThreeView implements ViewAdapter {
         marker.text,
         marker.cell,
         base + 0.9,
-        `marker ${marker.tone}`,
+        `marker ${marker.tone} marker-${group}`,
       );
       if (marker.title) {
         element.title = marker.title;

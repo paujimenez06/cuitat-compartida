@@ -59,7 +59,7 @@ Base: `docs/ipo/IPO.md` (hallazgos H1–H14, decisiones D1–D10), `docs/ipo/UI-
 | 025 | [PanelHost: un solo panel](025-panel-host.md) | 2 | `ui/panels/PanelHost.ts` + paneles, `preview.ts`, tarjetas | D1, H4, H6, H8 | Integrada (Claude) |
 | 026 | [Avisos en cola con prioridad](026-avisos-en-cola.md) | 2 | `ui/notify/`, `app.ts` (solo `ui.notify`) | D5, H2 | Integrada (Codex) |
 | 027 | [Cámara con teclado, atajos y gestos](027-camara-y-atajos.md) | 2 | `render/input.ts`, `ThreeView.ts` (cámara), `app/shortcuts.ts` | D6, H12 | Integrada (Claude) |
-| 030 | [Ritmo sin cortes y feedback después](030-ritmo-y-feedback.md) | 3 | `engine/index.ts`, `app.ts`, `render/overlays.ts`, `ui/notify/Celebration.ts` | D5, D8, H13, H14 | Pendiente |
+| 030 | [Ritmo sin cortes y feedback después](030-ritmo-y-feedback.md) | 3 | `engine/index.ts`, `app.ts`, `render/overlays.ts`, `ui/notify/Celebration.ts` | D5, D8, H13, H14 | Integrada (Claude) |
 | 031 | [Transparencia IA, informe imprimible, taller](031-transparencia-ia-y-taller.md) | 3 | `ui/ai/`, tarjetas, `AssemblyChat`, `MandateReview`, `ai/`, `docs/TALLER.md` | JURAT E1, E3 | Integrada (Claude) |
 | 029 | [Accesibilidad WCAG 2.2 AA](029-accesibilidad.md) | 4 | `ui/**` (CSS, ARIA), `SettingsPanel` | D7, H11, JURAT E2 | Pendiente |
 | 033 | [Rendimiento: UI a 1 Hz y fps medidos](033-rendimiento.md) | 4 | `app.ts` (bucle), `dev/`, `docs/RENDIMENT.md` | — | Integrada (Claude-033) |

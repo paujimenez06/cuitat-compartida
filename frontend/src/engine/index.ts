@@ -44,8 +44,9 @@ export class Engine {
     recordHappinessDay(this.state);
     this.unsubscribe = [
       bus.on('skipToPeriod', period => this.skipToPeriod(period)),
-      bus.on('conflictOpened', conflict => this.pause(`conflict:${conflict.id}`)),
-      bus.on('conflictResolved', ({ conflictId }) => { this.resume(`conflict:${conflictId}`); this.refreshHappiness(); }),
+      // Task 030 (D8, H13): a conflict does not stop the game; it warns and slows down to ×1.
+      bus.on('conflictOpened', () => this.slowDown()),
+      bus.on('conflictResolved', () => this.refreshHappiness()),
       bus.on('assemblyOpened', ({ conflictId }) => this.pause(`assembly:${conflictId}`)),
       bus.on('assemblyClosed', ({ conflictId }) => { this.resume(`assembly:${conflictId}`); this.refreshHappiness(); }),
       bus.on('buildingsChanged', () => { assignWealth(this.map, this.state, this.config); this.refreshHappiness(); }),
@@ -113,6 +114,8 @@ export class Engine {
   setSpeed(speed: Speed): void { this.changeSpeed(() => clock.setSpeed(this.state, speed)); }
   pause(reason: string): void { this.changeSpeed(() => clock.pause(this.state, reason)); }
   resume(reason: string): void { this.changeSpeed(() => clock.resume(this.state, reason)); }
+  /** Task 030: at most ×1, never a pause (used when a conflict opens). */
+  slowDown(): void { this.changeSpeed(() => clock.slowDown(this.state, 1)); }
   private changeSpeed(action: () => void): void {
     const before = this.state.time.speed;
     action();
