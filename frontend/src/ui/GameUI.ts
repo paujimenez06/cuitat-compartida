@@ -12,7 +12,7 @@ import { Legend } from './layers/Legend';
 import { LayerRail } from './layers/LayerRail';
 import { MissionCard as MissionCardView } from './missions/MissionCard';
 import { Toasts } from './notify/Toasts';
-import { PanelHost } from './panels/PanelHost';
+import { PanelHost, type PanelOptions } from './panels/PanelHost';
 import type { PanelContext } from './panels/context';
 import { showDecision } from './panels/DecisionPanel';
 import { showBusEditor } from './panels/BusPanel';
@@ -57,7 +57,7 @@ export class GameUI {
     private readonly catalog:readonly CatalogItem[], policies:readonly Policy[],
     readonly actions:UIActions) {
     const signal=this.abort.signal;
-    this.ctx={actions,state:()=>this.state,open:(kind,title)=>this.openPanel(kind,title),
+    this.ctx={actions,state:()=>this.state,open:(kind,title,options)=>this.openPanel(kind,title,options),
       onClose:cleanup=>this.panels.onClose(cleanup),closePanels:()=>this.closePanels(),hideToolHint:()=>this.toolbar.hideHint()};
     this.status=new StatusBar(bus,{speed:speed=>actions.speed(speed),showTaxes:()=>this.showTaxes(),showFestival:()=>this.showFestival(),
       happinessOpened:()=>{this.closePanel();this.drawer.hide();}},signal);
@@ -104,7 +104,7 @@ export class GameUI {
   closeAll():void{this.closePanels();this.category=null;this.renderPalette();}
   /** Task 021: open or close the layers (key L, task 027; the left rail, task 024). */
   toggleLayers():void{if(this.panels.current()==='layers')this.closePanels();else{this.actions.cancel();this.showLayers();}}
-  showDecision(preview:DecisionPreview):void{showDecision(this.ctx,preview);}
+  showDecision(preview:DecisionPreview):void{showDecision(this.ctx,preview,this.catalog);}
   showBusEditor(stops:readonly Cell[]):void{showBusEditor(this.ctx,stops);}
   showProtagonist(id:string):void{this.protagonist.show(this.ctx,id);}
   showBuilding(building:Building,info?:BuildingInfo):void{showBuilding(this.ctx,building,info);}
@@ -122,7 +122,8 @@ export class GameUI {
   setLegend(title:string|null,inverted=false):void{this.legend.set(title,inverted);}
   destroy():void{this.abort.abort();this.toasts.destroy();for(const off of this.cleanups)off();this.closePanels();this.status.destroy();this.root.remove();}
 
-  private openPanel(kind:string,title:string){this.closePanels();const slots=this.panels.open(kind,title);this.drawer.hide();return slots;}
+  // Opening replaces the current panel at once (no exit animation between two panels).
+  private openPanel(kind:string,title:string,options?:PanelOptions){this.status.collapse();const slots=this.panels.open(kind,title,options);this.drawer.hide();return slots;}
   private showLayers():void{const {body}=this.openPanel('layers','Veure la ciutat');this.layers.fill(body,this.state);}
   private renderPalette():void{
     if(!this.state)return;
