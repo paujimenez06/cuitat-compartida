@@ -75,6 +75,12 @@ Base: `docs/ipo/IPO.md` (hallazgos H1–H14, decisiones D1–D10), `docs/ipo/UI-
 - **Ola 4:** 029 ‖ 033; la 032 se puede escribir a la vez, pero **se integra la última**.
 - Ruta crítica: 021 → (ola 2) → 030/031 → 029 → 032.
 
+## Sistema de carreteras
+
+| # | Tarea | Módulos | Estado |
+|---|---|---|---|
+| 037 | [Carreteras: bugs, semáforos, tráfico realista y alertas](037-sistema-carreteres.md) | render, sim, citizens, app, ui/notify | Integrada (Claude) |
+
 ## Después de la tanda IPO
 
 | # | Tarea | Módulos | Estado |

@@ -67,8 +67,9 @@ export function chooseTransport(network: RoadNetwork, from: Cell, to: Cell, line
     : { mode: 'pedestrian', route: walking, seconds: length / TRAVEL_SPEED.pedestrian };
 }
 
+/** `warm` (task 037): congestion from the previous result on the same streets — one routing pass instead of two. */
 export function computeTraffic(map: MapData, state: GameState, period: Franja = state.time.period,
-  network: RoadNetwork = createRoadNetwork(state.roads)): TrafficGrid {
+  network: RoadNetwork = createRoadNetwork(state.roads), warm: Float32Array | null = null): TrafficGrid {
   network.update(state.roads);
   const lines = usableBusLines(state, network);
   const result: TrafficGrid = { width: map.width, height: map.height, period, values: new Float32Array(map.width * map.height),
@@ -129,7 +130,7 @@ export function computeTraffic(map: MapData, state: GameState, period: Franja = 
       for (let leg = 0; leg < chain.length - 1; leg++) addTrip(chain[leg], chain[leg + 1], home.residents * CARE_SHARE, null, 'care');
     }
   }
-  assignCars(network, state, map, carTrips, result);
+  assignCars(network, state, map, carTrips, result, warm);
   for (const line of lines) for (const cell of line.path.slice(0, -1)) {
     if (validIndex(cell)) result.byMode.bus[cell.y * map.width + cell.x] += 1;
   }
@@ -153,7 +154,7 @@ export function computeTraffic(map: MapData, state: GameState, period: Franja = 
  * spread their traffic instead of all cars flipping to the same alternative.
  */
 function assignCars(network: RoadNetwork, state: GameState, map: MapData,
-  trips: Array<{ trip: TrafficTrip; from: Cell; to: Cell; freeSeconds: number }>, result: TrafficGrid): void {
+  trips: Array<{ trip: TrafficTrip; from: Cell; to: Cell; freeSeconds: number }>, result: TrafficGrid, warm: Float32Array | null = null): void {
   const { nodes } = network.graph();
   const n = nodes.length;
   if (!n) return;
@@ -183,9 +184,16 @@ function assignCars(network: RoadNetwork, state: GameState, map: MapData,
     return volume;
   };
   const loadOf = (volume: Float64Array) => Float64Array.from(volume, (v, i) => v / capacity[i]);
-  const first = assign(costs(null));
-  const second = assign(costs(loadOf(first)));
-  const volume = Float64Array.from(first, (v, i) => (v + second[i]) / 2);
+  let volume: Float64Array;
+  if (warm) {
+    // Same streets as last time (only buildings changed): start from the known congestion, one pass.
+    const known = Float64Array.from(nodes, node => warm[node.cell.y * map.width + node.cell.x] ?? 0);
+    volume = assign(costs(known));
+  } else {
+    const first = assign(costs(null));
+    const second = assign(costs(loadOf(first)));
+    volume = Float64Array.from(first, (v, i) => (v + second[i]) / 2);
+  }
   const load = loadOf(volume);
   const finalCost = costs(load);
   // Final car times with the averaged load; delay = time lost against free flow.
@@ -210,7 +218,7 @@ function assignCars(network: RoadNetwork, state: GameState, map: MapData,
 
 export function createTrafficSimulation(map: MapData) {
   const network = createRoadNetwork([]);
-  let previous = '', grid: TrafficGrid | null = null, recalculations = 0;
+  let previous = '', previousStreets = '', grid: TrafficGrid | null = null, recalculations = 0;
   return {
     network,
     get recalculations() { return recalculations; },
@@ -218,7 +226,10 @@ export function createTrafficSimulation(map: MapData) {
       const signature = JSON.stringify([period, state.time.dayOfWeek, state.roads,
         state.buildings.map(b => [b.uid, b.cell, b.zone, b.residents, b.jobs, b.occupancy]), state.items, state.busLines]);
       if (!grid || signature !== previous) {
-        grid = computeTraffic(map, state, period, network); previous = signature; recalculations++;
+        // Task 037: same streets, items and period as before → warm start from the previous congestion.
+        const streets = JSON.stringify([period, state.roads, state.items.filter(item => item.itemId === 'semafor')]);
+        const warm = grid && streets === previousStreets ? grid.congestion : null;
+        grid = computeTraffic(map, state, period, network, warm); previous = signature; previousStreets = streets; recalculations++;
       }
       return grid;
     },
