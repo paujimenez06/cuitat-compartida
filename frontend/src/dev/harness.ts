@@ -110,6 +110,7 @@ export function createHarness(
         initialPeople.map((person) => [person.id, 60]),
       ),
     },
+    busLines: [],
     groupModifiers: {},
     incomeModifiers: [],
     activeConflicts: [],

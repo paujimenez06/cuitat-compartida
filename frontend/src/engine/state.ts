@@ -25,7 +25,7 @@ export function createGame(map: MapData, config: EngineConfig = defaultConfig): 
     version: 1,
     time: { day: 0, dayOfWeek: 0, dayProgress: 0, period: config.balance.time.periods[0], speed: 1 },
     money: config.balance.economy.initialMoney,
-    roads: structuredClone(map.initialRoads), items: structuredClone(map.initialItems),
+    roads: structuredClone(map.initialRoads), busLines: [], items: structuredClone(map.initialItems),
     buildings: structuredClone(map.initialBuildings), zones: [], activePolicies: [], protagonists,
     happiness: { general, byGroup, byProtagonist: Object.fromEntries(protagonists.map(p => [p.id, p.satisfaction])) },
     groupModifiers: {}, incomeModifiers: [],

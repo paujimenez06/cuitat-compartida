@@ -461,11 +461,21 @@ export interface Milestone {
   protagonistIds: Array<string>;
 }
 
+export interface BusLine {
+  id: string;
+  name: string;
+  /** Stops in the order the player tapped them (road cells). */
+  stops: Array<Cell>;
+  /** Full road path through the network, looping back to the first stop. */
+  path: Array<Cell>;
+}
+
 export interface GameState {
   version: 1;
   time: GameTime;
   money: number;
   roads: Array<Road>;
+  busLines: Array<BusLine>;
   items: Array<PlacedItem>;
   zones: Array<Zone>;
   buildings: Array<Building>;
