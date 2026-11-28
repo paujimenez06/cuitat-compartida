@@ -50,6 +50,7 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 - La 028 pedirá en `CONTRACT_REQUESTS.md` el campo opcional `MapData.camera` (cámara inicial desde datos).
 
 ## Siguientes pasos
-1. Pau crea los worktrees de la ola 1 (021, 028) y lanza Codex con el prompt de `docs/CODEX_PROMPT.md`.
+0. **En curso (ola 1):** 021 **integrada** (Claude). 028 con Codex en `~/hackeps/cuitat-028`; la 033 se adelantó y la hace otra sesión de Claude en `~/hackeps/cuitat-033` (solo `app.ts` y `dev/`). Coordinación entre sesiones: `~/hackeps/COORDINACION.txt` (fuera de git).
+1. Ya se pueden lanzar 022–026 (dependían de la 021). La 027 espera a que se integre la 028 (comparten `ThreeView.ts`).
 2. Claude revisa e integra cada una; al cerrar la ola 1, se lanza la ola 2 (seis en paralelo), etc.
 3. Al final de la tanda: rehacer la demo según `JURAT.md` §4, prueba con 5 personas + SUS (`IPO.md` §5) y rediseñar el tutorial (fuera de esta tanda).
