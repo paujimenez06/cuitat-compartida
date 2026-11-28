@@ -15,16 +15,8 @@ interface RiverSample {
 export class RiverDecoration {
   private readonly staticBatch: InstanceBatch;
   private readonly waterBatch: InstanceBatch;
-  private readonly rippleMesh: THREE.InstancedMesh;
-  private readonly rippleMaterial: THREE.MeshBasicMaterial;
-  private readonly rippleGeo: THREE.PlaneGeometry;
   private readonly samples: RiverSample[];
-  private readonly dummy = new THREE.Object3D();
-  private readonly reducedMotion =
-    typeof matchMedia === "function" &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
   private lastNightStep = -1;
-  private nightAmount = 0;
 
   constructor(
     map: MapData,
@@ -59,27 +51,8 @@ export class RiverDecoration {
     this.scene.add(this.staticBatch.group);
     this.scene.add(this.waterBatch.group);
 
-    // Moving water reflection strips
-    const rippleCount = Math.min(18, Math.max(0, this.samples.length));
-    this.rippleGeo = new THREE.PlaneGeometry(0.42, 1.35);
-    this.rippleGeo.rotateX(-Math.PI / 2);
-    this.rippleMaterial = new THREE.MeshBasicMaterial({
-      color: 0xd8f1f8,
-      transparent: true,
-      opacity: 0.38,
-      depthWrite: false,
-    });
-    this.rippleMesh = new THREE.InstancedMesh(
-      this.rippleGeo,
-      this.rippleMaterial,
-      Math.max(1, rippleCount),
-    );
-    this.rippleMesh.count = rippleCount;
-    this.rippleMesh.renderOrder = 2;
-    this.scene.add(this.rippleMesh);
-
+    // The water is static (no moving reflection strips): lighter on memory and on every frame.
     this.setDayProgress(0.3);
-    this.update(0);
   }
 
   setDayProgress(progress: number): void {
@@ -90,13 +63,6 @@ export class RiverDecoration {
       0.35,
     );
     const night = 1 - daylight;
-    this.nightAmount = night;
-
-    // Update reflection tint: sky-blue in daytime, warm golden streetlight glow at night
-    const dayTint = new THREE.Color(0xdcf3fa);
-    const nightTint = new THREE.Color(0xffd785);
-    this.rippleMaterial.color.copy(dayTint).lerp(nightTint, night);
-    this.rippleMaterial.opacity = 0.34 + night * 0.24;
 
     const step = Math.round(night * 20);
     if (step === this.lastNightStep) return;
@@ -124,39 +90,11 @@ export class RiverDecoration {
     this.waterBatch.draw(waterParts);
   }
 
-  update(nowMs: number): void {
-    if (!this.samples.length || this.rippleMesh.count === 0) return;
-    const drift = this.reducedMotion ? 0 : (nowMs * 0.00018) % 1;
-    const count = this.rippleMesh.count;
-    for (let i = 0; i < count; i++) {
-      const t = (i / count + drift) % 1;
-      const fIdx = t * (this.samples.length - 1);
-      const i0 = Math.floor(fIdx);
-      const i1 = Math.min(this.samples.length - 1, i0 + 1);
-      const frac = fIdx - i0;
-      const a = this.samples[i0];
-      const b = this.samples[i1];
-      const lateral = ((i % 3) - 1) * (0.75 - this.nightAmount * 0.15);
-      const ry = a.ry;
-      const x = THREE.MathUtils.lerp(a.x, b.x, frac) + lateral * Math.cos(ry);
-      const z = THREE.MathUtils.lerp(a.z, b.z, frac) - lateral * Math.sin(ry);
-      this.dummy.position.set(x, 0.032, z);
-      this.dummy.rotation.set(0, ry, 0);
-      this.dummy.scale.set(1, 1, 1);
-      this.dummy.updateMatrix();
-      this.rippleMesh.setMatrixAt(i, this.dummy.matrix);
-    }
-    this.rippleMesh.instanceMatrix.needsUpdate = true;
-  }
-
   dispose(): void {
     this.scene.remove(this.staticBatch.group);
     this.scene.remove(this.waterBatch.group);
-    this.scene.remove(this.rippleMesh);
     this.staticBatch.dispose();
     this.waterBatch.dispose();
-    this.rippleGeo.dispose();
-    this.rippleMaterial.dispose();
   }
 }
 

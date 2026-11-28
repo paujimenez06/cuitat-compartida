@@ -641,7 +641,6 @@ export class ThreeView implements ViewAdapter {
       this.drawBuildings(now);
     }
     this.controls.update();
-    this.river.update(now);
     this.offset.copy(this.controls.target);
     this.controls.target.x = THREE.MathUtils.clamp(
       this.controls.target.x,
