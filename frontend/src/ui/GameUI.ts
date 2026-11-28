@@ -174,9 +174,13 @@ export class GameUI {
     this.clock.textContent=`${formatDate(state.time.day)} · ${PERIOD_NAMES[state.time.period]}`;
     // Task 019: festival chip (next festival within two weeks, or the one happening now).
     const status=festivalStatus(state);
-    const chip=status.active?`🎉 ${status.active.name} · dia ${status.activeDay} de ${status.active.durationDays}`
-      :status.next&&status.daysUntil<=14?`🎉 ${status.next.name} ${status.daysUntil===1?'demà':`en ${status.daysUntil} dies`}`:'';
-    this.festival.hidden=!chip;this.festival.textContent=chip;this.festival.classList.toggle('is-active',Boolean(status.active));
+    // Short name in the HUD ("Festa Major"), the full one in the tooltip.
+    const short=(name:string)=>name.replace(/ de Lleida$/,'');
+    const chip=status.active?`🎉 ${short(status.active.name)} · dia ${status.activeDay}/${status.active.durationDays}`
+      :status.next&&status.daysUntil<=14?`🎉 ${short(status.next.name)} · ${status.daysUntil===1?'demà':`${status.daysUntil} dies`}`:'';
+    const full=status.active?`${status.active.name}: dia ${status.activeDay} de ${status.active.durationDays}`
+      :status.next?`${status.next.name} ${status.daysUntil===1?'demà':`d’aquí a ${status.daysUntil} dies`}`:'';
+    this.festival.hidden=!chip;this.festival.textContent=chip;this.festival.title=full;this.festival.setAttribute('aria-label',full);this.festival.classList.toggle('is-active',Boolean(status.active));
     const festivalSignature=`${chip}|${(state.preparations??[]).join(',')}|${Math.floor(state.money/50)}`;
     if(this.panelKind==='festival'&&festivalSignature!==this.festivalSignature)this.showFestival();
     this.festivalSignature=festivalSignature;

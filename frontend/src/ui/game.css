@@ -755,3 +755,15 @@
 .game-preparation { border:1px solid var(--line-strong); border-radius:var(--radius-md); padding:8px 10px; margin:8px 0; font-size:12px; background:var(--paper-solid); }
 .game-preparation p { margin:4px 0; }
 .game-preparation-groups { display:flex; flex-wrap:wrap; gap:6px; font-size:11px; }
+
+/* Festival chip: shrinks before anything else so the HUD never overflows. */
+.game-festival { flex: 0 1 auto; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.game-hud > * { min-width: 0; }
+.game-hud .game-stat, .game-hud .game-speeds, .game-shell .game-skip { flex-shrink: 0; }
+@media (max-width: 1180px) {
+  .game-festival { max-width: 150px; font-size: 11px; padding: 4px 8px; }
+  .game-shell .game-skip { padding: 5px 9px; font-size: 11px; }
+}
+@media (max-width: 1000px) {
+  .game-festival { max-width: 34px; padding: 4px 6px; }
+}
