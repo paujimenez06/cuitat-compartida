@@ -13,9 +13,10 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 006 | [Interfaz completa y juego conectado](006-interfaz-y-juego-conectado.md) | app, ui, main | Integrada |
 | 008 | [Cliente de IA, conflictos, incidencias y organización ciudadana](008-ia-conflictos-incidencias.md) | ai, civic, tarjetas de ui | Integrada |
 | 010 | [Rutas, tráfico, agentes, buses y Balanç del mandat](010-trafico-buses-y-balance.md) | sim, citizens, engine/layers, ui/MandateReview, dev | Integrada |
-| 011 | [Conectar zonas, tráfico, buses y balance en el juego](011-conectar-ciudad-viva.md) | app, ui/GameUI, engine/index | Pendiente |
+| 011 | [Conectar zonas, tráfico, buses y balance en el juego](011-conectar-ciudad-viva.md) | app, ui/GameUI, engine/index | En curso (Codex) |
+| 009 | [Asambleas vecinales](009-asambleas.md) | ai/assembly, civic/assembly, ui/AssemblyChat | Pendiente |
 
-**En paralelo ahora:** 008 y 011, cada una en su carpeta (`cuitat-008`, `cuitat-011`).
+**En paralelo ahora:** 009 y 011, cada una en su carpeta (`cuitat-009`, `cuitat-011`).
 
 **Estados:** Pendiente → En curso (Codex) → En revisión (Claude) → Integrada / Cambios pedidos.
 
