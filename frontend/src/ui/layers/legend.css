@@ -1,0 +1,23 @@
+/* Split from game.css (task 021) without changing any value. */
+.game-legend {
+  position: absolute;
+  left: 12px;
+  top: 104px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  font-size: 10px;
+}
+
+.game-legend strong { font-size: var(--text-sm); }
+
+.game-legend i { width: 78px; height: 6px; border-radius: 6px; background: linear-gradient(90deg, #cf4537, #edc856, #47a769); }
+
+.game-legend i.inverted { background: linear-gradient(90deg, #47a769, #edc856, #cf4537); }

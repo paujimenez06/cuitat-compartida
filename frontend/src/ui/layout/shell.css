@@ -1,0 +1,141 @@
+/* Split from game.css (task 021) without changing any value. */
+:root,
+.game-shell {
+  /* Lleida palette: Seu Vella stone, Segre riverbank green, Ponent terracotta */
+  --paper: rgba(251, 248, 240, 0.92);
+  --paper-solid: #fbf8f0;
+  --surface: #ffffff;
+  --surface-tint: #f3eee2;
+  --line: #d9d1bf;
+  --line-strong: #c2b8a2;
+  --ink: #1e322b;
+  --muted: #52675f;
+  --green: #2f5d48;
+  --green-hover: #244a39;
+  --green-soft: #e4ede7;
+  --terracotta: #c46b3b;
+  --terracotta-soft: #fae9df;
+  --error: #b53d2e;
+  --error-soft: #fbe6e3;
+  --rc-res: #358355;
+  --rc-com: #357699;
+  --rc-work: #a8832a;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 10px rgba(27, 46, 40, 0.08);
+  --shadow-md: 0 6px 22px rgba(27, 46, 40, 0.14);
+  --shadow-lg: 0 12px 34px rgba(27, 46, 40, 0.22);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --text-base: 13px;
+  --text-sm: 11px;
+}
+
+.game-shell {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  font: var(--text-base)/1.35 var(--font-sans);
+}
+
+.game-shell button,
+.game-shell select {
+  font: inherit;
+  color: inherit;
+}
+
+.game-shell button {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 6px 11px;
+  background: var(--paper-solid);
+  min-height: 36px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+}
+
+.game-shell button:hover:not(:disabled) {
+  background: var(--surface-tint);
+  border-color: var(--line-strong);
+}
+
+.game-shell button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.game-shell button[aria-pressed='true'],
+.game-shell button[aria-checked='true'] {
+  background: var(--green);
+  color: #fffdf8;
+  border-color: var(--green);
+  box-shadow: 0 2px 8px rgba(47, 93, 72, 0.28);
+}
+
+.game-shell button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.game-shell button:focus-visible,
+.game-shell select:focus-visible,
+.game-shell input:focus-visible {
+  outline: 3px solid var(--terracotta);
+  outline-offset: 2px;
+}
+
+/* Presenter shortcuts, only with ?demo */
+.demo-panel {
+  pointer-events: auto;
+  position: fixed;
+  left: calc(env(safe-area-inset-left, 0px) + 10px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 64px);
+  display: grid;
+  gap: 6px;
+  z-index: 20;
+  opacity: 0.94;
+}
+
+.demo-panel button {
+  font: 600 12px var(--font-sans);
+  padding: 8px 12px;
+  min-height: 36px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--paper-solid);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+}
+
+.demo-panel button:hover {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+@keyframes ui-pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ui-slide-up {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@media (max-height: 430px) {
+  .demo-panel { bottom: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-shell button { transition: none; }
+}
+
+/* Task 021: screen regions are layout-neutral wrappers; components keep their own positioning. */
+.game-region { display: contents; }

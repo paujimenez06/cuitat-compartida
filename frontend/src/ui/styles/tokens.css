@@ -1,0 +1,19 @@
+/* Design tokens of the new interface (docs/ipo/UI-SPEC.md §3).
+   Task 021 only declares them: no component uses them yet (tasks 022–029 switch over). */
+:root {
+  --ui-glass: rgba(18, 27, 33, .84);
+  --ui-glass-blur: blur(10px);
+  --ui-line: rgba(255, 255, 255, .08);
+  --ui-text: #eef2ef;
+  --ui-muted: #a9b8b3;
+  --ui-accent: #3c8f62;
+  --ui-better: #4f9fd8;
+  --ui-worse: #e08a3c;
+  --ui-festival: #e3b23c;
+  --ui-radius: 10px;
+  --ui-radius-panel: 12px;
+  --ui-font-title: 'Fraunces', Georgia, serif;
+  --ui-font: 'Inter', system-ui, -apple-system, sans-serif;
+  --ui-motion-fast: 120ms;
+  --ui-motion: 180ms;
+}
