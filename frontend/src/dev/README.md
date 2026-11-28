@@ -35,3 +35,10 @@ The driver computes numeric happiness targets after changes and records a snapsh
 `MandateReview` is exported directly from `ui/MandateReview.ts`, as editing other UI exports is outside scope. Its lifecycle is `mount(container)`, `update({ review, chronicle, protagonistNames?, onContinue? })`, `destroy()`. The modal accepts the helper's structural result plus `ChronicleResponse | null`; null shows “Els veïns encara estan escrivint…”, otherwise up to three neighbor voices are rendered safely as text. Its scoped CSS and SVG need no extra stylesheet/dependency. No single aggregate score is produced. The driver passes null, since requesting the AI chronicle belongs to task 008.
 
 Regenerate the map and **only** protagonist home/work/routine cells with `node scripts/generate-map.mjs`, then run build/tests. Map-validity tests live beside the allowed grid module in `engine/grid.test.ts`.
+
+## Rendimiento (tarea 033)
+
+- `fps.ts`: contador de desarrollo que aparece con `?fps` (esquina inferior izquierda). Muestra fps medios del último segundo, el percentil 5 % de los últimos 10 s, llamadas de dibujo y triángulos (`renderer.info.render`), ms de lógica por frame (lo que hace `app.ts` en su bucle: `engine.advance`, repintar, problemas, HUD) y cuántas veces por segundo se actualiza el HUD y cuánto tarda. También deja el último resultado en `window.__perf`. Solo en `npm run dev`.
+- `measure.mjs`: mide sin abrir el navegador a mano, con Chrome headless y el protocolo de DevTools. Ver `docs/RENDIMENT.md` para los comandos.
+- `?uims=150` (solo dev) vuelve a la frecuencia antigua del HUD (cada 150 ms) para comparar antes/después.
+- Probar: `npm test` (tests de `fps.test.ts` y `app/uiRefresh.test.ts`).
