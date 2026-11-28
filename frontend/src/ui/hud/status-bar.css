@@ -1,218 +1,106 @@
-/* Split from game.css (task 021) without changing any value. */
-/* Top HUD bar: translucent pill groups */
+/* Task 022: a single dark glass status row, with a strict border-box height. */
 .game-hud {
   position: absolute;
-  top: 8px;
-  left: 10px;
-  right: 10px;
-  min-height: 46px;
+  top: 6px;
+  left: max(8px, env(safe-area-inset-left, 0px));
+  right: max(8px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 5px 14px;
-  background: var(--paper);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  padding: 3px 8px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-glass);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+  color: var(--ui-text);
+  --ink: var(--ui-text);
+  --muted: var(--ui-muted);
+  --surface-tint: rgba(255,255,255,.08);
   pointer-events: auto;
-  box-shadow: var(--shadow-md);
+  font: 12px/1.2 var(--ui-font);
+  z-index: 30;
 }
-
-.game-stat {
-  display: flex;
-  flex-direction: column;
-  white-space: nowrap;
-  min-width: 72px;
-  padding-right: 10px;
-  border-right: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-
-.game-stat strong {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-}
-
-.game-stat small {
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.game-happiness {
-  width: 162px;
-  flex-shrink: 0;
-}
-
-.game-hud .cc-happiness {
-  width: 100%;
-}
-
-.game-hud .cc-happiness-toggle {
-  min-height: 36px;
-  height: 36px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.55);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-}
-
-.game-hud .cc-happiness-toggle:hover {
-  background: var(--surface-tint);
-}
-
-.game-hud .cc-happiness-toggle .cc-meter-label {
-  font-size: var(--text-sm);
-}
-
-.game-hud .cc-track {
-  height: 5px;
-}
-
-.game-hud .cc-breakdown {
-  position: fixed;
-  top: 98px;
-  left: auto;
-  right: 12px;
-  width: min(320px, 34vw);
-  max-height: calc(100dvh - 155px);
-  animation: ui-pop-in 180ms ease-out;
-}
-
-.game-clock {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-  padding: 0 6px;
-}
-
-.game-speeds {
-  display: flex;
-  gap: 3px;
-  background: var(--surface-tint);
-  padding: 3px;
-  border-radius: var(--radius-pill);
-}
-
-.game-shell .game-speeds button {
-  min-width: 30px;
-  min-height: 30px;
-  padding: 4px 6px;
-  font-size: var(--text-sm);
-  border-color: transparent;
-  border-radius: var(--radius-pill);
-  background: transparent;
-}
-
-.game-shell .game-speeds button[aria-pressed='true'] {
-  background: var(--green);
-  color: #fffdf8;
-}
-
-.game-shell .game-skip {
-  white-space: nowrap;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  border-radius: var(--radius-pill);
-  padding: 5px 11px;
-}
-
-.game-demand {
-  display: flex;
-  gap: 4px;
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.game-demand span:nth-child(1) { color: var(--rc-res); }
-
-.game-demand span:nth-child(2) { color: var(--rc-com); }
-
-.game-demand span:nth-child(3) { color: var(--rc-work); }
-
-.game-demand .demand-bars { padding: 0 !important; gap: 5px !important; }
-
-.game-demand .demand-bars > div { gap: 1px !important; font-size: 8px !important; }
-
-.game-demand [role=meter] { height: 22px !important; width: 6px !important; }
-
-/* Building economy and taxes */
-.game-finances {
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  padding: 2px 6px;
-}
-
-.game-finances:hover,
-.game-finances:focus-visible {
-  background: var(--surface-tint);
-  outline: none;
-}
-
-@media (max-width: 1000px) {
-  .game-hud { gap: 6px; padding: 4px 10px; }
-  .game-happiness { width: 124px; }
-  .game-stat { min-width: 60px; padding-right: 6px; }
-  .game-stat strong { font-size: 13px; }
-  .game-clock { max-width: 150px; white-space: normal; font-size: 9px; }
-  .game-speeds { gap: 1px; }
-  .game-shell .game-speeds button { min-width: 28px; min-height: 32px; font-size: 10px; }
-  .game-shell .game-skip { padding: 5px 8px; font-size: 10px; }
-  .game-demand { flex-direction: column; gap: 0; line-height: 1.1; font-size: 8px; }
-}
-
-@media (max-height: 430px) {
-  .game-hud { top: 4px; left: 6px; right: 6px; min-height: 38px; padding: 2px 10px; }
-  .game-hud .cc-breakdown { top: 86px; width: min(300px, 34vw); max-height: calc(100dvh - 144px); padding: 10px; }
-}
-
-@media (max-width: 640px) {
-  .game-hud { flex-wrap: wrap; height: auto; min-height: 42px; border-radius: var(--radius-md); }
-  .game-demand { display: none; }
-  .game-clock { display: none; }
-  .game-happiness { width: 98px; }
-  .game-stat { min-width: 55px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .game-hud .cc-breakdown { animation: none; }
-}
-
-/* Task 019: festivals (in the G4 style). */
-.game-festival { padding:4px 12px; border:1px solid #e3b23c; border-radius:999px; background:#fff6dc; font:600 12px var(--font-sans); white-space:nowrap; cursor:pointer; box-shadow:var(--shadow-sm); }
-
-.game-festival.is-active { background:#e3b23c; color:#3a2a00; }
-
-/* Festival chip: shrinks before anything else so the HUD never overflows. */
-.game-festival { flex: 0 1 auto; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-
 .game-hud > * { min-width: 0; }
-
-.game-hud .game-stat,
-.game-hud .game-speeds,
-.game-shell .game-skip { flex-shrink: 0; }
-
-@media (max-width: 1180px) {
-  .game-festival { max-width: 150px; font-size: 11px; padding: 4px 8px; }
-  .game-shell .game-skip { padding: 5px 9px; font-size: 11px; }
+.game-hud [hidden] { display:none !important; }
+.game-shell .game-hud button {
+  box-sizing: border-box;
+  color: var(--ui-text);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  min-height: 34px;
+  padding: 3px 6px;
+  white-space: nowrap;
 }
-
-@media (max-width: 1000px) {
-  .game-festival { max-width: 34px; padding: 4px 6px; }
+.game-shell .game-hud button:hover { background: rgba(255,255,255,.09); }
+.game-shell .game-hud button:focus-visible { outline: 2px solid var(--ui-festival); outline-offset: -2px; }
+.game-hud .game-stat { display:flex; flex-direction:column; flex-shrink:0; gap:1px; font-variant-numeric:tabular-nums; }
+.game-hud .game-stat strong { font-size:14px; line-height:1.1; }
+.game-hud .game-stat small { font-size:10px; color:var(--ui-muted); }
+.game-hud .game-stat .cc-up { color:var(--ui-better); }
+.game-hud .game-stat .cc-down { color:var(--ui-worse); }
+.game-hud .game-milestone { display:flex; flex-direction:column; gap:5px; width:228px; flex:0 0 228px; text-align:left; font-size:11px; }
+.game-milestone > span { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.game-milestone-progress { appearance:none; width:100%; height:3px; border:0; border-radius:4px; background:rgba(255,255,255,.12); }
+.game-milestone-progress::-webkit-progress-bar { background:rgba(255,255,255,.12); border-radius:4px; }
+.game-milestone-progress::-webkit-progress-value { background:var(--ui-accent); border-radius:4px; }
+.game-milestone-progress::-moz-progress-bar { background:var(--ui-accent); border-radius:4px; }
+.game-hud .game-happiness { width:128px; flex:0 0 128px; }
+.game-hud .cc-happiness { width:100%; color:var(--ui-text); }
+.game-hud .cc-happiness-toggle { min-height:34px; height:34px; padding:2px 6px; gap:5px; }
+.game-hud .cc-happiness-toggle .cc-meter-label { font-size:11px; }
+.game-hud .cc-track { height:4px; }
+.game-hud .cc-chevron { color:var(--ui-muted); }
+.game-hud .cc-breakdown {
+  position:fixed;
+  top:58px;
+  right:8px;
+  left:auto;
+  width:min(320px,40vw);
+  max-height:calc(100dvh - 124px);
+  background:var(--ui-glass);
+  border-color:var(--ui-line);
+  color:var(--ui-text);
+  --muted:var(--ui-muted);
+  backdrop-filter:var(--ui-glass-blur);
 }
-
-@media (max-width: 760px) {
-  .game-demand { display: none; }
-  .game-clock { white-space: nowrap; max-width: none; flex-shrink: 0; font-size: 10px; }
-  .game-happiness { width: 96px; }
+.game-hud .game-clock { flex:0 0 auto; font-size:11px; font-variant-numeric:tabular-nums; }
+.game-hud .game-speeds { display:flex; flex-shrink:0; gap:2px; }
+.game-shell .game-hud .game-speeds button { min-width:32px; padding:3px 5px; font-size:11px; }
+.game-shell .game-hud .game-speeds button[aria-pressed='true'] { background:var(--ui-accent); color:white; box-shadow:none; }
+.game-hud .game-notices { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+.game-notice-count { display:grid; place-items:center; min-width:18px; height:18px; padding:0 2px; border-radius:10px; background:rgba(255,255,255,.12); font-size:10px; font-variant-numeric:tabular-nums; }
+.game-hud .game-menu-toggle { font-size:21px; flex-shrink:0; min-width:34px; }
+@media (max-width:1100px) {
+  .game-hud { gap:6px; }
+  .game-hud .game-milestone { flex-basis:185px; font-size:10px; }
+  .game-hud .game-clock { font-size:10px; }
+  .game-hud .game-happiness { width:104px; flex-basis:104px; }
 }
-
-@media (max-width: 700px) {
-  .game-shell .game-skip { font-size: 0; padding: 5px 10px; }
-  .game-shell .game-skip::before { content: '⏭'; font-size: 15px; }
+@media (max-width:900px) {
+  .game-hud { height:40px; top:4px; gap:6px; padding:2px 6px; }
+  .game-hud .game-milestone { display:none; }
+  .game-hud .game-clock { font-size:11px; }
+  .game-hud .game-population strong { font-size:12px; }
+  .game-hud .game-stat strong { font-size:13px; }
+  .game-hud .game-happiness { width:112px; flex-basis:112px; }
+  .game-shell .game-hud button { min-height:32px; }
+  .game-hud .cc-happiness-toggle { height:32px; }
+  .game-hud .cc-breakdown { top:50px; width:min(300px,40vw); }
 }
+@media (max-width:740px) {
+  .game-hud .game-population { display:none; }
+  .game-hud { gap:4px; }
+  .game-hud .game-happiness { width:102px; flex-basis:102px; }
+}
+@media (max-width:600px) {
+  .game-hud .game-clock { display:none; }
+  .game-hud .game-happiness { width:88px; flex-basis:88px; }
+  .game-shell .game-hud .game-speeds button { min-width:27px; }
+}
+.game-hud .cc-breakdown .cc-up { color:var(--ui-better); }
+.game-hud .cc-breakdown .cc-down { color:var(--ui-worse); }
