@@ -48,4 +48,6 @@ Un array JSON con **5 monumentos** desbloqueables. Cada uno sigue exactamente el
 - [ ] Descripciones en catalán correcto, sin inventar datos históricos dudosos (mejor general que inexacto).
 
 ## Informe
-*(Rellenar al terminar.)*
+- Creat `frontend/src/config/monuments.json` amb els 5 monuments (`pont_vell`, `paeria`, `mercat_del_pla`, `castell_gardeny`, `auditori`) seguint l'esquema de `catalog.json` més `landmark: true` i `description` en català.
+- Validat el JSON amb `node -e "JSON.parse(require('fs').readFileSync('src/config/monuments.json','utf8')); console.log('ok')"` → `ok`.
+- Tots els costos (2500–5500), manteniments (0.5–1.4), radis màxims, franges i capes compleixen la taula de l'especificació.
