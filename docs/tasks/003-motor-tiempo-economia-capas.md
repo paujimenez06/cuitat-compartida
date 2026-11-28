@@ -1,6 +1,6 @@
 # Tarea 003 — Motor: estado, tiempo, economía y capas
 
-**Estado:** Pendiente
+**Estado:** En revisión (Claude)
 **Carpeta de trabajo:** `~/hackeps/cuitat-003` (worktree ya creado, rama `task/003-motor` ya activa: **no cambies de rama**).
 **Carpetas permitidas:** `frontend/src/engine/` **excepto `grid.ts`** (lo hace la tarea 002 en paralelo).
 **No toques:** `core/`, `config/`, `render/`, `main.ts`, backend.
@@ -46,16 +46,49 @@ Una clase o conjunto de funciones `Engine` que guarda el estado, expone las acci
 Satisfacción y felicidad (tarea 5), zonas y crecimiento (tarea 4), tráfico real (tarea 10), validación de casillas (`grid.ts`, tarea 2), IA.
 
 ## Criterios de aceptación
-- [ ] `npm run build` y `npm test` pasan.
-- [ ] Tests de: velocidades y pausa (incluida pausa con varias razones), salto a la noche, cambio de franja y de día de la semana, fórmula de ingresos (felicidad 0 → ×0.5, 100 → ×1.5), mantenimiento de políticas, compra sin dinero, devolución del 50 %, capas (atenuación, franjas, `vianants` sin tráfico), guardado y carga.
-- [ ] Prueba de rendimiento de `computeLayers` documentada en el informe.
-- [ ] `engine/` no importa Three.js ni usa `window` o `document`.
-- [ ] `engine/README.md` explica cada archivo y cómo probarlo.
+- [x] `npm run build` y `npm test` pasan.
+- [x] Tests de: velocidades y pausa (incluida pausa con varias razones), salto a la noche, cambio de franja y de día de la semana, fórmula de ingresos (felicidad 0 → ×0.5, 100 → ×1.5), mantenimiento de políticas, compra sin dinero, devolución del 50 %, capas (atenuación, franjas, `vianants` sin tráfico), guardado y carga.
+- [x] Prueba de rendimiento de `computeLayers` documentada en el informe.
+- [x] `engine/` no importa Three.js ni usa `window` o `document`.
+- [x] `engine/README.md` explica cada archivo y cómo probarlo.
 
 ---
 
 ## Informe de Codex
-*(Rellenar al terminar.)*
+### Resultado
+Implementado el motor puro en la rama existente `task/003-motor`, sin cambiar de rama.
+El reloj respeta velocidades, pausas simultáneas y cambios de franja/día; la fachada integra dinero por franja.
+Las compras, retiradas y políticas generan decisiones y eventos; el guardado recibe almacenamiento inyectado.
+Las seis capas se calculan por casilla, con catálogo, políticas, resoluciones y muestreo para satisfacción.
+
+### Archivos
+- Creados en `frontend/src/engine/`: `state.ts`, `time.ts`, `economy.ts`, `layers.ts`, `save.ts`, `index.ts` y `engine.test.ts`.
+- Actualizado `frontend/src/engine/README.md`: API, integración, convenciones y pruebas.
+- Actualizado este archivo: criterios e informe. No se modificaron `grid.ts`, contratos, configuración, render, entrada ni backend.
+
+### Verificación de aceptación
+- `npm run build` en `frontend/`: correcto (TypeScript y Vite). Vite conserva el aviso del bundle del esqueleto de más de 500 kB; no hay errores de compilación.
+- `npm test -- --reporter=verbose`: **41 pruebas correctas**, en 3 archivos; 35 pruebas nuevas del motor y 6 existentes.
+- Pruebas nuevas: estado inicial y copias independientes; velocidades 0/1/2/4; varias razones de pausa y restauración; salto a la siguiente noche; todas las franjas y semanas; reloj configurable y precisión de fotogramas; fórmula de ingresos a felicidad 0 y 100; mantenimiento de calles, elementos, políticas y líneas de bus simuladas; ingresos de escenario solo durante eventos; compras fallidas atómicas; devolución del 50 %; decisiones; atenuación y periodos de capas, comercio, políticas por ámbito/calendario, resoluciones y límites; calles de peatones sin tráfico; guardado/carga/errores; eventos y pausa en una frontera de franja.
+- `PYTHONDONTWRITEBYTECODE=1 /Users/paujimenezmoreno/hackeps/cuitat-compartida/backend/.venv/bin/python -m pytest -p no:cacheprovider` desde `backend/`: **27 pruebas correctas**. Se reutilizó el entorno existente, sin modificar backend.
+- `git diff --check`: correcto. Búsqueda de `window`, `document` e imports de Three.js en los `.ts` del motor: sin coincidencias.
+- No se añadieron dependencias. Para verificar se reutilizó temporalmente `node_modules` del worktree principal; el enlace se retiró antes de terminar.
+
+### Rendimiento
+Prueba reproducible incluida en `engine.test.ts`: mapa sintético **64 × 48**, **300 fuentes** (150 escenarios de eventos y 150 farolas) de noche, 20 recálculos de calentamiento y 100 medidos con `performance.now()`.
+Resultado en este Mac, Node **26.8.1**: **media 0,233 ms**, **p95 0,325 ms**, **máximo 0,576 ms** por recálculo. La prueba exige media y p95 < 10 ms.
+Comando: `npm test -- src/engine/engine.test.ts --reporter=verbose` desde `frontend/`.
+
+### Decisiones y puntos para el integrador
+- El estado sigue exactamente `GameState`: los motivos temporales de pausa viven en un `WeakMap`, sin clases ni campos añadidos al guardado. Guardar en pausa conserva velocidad 0; tras cargar, la UI puede elegir la velocidad cuando cierre su modal.
+- Saltar a una franja es inmediato, devuelve todos los cambios cruzados, mantiene la velocidad e integra la economía. Funciona en pausa manual; una pausa automática bloquea el salto. Si un evento abre un conflicto en mitad del avance, se detiene en esa frontera y no acredita el tiempo restante.
+- Activar una política exige saldo para un minuto, sin cobrar una cuota inicial inexistente en el contrato. El mantenimiento se descuenta al avanzar; costes, ingresos y efectos respetan días/franjas. Los ingresos de multas entran en el bruto sujeto al multiplicador de felicidad.
+- Las políticas se aplican uniformemente una sola vez al ámbito de ciudad/casillas; su radio no multiplica emisiones ni desborda el ámbito. Los elementos y efectos de resoluciones sí tienen atenuación radial euclídea. Los comercios escalan sus emisiones con la ocupación. Se limita a 0–100 después de sumar todas las fuentes.
+- **Pendiente de pasar a configuración por el integrador:** bases de ruido/luz/actividad/tráfico = 0, limpieza/accesibilidad = 50 (`BASE_LAYERS`, con sobreescritura opcional); tráfico provisional por calle Carrer/Avinguda/Vianants = 10/20/0. Ruido de calle tomado del catálogo, sin duplicarlo: 5/10/−8. Son aproximaciones hasta el tráfico real de la tarea 010.
+- No hay líneas de bus ni calendario de eventos en `GameState`: `EconomyOptions` permite inyectar `busLineCount` y `eventActive` como datos provisionales, sin cambiar contratos. Por defecto no hay líneas/evento; el mantenimiento del escenario siempre se cobra. El integrador deberá partir el avance si cambia el evento dentro de un mismo intervalo.
+- La felicidad e indicadores iniciales son valores provisionales; sus cálculos completos corresponden a la tarea 005. No se implementó crecimiento, tráfico real, IA ni validación de casillas.
+- Validación del guardado: versión, colecciones principales, coherencia temporal y resúmenes numéricos; no sustituye un validador completo para importar archivos de terceros.
+- Sin bloqueos pendientes de esta tarea. La conexión con `main.ts`, mapa real y UI corresponde al integrador, como indica el alcance.
 
 ## Revisión del supervisor
 *(Lo rellena Claude.)*

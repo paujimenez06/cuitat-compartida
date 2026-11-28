@@ -1,0 +1,97 @@
+import type { ActivePolicy, Cell, DecisionRecord, Franja, GameState, PlacedItem, Policy, PolicyScope, Road } from '../core/contracts';
+import { defaultConfig, type EngineConfig } from './state';
+
+export interface EconomyOptions { eventActive?: boolean; busLineCount?: number }
+export interface EconomyBreakdown { income: number; maintenance: number; net: number }
+
+export function policyApplies(policy: Policy, state: GameState, period: Franja = state.time.period): boolean {
+  return policy.weekdays.includes(state.time.dayOfWeek) && policy.periods.includes(period);
+}
+
+export function getEconomy(state: GameState, config: EngineConfig = defaultConfig, options: EconomyOptions = {}): EconomyBreakdown {
+  const rates = config.balance.economy;
+  const population = state.buildings.reduce((sum, building) => sum + building.residents, 0);
+  let gross = population * rates.residentTaxPerSecond;
+  let maintenance = state.roads.length * rates.roadMaintenancePerCellPerSecond
+    + (options.busLineCount ?? 0) * rates.busLineMaintenancePerSecond;
+  for (const building of state.buildings) {
+    if (building.zone === 'commercial') gross += rates.commercialTaxPerSecond * building.occupancy;
+  }
+  for (const placed of state.items) {
+    const item = config.catalog.find(item => item.id === placed.itemId);
+    if (!item) continue;
+    maintenance += item.maintenancePerSecond;
+    if (!item.incomeDuringEventsOnly || options.eventActive) gross += item.incomePerSecond;
+  }
+  for (const active of state.activePolicies) {
+    const policy = config.policies.find(policy => policy.id === active.id);
+    if (!policy || !policyApplies(policy, state)) continue;
+    maintenance += policy.costPerMinute / 60;
+    gross += policy.incomePerMinute / 60;
+  }
+  const income = gross * (rates.happinessMultiplierBase + state.happiness.general / rates.happinessMultiplierDivisor);
+  return { income, maintenance, net: income - maintenance };
+}
+
+function uniqueId(state: GameState, prefix: string): string {
+  const used = new Set([...state.items.map(item => item.uid), ...state.decisions.map(record => record.id)]);
+  let suffix = state.decisions.length + 1;
+  while (used.has(`${prefix}-${suffix}`)) suffix++;
+  return `${prefix}-${suffix}`;
+}
+
+function record(state: GameState, kind: string, summary: string): void {
+  const decision: DecisionRecord = { id: uniqueId(state, 'decision'), day: state.time.day, kind, summary, impacts: [] };
+  state.decisions.push(decision);
+}
+
+/** Only financial/catalog validation. The caller owns grid and unlock validation. */
+export function buyRoad(state: GameState, itemId: string, cells: readonly Cell[], config: EngineConfig = defaultConfig): Road[] | null {
+  const item = config.catalog.find(item => item.id === itemId && item.roadType !== null);
+  if (!item || !cells.length || state.money < item.cost * cells.length) return null;
+  const roads: Road[] = cells.map(cell => ({ cell: { ...cell }, type: item.roadType!, bikeLane: item.bikeLane }));
+  state.money -= item.cost * cells.length;
+  state.roads.push(...roads);
+  record(state, 'buyRoad', `Construcció: ${item.name} (${cells.length})`);
+  return roads;
+}
+
+export function buyItem(state: GameState, itemId: string, cell: Cell, config: EngineConfig = defaultConfig): PlacedItem | null {
+  const item = config.catalog.find(item => item.id === itemId);
+  if (!item || item.roadType || item.zoneType || item.bikeLane || state.money < item.cost) return null;
+  const placed = { uid: uniqueId(state, 'item'), itemId, cell: { ...cell } };
+  state.money -= item.cost;
+  state.items.push(placed);
+  record(state, 'buyItem', `Construcció: ${item.name}`);
+  return placed;
+}
+
+export function removeItem(state: GameState, uid: string, config: EngineConfig = defaultConfig): boolean {
+  const index = state.items.findIndex(item => item.uid === uid);
+  if (index < 0) return false;
+  const item = config.catalog.find(item => item.id === state.items[index].itemId);
+  if (!item) return false;
+  state.items.splice(index, 1);
+  state.money += item.cost * config.balance.economy.refundRatio;
+  record(state, 'removeItem', `Retirada: ${item.name}`);
+  return true;
+}
+
+export function activatePolicy(state: GameState, id: string, scope: PolicyScope = { kind: 'city' }, config: EngineConfig = defaultConfig): ActivePolicy | null {
+  const policy = config.policies.find(policy => policy.id === id);
+  // There is no activation fee in the contract; require one minute's funding without charging it twice.
+  if (!policy || state.activePolicies.some(active => active.id === id) || state.money < policy.costPerMinute) return null;
+  const active = { id, scope: structuredClone(scope) };
+  state.activePolicies.push(active);
+  record(state, 'activatePolicy', `Política activada: ${policy.name}`);
+  return active;
+}
+
+export function deactivatePolicy(state: GameState, id: string, config: EngineConfig = defaultConfig): boolean {
+  const index = state.activePolicies.findIndex(active => active.id === id);
+  const policy = config.policies.find(policy => policy.id === id);
+  if (index < 0 || !policy) return false;
+  state.activePolicies.splice(index, 1);
+  record(state, 'deactivatePolicy', `Política desactivada: ${policy.name}`);
+  return true;
+}
