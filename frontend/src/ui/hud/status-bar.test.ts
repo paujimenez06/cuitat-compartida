@@ -127,5 +127,8 @@ describe('menu and notices composition task 022',()=>{
     expect(document.querySelector('.game-sheet-body')!.textContent).toContain('Segona notícia');
     expect(document.querySelector('.game-sheet-body')!.textContent).not.toContain('Primera notícia');
     click('.game-menu-toggle');expect(document.querySelectorAll('.game-sheet:not([hidden]):not(.is-leaving)')).toHaveLength(1);
+    ui.notify('Nou conflicte',{priority:'conflict'});click('.game-toast-dismiss');
+    expect(document.querySelector('.game-sheet')!.getAttribute('data-kind')).toBe('notices');
+    expect(document.querySelector('.game-sheet-body')!.textContent).toContain('Segona notícia');
   });
 });

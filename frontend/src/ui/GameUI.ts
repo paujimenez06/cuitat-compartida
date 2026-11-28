@@ -50,10 +50,7 @@ export class GameUI {
   private readonly legend=new Legend();
   private readonly layers:LayerRail;
   private readonly mission=new MissionCardView();
-  private readonly toasts=new Toasts(4000,()=>{
-    // TODO(022): this.showNotices()
-    this.actions.cancel();this.city.show(this.ctx,'conflicts','Conflictes');
-  });
+  private readonly toasts=new Toasts(4000,()=>this.showNotices());
   private readonly protagonist=new ProtagonistPanel();
   private readonly festival=new FestivalPanel();
   private readonly city=new CityPanel();
