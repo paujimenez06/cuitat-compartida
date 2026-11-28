@@ -11,7 +11,7 @@ export type Wealth = "baixa" | "mitjana" | "alta";
 export type NeedId = "quiet" | "safety" | "activity" | "accessibility" | "cleanliness" | "mobility";
 export type TileType = "grass" | "water" | "road" | "bridge" | "hill" | "park" | "building" | "zone";
 export type RoadType = "carrer" | "avinguda" | "vianants";
-export type CatalogCategory = "roads" | "zones" | "services" | "furniture" | "transport" | "policies";
+export type CatalogCategory = "roads" | "zones" | "services" | "furniture" | "transport" | "policies" | "monuments";
 export type ZoneType = "residential" | "commercial" | "work";
 export type MilestoneId = "poble" | "vila" | "ciutat_petita" | "ciutat" | "capital";
 export type IndicatorId = "coexistence" | "perceivedSafety" | "noise" | "cleanliness" | "mobility" | "inclusion" | "publicSpaceUse" | "activity" | "cost";
@@ -25,7 +25,7 @@ export type OptionAction = "measure" | "assembly" | "ignore";
 export type WalkFeeling = "safe" | "unsafe" | "comfortable";
 export type DensityLevel = 1 | 2 | 3;
 export const COLECTIVOS = ["joves", "gent_gran", "families", "comerciants", "dones_nit", "mobilitat_reduida", "nouvinguts", "estudiants"] as const satisfies readonly ColectivoId[];
-export const CATALOG_CATEGORY_LABELS: Record<CatalogCategory, string> = { roads: "Carrers", zones: "Zones", services: "Serveis", furniture: "Mobiliari", transport: "Transport", policies: "Polítiques" };
+export const CATALOG_CATEGORY_LABELS: Record<CatalogCategory, string> = { roads: "Carrers", zones: "Zones", services: "Serveis", furniture: "Mobiliari", transport: "Transport", policies: "Polítiques", monuments: "Monuments" };
 export type NeedWeights = Record<NeedId, number>;
 export type ColectivoScores = Record<ColectivoId, number>;
 export type CityIndicators = Record<IndicatorId, number>;
@@ -137,6 +137,9 @@ export interface CatalogItem {
   incomeDuringEventsOnly: boolean;
   /** "sidewalk": placed on a road cell, on one of its sidewalks, without using land. Default "land". */
   placement?: "land" | "sidewalk";
+  /** Task 016: a unique monument (config/monuments.json, Gemini G1): only one of each in the city. */
+  landmark?: boolean;
+  description?: string;
 }
 
 export interface PlacedItem {
@@ -603,6 +606,8 @@ export interface ViewAdapter {
   setIncidents(incidents: readonly CivicIncident[]): void;
   /** Task 014: replaces every marker of this group ("forecast" or "problems"). */
   setMarkers(group: string, markers: readonly MapMarker[]): void;
+  /** Task 016: service areas of the placed items of the chosen tool (centre in grid units, radius in cells). */
+  showServiceRadii(circles: ReadonlyArray<{ center: GridPoint; radius: number }>): void;
   focusCell(cell: Cell): void;
   setQuality(quality: RenderQuality): void;
   onCellTap(callback: (cell: Cell) => void): () => void;

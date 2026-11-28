@@ -11,14 +11,14 @@ import { festivalStatus, formatDate, boughtPreparations } from '../engine/calend
 import type { FestivalEvent } from '../core/contracts';
 import './game.css';
 
-const CATEGORIES: Array<[CatalogCategory, string]> = [['roads','Carrers'],['zones','Zones'],['services','Serveis'],['furniture','Mobiliari'],['transport','Transport'],['policies','Polítiques']];
+const CATEGORIES: Array<[CatalogCategory, string]> = [['roads','Carrers'],['zones','Zones'],['services','Serveis'],['furniture','Mobiliari'],['transport','Transport'],['monuments','Monuments'],['policies','Polítiques']];
 const MILESTONES = ['poble','vila','ciutat_petita','ciutat','capital'];
 const MILESTONE_NAMES = ['Poble','Vila','Ciutat petita','Ciutat','Capital'];
 export const LAYER_NAMES: Record<MapLayerId,string> = {noise:'Soroll',light:'Llum',activity:'Activitat',cleanliness:'Neteja',accessibility:'Accessibilitat',traffic:'Trànsit',landValue:'Valor del sòl',wealth:'Riquesa'};
 const WEALTH_NAMES: Record<Wealth,string> = {baixa:'Renda baixa',mitjana:'Renda mitjana',alta:'Renda alta'};
 const ZONE_TAX_NAMES: Record<ZoneType,string> = {residential:'Residencial',commercial:'Comercial',work:'Treball'};
 const PERIOD_NAMES = {mati:'Matí',tarda:'Tarda',nit:'Nit',matinada:'Matinada'};
-const ICONS: Record<string,string> = {carrer:'━',avinguda:'═',vianants:'♟',bike_lane:'♧',residential:'⌂',commercial:'▥',work:'▤',bench:'▰',backrest_bench:'▰',streetlight:'☼',bin:'♜',tree:'♠',small_park:'♣',bus_stop:'▣',ramp:'◩',public_toilet:'WC',terrace:'☕',playground:'⚑',fountain:'♒',school:'⌂',market:'▥',dog_park:'♧',scooter_parking:'▥',bridge:'⌒',purple_point:'●',civic_center:'⌂',skatepark:'⌁',event_stage:'♫'};
+const ICONS: Record<string,string> = {carrer:'━',avinguda:'═',vianants:'♟',bike_lane:'♧',residential:'⌂',commercial:'▥',work:'▤',bench:'▰',backrest_bench:'▰',streetlight:'☼',bin:'♜',tree:'♠',small_park:'♣',park:'♣',big_park:'♣',pont_vell:'⌒',paeria:'⌂',mercat_del_pla:'▥',auditori:'♫',bus_stop:'▣',ramp:'◩',public_toilet:'WC',terrace:'☕',playground:'⚑',fountain:'♒',school:'⌂',market:'▥',dog_park:'♧',scooter_parking:'▥',bridge:'⌒',purple_point:'●',civic_center:'⌂',skatepark:'⌁',event_stage:'♫'};
 export const money = (value:number):string => `${value.toLocaleString('ca-ES',{maximumFractionDigits:0})} €`;
 function button(label:string, className = '', action?:()=>void):HTMLButtonElement {
   const node=element('button',className,label); node.type='button';
@@ -209,7 +209,8 @@ export class GameUI {
       node.setAttribute('aria-disabled',String(locked));
       if(policy){node.setAttribute('role','switch');node.setAttribute('aria-checked',String(active));}
       else node.setAttribute('aria-pressed',String(entry.id===this.toolId));
-      node.append(element('span','game-catalog-icon',policy?(active?'●':'○'):ICONS[entry.id]??'◆'),element('span','game-catalog-name',entry.name),element('small','',locked?`${cost} · 🔒 ${MILESTONE_NAMES[MILESTONES.indexOf(entry.unlockMilestone)]}`:cost));
+      node.append(element('span','game-catalog-icon',policy?(active?'●':'○'):ICONS[entry.id]??'◆'),element('span','game-catalog-name',entry.name),element('small','',(item&&(item.size.width>1||item.size.height>1)?`${item.size.width}×${item.size.height} · `:'')+(locked?`${cost} · 🔒 ${MILESTONE_NAMES[MILESTONES.indexOf(entry.unlockMilestone)]}`:cost)));
+      if(item?.description)node.title=item.description;
       this.palette.append(node);
     }
     if(this.category==='zones')this.palette.append(button('Treure zona','game-catalog-item',()=>this.bus.emit('toolSelected',{itemId:'unpaint_zone'})));

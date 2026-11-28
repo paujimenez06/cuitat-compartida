@@ -524,6 +524,90 @@
     "placement": "land"
   },
   {
+    "id": "park",
+    "name": "Parc",
+    "category": "services",
+    "cost": 440,
+    "maintenancePerSecond": 0.2,
+    "incomePerSecond": 0,
+    "unlockMilestone": "vila",
+    "size": {
+      "width": 3,
+      "height": 3
+    },
+    "radius": 3,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 16,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": -5,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
+  },
+  {
+    "id": "big_park",
+    "name": "Parc gran",
+    "category": "services",
+    "cost": 800,
+    "maintenancePerSecond": 0.35,
+    "incomePerSecond": 0,
+    "unlockMilestone": "ciutat_petita",
+    "size": {
+      "width": 4,
+      "height": 4
+    },
+    "radius": 4,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 19,
+        "radius": 4,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": -6,
+        "radius": 4,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "placement": "land"
+  },
+  {
     "id": "bus_stop",
     "name": "Parada de bus",
     "category": "transport",
@@ -790,15 +874,15 @@
     "incomePerSecond": 0,
     "unlockMilestone": "vila",
     "size": {
-      "width": 1,
-      "height": 1
+      "width": 3,
+      "height": 2
     },
-    "radius": 3,
+    "radius": 4,
     "effects": [
       {
         "layer": "activity",
         "delta": 12,
-        "radius": 3,
+        "radius": 4,
         "periods": [
           "mati",
           "tarda"
@@ -807,7 +891,7 @@
       {
         "layer": "traffic",
         "delta": 15,
-        "radius": 3,
+        "radius": 4,
         "periods": [
           "mati",
           "tarda"
@@ -830,15 +914,15 @@
     "incomePerSecond": 2,
     "unlockMilestone": "ciutat_petita",
     "size": {
-      "width": 1,
-      "height": 1
+      "width": 2,
+      "height": 2
     },
-    "radius": 3,
+    "radius": 4,
     "effects": [
       {
         "layer": "activity",
         "delta": 20,
-        "radius": 3,
+        "radius": 4,
         "periods": [
           "mati"
         ]
@@ -846,7 +930,7 @@
       {
         "layer": "cleanliness",
         "delta": -10,
-        "radius": 3,
+        "radius": 4,
         "periods": [
           "mati"
         ]
@@ -1039,15 +1123,15 @@
     "incomePerSecond": 0,
     "unlockMilestone": "ciutat_petita",
     "size": {
-      "width": 1,
-      "height": 1
+      "width": 2,
+      "height": 2
     },
-    "radius": 3,
+    "radius": 4,
     "effects": [
       {
         "layer": "activity",
         "delta": 15,
-        "radius": 3,
+        "radius": 4,
         "periods": [
           "mati",
           "tarda",
@@ -1058,7 +1142,7 @@
       {
         "layer": "accessibility",
         "delta": 12,
-        "radius": 3,
+        "radius": 4,
         "periods": [
           "mati",
           "tarda",
@@ -1124,15 +1208,15 @@
     "incomePerSecond": 4,
     "unlockMilestone": "ciutat",
     "size": {
-      "width": 1,
-      "height": 1
+      "width": 3,
+      "height": 3
     },
-    "radius": 4,
+    "radius": 5,
     "effects": [
       {
         "layer": "activity",
         "delta": 35,
-        "radius": 4,
+        "radius": 5,
         "periods": [
           "mati",
           "tarda",
@@ -1143,7 +1227,7 @@
       {
         "layer": "noise",
         "delta": 35,
-        "radius": 4,
+        "radius": 5,
         "periods": [
           "mati",
           "tarda",

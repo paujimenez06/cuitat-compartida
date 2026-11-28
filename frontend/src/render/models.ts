@@ -8,6 +8,7 @@ import type {
 import type { Part, Surface } from "./instances";
 import { SIDE_ANGLE, rotatedBuilder } from "./buildings";
 import { worldX, worldZ } from "./terrain";
+import { bigItemParts } from "./monuments";
 
 export const GROUP_COLORS = [
   0xe5ac42, 0x9374ae, 0x3ca591, 0xc96b4f, 0xcc7193, 0x5587b9, 0x80a84d,
@@ -138,6 +139,8 @@ const OPPOSITE = { n: "s", s: "n", e: "w", w: "e" } as const;
 export function itemParts(map: MapData, items: readonly PlacedItem[]): Part[] {
   const parts: Part[] = [];
   for (const item of items) {
+    // Task 016: parks, big services and monuments have their own models (render/monuments.ts).
+    if (!item.side && bigItemParts(map, item, parts)) continue;
     // Street furniture with a side stands on that sidewalk, small, facing the road (task 013).
     const side = item.side;
     const k = side ? 0.55 : 1;

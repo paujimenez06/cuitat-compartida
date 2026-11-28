@@ -85,6 +85,8 @@ export function assessPlacement(map: MapData, state: GameState, item: CatalogIte
     if (!reason && state.money < cost) reason = 'No hi ha prou diners.';
     return { preview: { itemId: item.id, cells: plan.spots.map(spot => spot.cell), valid: reason === null, cost, radius: item.radius },
       bridgeCells: [], reason, spots: plan.spots };
+  } else if (item.landmark && state.items.some(placed => placed.itemId === item.id)) {
+    reason = 'Aquest monument ja és a la ciutat.';
   } else {
     const current = occupiedMap(map, state, catalog, false);
     if (!canPlaceItem(current, state.roads, state.items, cells[0], item, catalog)) {

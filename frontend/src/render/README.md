@@ -16,3 +16,4 @@ To enable street drawing, the caller subscribes to `onStraightDrag` **only while
 Continuous daylight is supplied through `setDayProgress` (0–1); `setPeriod` picks a representative value. There is one shadow-casting directional light. Low quality disables shadows and uses pixelRatio 1; high quality caps it at 1.75. `setAgents` truncates input at 150. `dispose()` cancels animation, controls, resize observation, input listeners, bubble timers, HTML, instance buffers, textures, geometries, materials and shadow resources. Hot reload exercises this lifecycle.
 
 The visual approach follows `docs/prototype/lleida3d.html`. No external assets, geographic data or additional production dependencies are required. Browser/touch verification and measured FPS are recorded in task 002's report.
+- `monuments.ts` (task 016): models of big items (parks 2×2/3×3/4×4, school, market, civic centre, stage) and monuments, built around the centre of their footprint.

@@ -25,7 +25,7 @@ Placement = Literal['land', 'sidewalk']
 NeedId = Literal['quiet', 'safety', 'activity', 'accessibility', 'cleanliness', 'mobility']
 TileType = Literal['grass', 'water', 'road', 'bridge', 'hill', 'park', 'building', 'zone']
 RoadType = Literal['carrer', 'avinguda', 'vianants']
-CatalogCategory = Literal['roads', 'zones', 'services', 'furniture', 'transport', 'policies']
+CatalogCategory = Literal['roads', 'zones', 'services', 'furniture', 'transport', 'policies', 'monuments']
 ZoneType = Literal['residential', 'commercial', 'work']
 MilestoneId = Literal['poble', 'vila', 'ciutat_petita', 'ciutat', 'capital']
 IndicatorId = Literal['coexistence', 'perceivedSafety', 'noise', 'cleanliness', 'mobility', 'inclusion', 'publicSpaceUse', 'activity', 'cost']
@@ -160,6 +160,8 @@ class CatalogItem(WireModel):
     zoneType: ZoneType | None
     incomeDuringEventsOnly: bool
     placement: Placement | None = Optional
+    landmark: bool | None = Optional
+    description: str | None = Optional
 
 class PlacedItem(WireModel):
     uid: str
