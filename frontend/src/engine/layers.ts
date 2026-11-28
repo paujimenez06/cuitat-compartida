@@ -42,7 +42,11 @@ export function computeLayers(map: MapData, state: GameState, period: Franja,
       if (effect.periods.includes(period)) add(effect.layer, center, effect.radius, effect.delta * scale);
     }
   }
-  for (const item of state.items) catalogEffects(item.itemId, item.cell);
+  // Task 016: big items (parks, school, stage, monuments) radiate from their centre, not their corner.
+  for (const item of state.items) {
+    const size = catalog.get(item.itemId)?.size ?? { width: 1, height: 1 };
+    catalogEffects(item.itemId, { x: item.cell.x + (size.width - 1) / 2, y: item.cell.y + (size.height - 1) / 2 });
+  }
   for (const road of state.roads) {
     catalogEffects(road.type, road.cell);
     if (!traffic) add('traffic', road.cell, 0, ROAD_TRAFFIC[road.type]);

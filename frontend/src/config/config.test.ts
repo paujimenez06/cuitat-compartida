@@ -5,7 +5,14 @@ import { COLECTIVOS } from '../core/contracts';
 describe('initial configuration', () => {
   it('has unique catalog IDs and complete source data', () => {
     expect(new Set(catalog.map(item => item.id)).size).toBe(catalog.length);
-    expect(catalog).toHaveLength(28);
+    expect(catalog).toHaveLength(34);
+    // Task 016: four monuments in their own tab (Gardeny is already on the map), realistic sizes, three park sizes.
+    const monuments = catalog.filter(item => item.category === 'monuments');
+    expect(monuments.map(item => item.id).sort()).toEqual(['auditori', 'mercat_del_pla', 'paeria', 'pont_vell']);
+    expect(monuments.every(item => item.landmark && item.description)).toBe(true);
+    const size = (id: string) => catalog.find(item => item.id === id)!.size;
+    expect([size('school'), size('event_stage'), size('park'), size('big_park')]).toEqual([
+      { width: 3, height: 2 }, { width: 3, height: 3 }, { width: 3, height: 3 }, { width: 4, height: 4 }]);
     expect(policies).toHaveLength(11);
     expect(protagonists).toHaveLength(8);
     expect(milestones).toHaveLength(5);

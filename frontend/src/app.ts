@@ -328,6 +328,11 @@ export function startGame(): GameSession {
   listeners.push(bus.on('toolSelected', ({ itemId }) => {
     engine.resume('decision'); offDrag?.(); offDrag = null;
     tool = catalog.find(item => item.id === itemId) ?? null;
+    // Task 016: while a service tool is chosen, show the area already covered by the same service.
+    view.showServiceRadii(tool && tool.radius > 0 && !tool.roadType && !tool.zoneType && tool.placement !== 'sidewalk'
+      ? engine.state.items.filter(placed => placed.itemId === tool!.id).map(placed => ({
+        center: { x: placed.cell.x + (tool!.size.width - 1) / 2, y: placed.cell.y + (tool!.size.height - 1) / 2 }, radius: tool!.radius }))
+      : []);
     clearScope();
     // Task 014: choosing a tool opens the layer it changes the most (and closes it again afterwards).
     const toolLayer = primaryLayer(tool);

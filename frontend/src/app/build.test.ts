@@ -94,4 +94,12 @@ describe('bridge purchasing regression',()=>{
     expect(buyRoad(state,'carrer',[{x:1,y:3},{x:2,y:3}],defaultConfig,[{x:1,y:3},{x:7,y:7}])).toHaveLength(1);
     expect(state.money).toBe(4980);
   });
+  it('allows only one of each monument (task 016)',()=>{
+    const {map,state}=fixture();
+    state.milestone='ciutat';state.money=1e5;
+    const bridge=catalog.find(item=>item.id==='pont_vell')!;
+    expect(assessPlacement(map,state,bridge,[{x:1,y:2}],catalog).reason).toBeNull();
+    state.items.push({uid:'m1',itemId:'pont_vell',cell:{x:1,y:4}});
+    expect(assessPlacement(map,state,bridge,[{x:1,y:2}],catalog).reason).toContain('monument');
+  });
 });

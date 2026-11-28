@@ -1,7 +1,9 @@
 import * as THREE from "three";
+import { BIG_ITEM_IDS } from "./monuments";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import type {
   AgentSnapshot,
+  GridPoint,
   Building,
   BuildPreview,
   Cell,
@@ -324,6 +326,7 @@ export class ThreeView implements ViewAdapter {
       "skatepark",
       "event_stage",
     ]);
+    for (const id of BIG_ITEM_IDS) known.add(id);
     for (const item of items)
       if (!known.has(item.itemId))
         this.overlays.put(`item:${item.uid}`, "◆", item.cell, 0.9, "item-icon");
@@ -378,15 +381,33 @@ export class ThreeView implements ViewAdapter {
       preview && preview.cells.length && preview.radius > 0,
     );
     if (preview && preview.cells.length) {
-      const cell = preview.cells[0];
-      this.ring.position.set(
-        worldX(this.map, cell.x),
-        0.23,
-        worldZ(this.map, cell.y),
-      );
+      // Task 016: big items radiate from the centre of their footprint.
+      const cx = preview.cells.reduce((sum, cell) => sum + cell.x, 0) / preview.cells.length;
+      const cy = preview.cells.reduce((sum, cell) => sum + cell.y, 0) / preview.cells.length;
+      this.ring.position.set(worldX(this.map, cx), 0.23, worldZ(this.map, cy));
       this.ring.scale.setScalar(preview.radius);
       this.ring.material.color.setHex(preview.valid ? 0x42b279 : 0xd85542);
     }
+  }
+  private readonly serviceRings: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>[] = [];
+  showServiceRadii(circles: ReadonlyArray<{ center: GridPoint; radius: number }>): void {
+    while (this.serviceRings.length < circles.length) {
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(1, 48),
+        new THREE.MeshBasicMaterial({ color: 0x3f8fbf, transparent: true, opacity: 0.16, depthWrite: false }),
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.renderOrder = 4;
+      this.scene.add(disc);
+      this.serviceRings.push(disc);
+    }
+    this.serviceRings.forEach((disc, i) => {
+      const circle = circles[i];
+      disc.visible = Boolean(circle);
+      if (!circle) return;
+      disc.position.set(worldX(this.map, circle.center.x), 0.2, worldZ(this.map, circle.center.y));
+      disc.scale.setScalar(circle.radius);
+    });
   }
   setAgents(agents: readonly AgentSnapshot[]): void {
     this.layers.agents.draw(agentParts(this.map, agents, this.roads));
