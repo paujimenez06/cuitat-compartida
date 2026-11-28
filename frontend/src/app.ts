@@ -254,7 +254,7 @@ export function startGame(): GameSession {
         if (!decide(() => applyDemolish(engine, target))) { ui.notify('No s’ha pogut enderrocar.'); return; }
         city.invalidate(); dirty = true;
         ui.notify(target.kind === 'roads' && target.plan.buildingsWithoutAccess.length
-          ? `Carrer enderrocat · ${target.plan.buildingsWithoutAccess.length} cases sense accés` : 'Enderrocat.');
+          ? `Carrer enderrocat · ${target.plan.buildingsWithoutAccess.length} cases sense accés` : 'Enderrocat.', { priority: target.kind === 'roads' && target.plan.buildingsWithoutAccess.length ? 'conflict' : 'info' });
         cancel(); updateUI();
       } });
     engine.pause('decision');
@@ -328,7 +328,7 @@ export function startGame(): GameSession {
       cancel();
       if (!engine.skipToFestival()) { ui.notify('No hi ha cap festa per avançar.'); return; }
       city.invalidate(); allDirty = true; dirty = true; updateUI();
-      if (!festivalStatus(engine.state, engine.config).active) ui.notify('S’ha aturat per un conflicte obert: resol-lo i torna a avançar.');
+      if (!festivalStatus(engine.state, engine.config).active) ui.notify('S’ha aturat per un conflicte obert: resol-lo i torna a avançar.', { priority: 'conflict' });
     },
     setTaxes: (taxes: Record<ZoneType, number>) => { engine.setTaxes(taxes); updateUI(); ui.notify('Impostos actualitzats.'); }, decisionClosed: () => engine.resume('decision'),
     createBus: () => {
@@ -364,11 +364,11 @@ export function startGame(): GameSession {
   const city = createCity(engine, view, () => { dirty = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches);
   listeners.push(bus.on('milestoneReached', ({ milestone }) => {
     const reached = milestones.find(entry => entry.id === milestone);
-    ui.notify(`🎉 La ciutat ja és ${reached?.name ?? milestone}! Nous elements i nous veïns.`);
+    ui.notify(`🎉 La ciutat ja és ${reached?.name ?? milestone}! Nous elements i nous veïns.`, { priority: 'reward' });
     allDirty = true; dirty = true; updateUI();
   }));
   const convivencia = connectConvivencia(engine, {
-    overlay, view, notify: text => ui.notify(text),
+    overlay, view, notify: text => ui.notify(text, { priority: text.startsWith('Nou conflicte:') || text.startsWith('📣') ? 'conflict' : 'info' }),
     openSheet: (title, kind, fill) => ui.openCustomSheet(title, kind, fill),
     closeSheet: () => ui.closePanels(),
     setPanelProvider: (kind, fill) => ui.setPanelProvider(kind, fill),
@@ -447,7 +447,7 @@ export function startGame(): GameSession {
   listeners.push(view.onProtagonistTap(id => { cancel(); ui.showProtagonist(id); bus.emit('protagonistOpened', { protagonistId: id }); updateUI(); }));
   // Task 015: tutorial missions (not in the jury demo).
   const missions = trackMissions(engine, completed => {
-    if (completed) { ui.notify(`✓ Missió feta: ${completed.title} · +${money(completed.reward)}`); updateUI(); }
+    if (completed) { ui.notify(`✓ Missió feta: ${completed.title} · +${money(completed.reward)}`, { priority: 'reward' }); updateUI(); }
     ui.setMission(demo ? null : missions.current());
   });
   ui.setMission(demo ? null : missions.current());
@@ -463,7 +463,7 @@ export function startGame(): GameSession {
     bus.on('policyActivated', markChanged), bus.on('policyDeactivated', markChanged), bus.on('reactionsReceived', markChanged),
     bus.on('gameLoaded', () => { allDirty = true; markChanged(); }),
     bus.on('taxesChanged', markChanged),
-    bus.on('householdsDisplaced', ({ households }) => ui.notify(`${households} llars han hagut de marxar perquè no podien pagar el lloguer.`)),
+    bus.on('householdsDisplaced', ({ households }) => ui.notify(`${households} llars han hagut de marxar perquè no podien pagar el lloguer.`, { priority: 'conflict' })),
     bus.on('periodChanged', ({ current }) => {
       view.setPeriod(current); markChanged(); clearUndo();
       // Task 019: announce festivals and refresh the streets (more people) when one starts or ends.
