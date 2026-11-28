@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Heatmap, MapData } from "../core/contracts";
-import type { Part } from "./instances";
+import { landmarkParts as buildLandmarkParts } from "./landmarks";
 
 /** GridPoint integers denote cell centres; x maps to world x, y to world z. */
 export const worldX = (map: MapData, x: number): number =>
@@ -72,41 +72,9 @@ export function terrainTexture(map: MapData): THREE.CanvasTexture {
   return texture;
 }
 
-/** Low-poly hill, nave, cloister and octagonal bell tower. */
-export function landmarkParts(map: MapData): Part[] {
-  const result: Part[] = [];
-  for (const landmark of map.landmarks) {
-    const x = worldX(map, landmark.cell.x + (landmark.size.width - 1) / 2);
-    const z = worldZ(map, landmark.cell.y + (landmark.size.height - 1) / 2);
-    const add = (
-      shape: Part["shape"],
-      color: number,
-      dx: number,
-      y: number,
-      dz: number,
-      sx: number,
-      sy: number,
-      sz: number,
-      ry = 0,
-    ): void => {
-      result.push({ shape, color, x: x + dx, y, z: z + dz, sx, sy, sz, ry });
-    };
-    add("cone", 0xb3a573, 0, 1.25, 0, 12, 2.5, 10.8);
-    add("cylinder", 0xc4b78d, 0, 1.7, 0, 6.8, 1.5, 6);
-    add("cylinder", 0xd1c296, 0, 2.46, 0, 6.9, 0.13, 6.1);
-    add("box", 0xe4d2ae, 0, 3.15, 0, 3.5, 1.3, 1.3);
-    add("box", 0xe4d2ae, 0.5, 3.15, 0, 1.2, 1.3, 2.8);
-    add("roof", 0xa38c70, 0, 4.04, 0, 3.65, 0.6, 1.5);
-    add("roof", 0xa38c70, 0.5, 4.04, 0, 1.4, 0.6, 3);
-    add("cylinder", 0xe7d7b7, -2.1, 4.25, 0.7, 0.72, 3.5, 0.72);
-    add("cone", 0xb5a084, -2.1, 6.2, 0.7, 0.85, 0.55, 0.85);
-    for (const dx of [-0.85, 0.85])
-      add("box", 0xd6c5a1, dx, 2.85, 1.8, 0.3, 0.6, 1.5);
-    add("box", 0xd6c5a1, 0, 2.85, 2.4, 1.9, 0.6, 0.3);
-    for (let i = 0; i < 4; i++)
-      add("box", 0x8c785e, -1.1 + i * 0.7, 3.25, -0.66, 0.17, 0.45, 0.02);
-  }
-  return result;
+/** Delegates landmark geometry to landmarks.ts. */
+export function landmarkParts(map: MapData) {
+  return buildLandmarkParts(map);
 }
 
 export class HeatOverlay {
