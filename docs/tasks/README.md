@@ -41,3 +41,10 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 
 Siguientes (tanda 2): 020 economía (valor del suelo, alquileres, salarios, riqueza, impuestos), 019 calendario y fiestas de Lleida, 016 catálogo urbano y monumentos. Tanda 3: 014 ver el alcance e iconos de problema, 015 marxa exploratòria y misiones.
 
+
+## Después de la final
+
+| # | Tarea | Módulos | Estado |
+|---|---|---|---|
+| 021 | [Lleida gran](021-lleida-gran.md) | scripts, config/map, engine/layers, render, sim | Pendiente |
+| 022 | [Relieve y laderas (desniveles suaves)](022-relleu.md) | core, scripts, engine, render | Pendiente |
