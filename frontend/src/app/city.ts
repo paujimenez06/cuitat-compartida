@@ -6,7 +6,9 @@ import { visitorsMultiplier } from '../engine/calendar';
 
 /** Coordinates existing modules. The engine clock remains the only source of elapsed game time. */
 /** `softRefreshMs` (task 037): how long building growth may wait before traffic is recomputed (0 = at once). */
-export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>, changed: () => void = () => {}, reducedMotion = false,
+/** `reducedMotion`: freeze the visible agents — a fixed choice or one read every tick (Ajustos can change it mid-game). */
+export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>, changed: () => void = () => {},
+  reducedMotion: boolean | (() => boolean) = false,
   { softRefreshMs = 1500 }: { softRefreshMs?: number } = {}) {
   let controller = createTrafficSimulation(engine.map);
   let traffic: TrafficGrid | null = null;
@@ -45,7 +47,8 @@ export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>,
     }
     const previous = traffic;
     refresh();
-    if (!reducedMotion && previous === traffic) agents?.update(elapsed);
+    const frozen = typeof reducedMotion === 'function' ? reducedMotion() : reducedMotion;
+    if (!frozen && previous === traffic) agents?.update(elapsed);
     snapshots = agents?.snapshot() ?? [];
     view.setAgents(snapshots);
   };

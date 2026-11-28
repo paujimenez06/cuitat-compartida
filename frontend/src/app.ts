@@ -399,7 +399,9 @@ export function startGame(): GameSession {
       engine.pause('decision');
     },
   });
-  const city = createCity(engine, view, () => { dirty = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Traffic is game information, not decoration: it only stops when the player asks for it in Ajustos →
+  // Reduir moviment. The system "reduce motion" setting alone (common on Windows) froze the whole city.
+  const city = createCity(engine, view, () => { dirty = true; }, () => document.documentElement.hasAttribute('data-a11y-motion'));
   const celebration = new Celebration(overlay);
   let dayStart = daySnapshot(engine.state);
   listeners.push(bus.on('gameLoaded', () => { dayStart = daySnapshot(engine.state); }));
