@@ -17,6 +17,8 @@ import { GROUP_LABELS } from './ui/labels';
 import { computeDemand, levelUpNeeds, createBusLine, paintZones, planZonePaint, removeBusLine, unpaintZones, zoneCellsAlongRoad } from './sim';
 import { applyDemolish, demolishCells, demolishTarget, describeDemolish, forecastDemolish, type DemolishTarget } from './app/demolish';
 import { createCityFixture } from './app/fixtures';
+import { UiRefresh } from './app/uiRefresh';
+import { FpsMeter, type DrawInfo } from './dev/fps';
 import { trackMissions } from './app/missions';
 import { localWalkPoints, walkRequest, walkRoute, walker } from './app/walk';
 import { walk as aiWalk } from './ai';
@@ -30,10 +32,12 @@ export function startGame(): GameSession {
   const baseMap = structuredClone(map);
   const bus = new EventBus();
   const engine = new Engine(baseMap, undefined, bus);
-  const fixture = import.meta.env.DEV && new URLSearchParams(location.search).get('fixture') === 'city';
+  const params = new URLSearchParams(location.search);
+  const fixture = import.meta.env.DEV && params.get('fixture') === 'city';
+  const fixtureSize = Number(params.get('n')) || 60;
   // ?demo: the jury demo always starts from the same Ciutat petita save (GDD 16) and never touches the player's save.
   const demo = new URLSearchParams(location.search).has('demo');
-  if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap, Number(new URLSearchParams(location.search).get('n')) || 60)), setItem: () => {} });
+  if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap, fixtureSize)), setItem: () => {} });
   if (demo) engine.loadGame({ getItem: () => JSON.stringify(demoSave), setItem: () => {} });
   const initialSave = serialize(engine.state);
   const storageKey = (key: string) => fixture ? `${key}:fixture-city` : demo ? `${key}:demo` : key;
@@ -41,7 +45,7 @@ export function startGame(): GameSession {
     getItem: (key: string) => window.localStorage.getItem(storageKey(key)),
     setItem: (key: string, value: string) => window.localStorage.setItem(storageKey(key), value),
   };
-  let loadNotice = fixture ? 'Escena de prova: 60 edificis. La partida habitual es conserva.'
+  let loadNotice = fixture ? `Escena de prova: ${fixtureSize} edificis. La partida habitual es conserva.`
     : demo ? 'Partida de demostració: Lleida, Ciutat petita.' : '';
   try {
     if (!demo && storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
@@ -57,17 +61,29 @@ export function startGame(): GameSession {
   let pendingPreview: BuildPreview | null = null;
   let offDrag: (() => void) | null = null;
   let layer: MapLayerId | null = null, perspective: Perspective | null = null;
-  let qualityLow = false, frame = 0, last = performance.now(), lastUI = 0, lastSavedDay = engine.state.time.day;
+  let qualityLow = false, frame = 0, last = performance.now(), lastSavedDay = engine.state.time.day;
   let dirty = true, allDirty = true, roadsDirty = true, itemsDirty = true, buildingsDirty = true, zonesDirty = true;
   let frames = 0, fpsStart = last;
   const listeners: Array<() => void> = [], stops: Cell[] = [];
   const abort = new AbortController();
   const modal = new MandateReview();
   let ui: GameUI;
-  const updateUI = (): void => {
+  // Task 033: the HUD refreshes once per real second; player actions call updateUI() for an immediate refresh.
+  const uiRefresh = new UiRefresh(() => {
     ui.update(engine.state, engine.getEconomy(), engine.targets.needsByProtagonist,
       (engine.state.time.day + engine.state.time.dayProgress) * balance.time.daySeconds, computeDemand(engine.state));
-  };
+  }, import.meta.env.DEV && Number(params.get('uims')) || 1000); // ?uims=150 reproduces the old rate for measuring
+  const updateUI = (): void => uiRefresh.now();
+  // Task 033: ?fps shows a dev counter (fps, p5, draw calls, logic ms). Draw calls read the renderer of ThreeView
+  // without changing render/ (requested in COORDINACION as a public getter).
+  const fpsMeter = import.meta.env.DEV && params.has('fps') ? new FpsMeter(
+    () => {
+      // Prefer ThreeView.renderInfo() (requested to Codex-028); fall back to the private renderer until it lands.
+      const probe = view as unknown as { renderInfo?: () => DrawInfo; renderer?: { info: { render: DrawInfo } } };
+      return probe.renderInfo?.() ?? probe.renderer?.info.render ?? null;
+    },
+    () => { const stats = uiRefresh.takeStats(); return { uiCalls: stats.calls, uiMs: stats.ms, agents: city.agents.length, buildings: engine.state.buildings.length }; },
+  ) : null;
   // Task 015: undo the last decision (whole-state snapshot, only within the same part of the day).
   let undoSnapshot: { state: string; label: string } | null = null;
   const decide = <T,>(action: () => T, prediction?: Parameters<typeof commitDecision>[2]): T => {
@@ -479,9 +495,11 @@ export function startGame(): GameSession {
   };
   updateUI(); view.setPeriod(engine.state.time.period); repaint(); mandate.check();
   const animate = (now: number): void => {
+    const logicStart = performance.now();
     engine.advance(Math.min(Math.max(0, (now-last)/1000), 0.25)); last = now;
     view.setDayProgress((engine.state.time.dayProgress+0.3)%1); repaint(); refreshProblems(now);
-    if (now-lastUI >= 150) { updateUI(); lastUI = now; }
+    uiRefresh.tick(now);
+    fpsMeter?.frame(now, { logicMs: performance.now() - logicStart });
     frames++;
     if (now-fpsStart >= 1000) {
       ui.root.dataset.fps = (frames*1000/(now-fpsStart)).toFixed(1); fpsStart = now; frames = 0;
@@ -524,7 +542,7 @@ export function startGame(): GameSession {
   }
   if (loadNotice) ui.notify(loadNotice);
   return { engine, bus, view, city, dispose: () => {
-    cancelAnimationFrame(frame); abort.abort(); offDrag?.(); listeners.forEach(off => off());
+    cancelAnimationFrame(frame); fpsMeter?.dispose(); abort.abort(); offDrag?.(); listeners.forEach(off => off());
     mandate.dispose(); modal.destroy(); convivencia.dispose(); city.dispose(); ui.destroy(); engine.dispose(); view.dispose();
   } };
 }

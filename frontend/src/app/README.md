@@ -19,3 +19,4 @@ Run `npm run build` and `npm test` from frontend/. Browser entry points are `/`
 (game), `/dev.html` (original harness), and `/ui-preview.html` (component preview).
 - `missions.ts` (task 015): tutorial missions driven by bus events, rewards, saved in `state.missions`.
 - `walk.ts` (task 015): exploratory walk route, `/api/walk` request and local reading.
+- `uiRefresh.ts`: el HUD se actualiza 1 vez por segundo real; las acciones del jugador lo actualizan al momento (tarea 033). Test: `uiRefresh.test.ts`.
