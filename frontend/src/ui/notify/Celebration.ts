@@ -2,10 +2,10 @@
 // the reward notice carries the words for screen readers, so this is decorative (aria-hidden).
 import { element } from '../common';
 import './celebration.css';
+import { reducedMotion } from '../settings/a11y';
 
 export const CELEBRATION_MS = 1900;
 
-const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class Celebration {
   private node: HTMLElement | null = null;

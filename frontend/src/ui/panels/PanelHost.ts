@@ -2,6 +2,7 @@
 // Common header (icon, title, subtitle, ✕); opaque from the first frame; 120–180 ms in and out, none with reduced motion.
 import { element } from '../common';
 import { button } from '../shared';
+import { reducedMotion } from '../settings/a11y';
 import './panels.css';
 
 export interface PanelSlots { body:HTMLElement; footer:HTMLElement }
@@ -28,7 +29,6 @@ const KIND_META:Record<string,PanelOptions> = {
 /** Exit animation length; keep in sync with `panel-out` in panels.css. */
 export const PANEL_EXIT_MS=140;
 
-const reducedMotion = ():boolean => typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class PanelHost {
   readonly root=element('aside','game-sheet');
@@ -39,6 +39,8 @@ export class PanelHost {
   private readonly footer=element('div','game-sheet-footer');
   private kind='';
   private cleanups:Array<()=>void>=[];
+  /** Task 029: where the focus was before the panel opened, to give it back on close (2.4.3). */
+  private opener:HTMLElement|null=null;
 
   /** @param closeRequested the × button was pressed (the app cancels the tool and closes everything). */
   constructor(closeRequested:()=>void) {
@@ -59,6 +61,8 @@ export class PanelHost {
   /** Close the current panel (without animation) and open an empty one; fill the returned body and footer. */
   open(kind:string, title:string, options:PanelOptions={}):PanelSlots {
     const wasOpen=this.isOpen();
+    const active=document.activeElement;
+    if(!wasOpen&&active instanceof HTMLElement&&active!==document.body&&!this.root.contains(active))this.opener=active;
     this.reset();
     const meta={...KIND_META[kind],...options};
     this.title.textContent=title;this.root.setAttribute('aria-label',title);
@@ -82,7 +86,10 @@ export class PanelHost {
       this.root.after(ghost);
       setTimeout(()=>ghost.remove(),PANEL_EXIT_MS+40);
     }
+    const hadFocus=this.root.contains(document.activeElement);
     this.reset();
+    if(hadFocus&&this.opener?.isConnected)this.opener.focus();
+    this.opener=null;
   }
 
   private reset():void {

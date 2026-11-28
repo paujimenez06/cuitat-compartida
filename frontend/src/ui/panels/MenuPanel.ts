@@ -1,6 +1,7 @@
 // Eight main entries plus progress; layers live in the left-hand rail.
 import type { EventBus } from '../../core/events';
 import { element } from '../common';
+import { fillAccessibility } from '../settings/AccessibilitySettings';
 import { button } from '../shared';
 import type { PanelContext } from './context';
 import './menu-panel.css';
@@ -43,7 +44,7 @@ export class MenuPanel {
     entry('↻ Partida nova',()=>this.handlers.reset());
     const settings=entry('⚙ Ajustos',()=>toggle(settings,settingsBody));
     const settingsBody=element('div','game-menu-detail');settingsBody.hidden=true;
-    this.quality=button('','',()=>ctx.actions.quality());settingsBody.append(this.quality);list.append(settingsBody);
+    this.quality=button('','',()=>ctx.actions.quality());settingsBody.append(this.quality);fillAccessibility(settingsBody);list.append(settingsBody);
     const help=entry('? Ajuda',()=>toggle(help,helpBody));
     const helpBody=element('div','game-menu-detail');helpBody.hidden=true;
     const keyboard=element('section','game-help-keyboard');keyboard.setAttribute('aria-label','Tecles i ratolí');
