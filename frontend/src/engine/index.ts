@@ -10,6 +10,7 @@ import { applyHappiness, computeHappiness, computeIndicators, recordHappinessDay
 import { checkMilestone } from './milestones';
 import { computeTargets, type SatisfactionTargets } from './satisfaction';
 import { applyRents, assignWealth, computeLandValue, wealthGrid } from './land';
+import { buyPreparation, expirePreparations, festivalStatus, secondsUntilDay } from './calendar';
 import type { ZoneType } from '../core/contracts';
 
 export { createGame, defaultConfig } from './state';
@@ -26,6 +27,7 @@ export * from './perspective';
 export * from './milestones';
 export * from './city';
 export * from './land';
+export * from './calendar';
 
 export class Engine {
   state: GameState;
@@ -81,7 +83,7 @@ export class Engine {
         applyHappiness(this.state, this.targets, seconds, this.config);
       },
       change => {
-        if (change.current === this.config.balance.time.periods[0]) this.checkRents();
+        if (change.current === this.config.balance.time.periods[0]) { this.checkRents(); expirePreparations(this.state, this.config); }
         this.refreshHappiness();
         recordHappinessDay(this.state);
         this.bus.emit('periodChanged', { previous: change.previous, current: change.current });
@@ -132,6 +134,22 @@ export class Engine {
       this.state.groupModifiers[id] = Math.max(-limit, Math.min(limit, (this.state.groupModifiers[id] ?? 0) + rules.groupDelta));
     this.bus.emit('buildingsChanged', { buildings: this.state.buildings });
     this.bus.emit('householdsDisplaced', { day: this.state.time.day, cell, households });
+  }
+  /** Task 019: buy a preparation for the coming festival (charged now, applied while it lasts). */
+  buyPreparation(id: string) {
+    const preparation = buyPreparation(this.state, id, this.config);
+    if (preparation) this.refreshHappiness();
+    return preparation;
+  }
+  /** Task 019: advance (with all the game rules) until the morning the next festival starts. */
+  skipToFestival(options: economy.EconomyOptions = {}): clock.TimeAdvance | null {
+    const { next, active } = festivalStatus(this.state, this.config);
+    if (!next || active) return null;
+    const result = this.progress(secondsUntilDay(this.state, this.state.time.day + festivalStatus(this.state, this.config).daysUntil, this.config) + 0.01, options);
+    this.state.indicators = computeIndicators(this.map, this.state, this.config, { ...options, busLineCount: this.state.busLines.length });
+    this.bus.emit('happinessUpdated', structuredClone(this.state.happiness));
+    this.bus.emit('timeTick', { ...this.state.time });
+    return result;
   }
   setTaxes(taxes: Partial<Record<ZoneType, number>>): Record<ZoneType, number> {
     const result = economy.setTaxes(this.state, taxes, this.config);

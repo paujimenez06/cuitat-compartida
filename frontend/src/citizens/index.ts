@@ -35,7 +35,7 @@ function cycle(path: Cell[], kind: AgentKind, stops: Cell[] = []): { segments: S
 }
 
 export function createAgentSimulation(state: GameState, traffic: AgentTrafficInput,
-  options: { maximumVisibleAgents?: number } = {}): AgentSimulation {
+  options: { maximumVisibleAgents?: number; budgetMultiplier?: number } = {}): AgentSimulation {
   const cap = Math.max(0, Math.min(balance.render.maximumVisibleAgents, Math.floor(options.maximumVisibleAgents ?? balance.render.maximumVisibleAgents)));
   const modes: AgentKind[] = ['pedestrian', 'car', 'bike', 'bus'];
   const candidates = modes.map(mode => ({ mode, routes: mode === 'bus'
@@ -43,7 +43,7 @@ export function createAgentSimulation(state: GameState, traffic: AgentTrafficInp
     : traffic.trips.filter(trip => trip.mode === mode && trip.people > 0 && trip.route.length >= 2)
       .map(trip => ({ ...trip, stops: [] as Cell[] })) })).filter(candidate => candidate.routes.length);
   const volume = traffic.trips.reduce((sum, trip) => sum + trip.people, 0);
-  const budget = Math.min(cap, Math.max(candidates.length, Math.ceil(Math.sqrt(volume) * 8 * (traffic.period === 'matinada' ? 0.2 : 1))));
+  const budget = Math.min(cap, Math.max(candidates.length, Math.ceil(Math.sqrt(volume) * 8 * (traffic.period === 'matinada' ? 0.2 : 1) * (options.budgetMultiplier ?? 1))));
   const allocations = candidates.map(candidate => ({ ...candidate, count: 0, weight: candidate.routes.reduce((sum, route) => sum + route.people * (route.route.length - 1), 0) }));
   for (let count = 0; count < budget && allocations.length; count++) {
     const next = count < allocations.length ? allocations[count] : allocations.reduce((best, entry) => entry.weight / (entry.count + 1) > best.weight / (best.count + 1) ? entry : best);

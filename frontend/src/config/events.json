@@ -9,9 +9,32 @@
     "datesApproximate": true,
     "effects": {
       "layers": [
-        { "layer": "activity", "delta": 25, "periods": ["tarda", "nit"] },
-        { "layer": "noise", "delta": 20, "periods": ["nit", "matinada"] },
-        { "layer": "cleanliness", "delta": -15, "periods": ["mati", "tarda", "nit", "matinada"] }
+        {
+          "layer": "activity",
+          "delta": 25,
+          "periods": [
+            "tarda",
+            "nit"
+          ]
+        },
+        {
+          "layer": "noise",
+          "delta": 20,
+          "periods": [
+            "nit",
+            "matinada"
+          ]
+        },
+        {
+          "layer": "cleanliness",
+          "delta": -15,
+          "periods": [
+            "mati",
+            "tarda",
+            "nit",
+            "matinada"
+          ]
+        }
       ],
       "commerceIncomeMultiplier": 1.5,
       "visitorsMultiplier": 2,
@@ -36,7 +59,16 @@
         "cost": 450,
         "effects": {
           "layers": [
-            { "layer": "cleanliness", "delta": 15, "periods": ["mati", "tarda", "nit", "matinada"] }
+            {
+              "layer": "cleanliness",
+              "delta": 15,
+              "periods": [
+                "mati",
+                "tarda",
+                "nit",
+                "matinada"
+              ]
+            }
           ],
           "groupDeltas": {
             "gent_gran": 3,
@@ -52,7 +84,14 @@
         "cost": 350,
         "effects": {
           "layers": [
-            { "layer": "light", "delta": 10, "periods": ["nit", "matinada"] }
+            {
+              "layer": "light",
+              "delta": 10,
+              "periods": [
+                "nit",
+                "matinada"
+              ]
+            }
           ],
           "groupDeltas": {
             "dones_nit": 6,
@@ -68,7 +107,14 @@
         "cost": 800,
         "effects": {
           "layers": [
-            { "layer": "accessibility", "delta": 15, "periods": ["nit", "matinada"] }
+            {
+              "layer": "accessibility",
+              "delta": 15,
+              "periods": [
+                "nit",
+                "matinada"
+              ]
+            }
           ],
           "groupDeltas": {
             "estudiants": 5,
@@ -84,7 +130,13 @@
         "cost": 250,
         "effects": {
           "layers": [
-            { "layer": "noise", "delta": -12, "periods": ["matinada"] }
+            {
+              "layer": "noise",
+              "delta": -12,
+              "periods": [
+                "matinada"
+              ]
+            }
           ],
           "groupDeltas": {
             "gent_gran": 5,
@@ -94,7 +146,12 @@
           }
         }
       }
-    ]
+    ],
+    "center": {
+      "x": 16,
+      "y": 23
+    },
+    "radius": 16
   },
   {
     "id": "aplec_del_caragol",
@@ -106,9 +163,34 @@
     "datesApproximate": true,
     "effects": {
       "layers": [
-        { "layer": "activity", "delta": 28, "periods": ["mati", "tarda", "nit"] },
-        { "layer": "noise", "delta": 18, "periods": ["tarda", "nit", "matinada"] },
-        { "layer": "cleanliness", "delta": -18, "periods": ["mati", "tarda", "nit", "matinada"] }
+        {
+          "layer": "activity",
+          "delta": 28,
+          "periods": [
+            "mati",
+            "tarda",
+            "nit"
+          ]
+        },
+        {
+          "layer": "noise",
+          "delta": 18,
+          "periods": [
+            "tarda",
+            "nit",
+            "matinada"
+          ]
+        },
+        {
+          "layer": "cleanliness",
+          "delta": -18,
+          "periods": [
+            "mati",
+            "tarda",
+            "nit",
+            "matinada"
+          ]
+        }
       ],
       "commerceIncomeMultiplier": 1.4,
       "visitorsMultiplier": 2.2,
@@ -133,7 +215,16 @@
         "cost": 500,
         "effects": {
           "layers": [
-            { "layer": "cleanliness", "delta": 15, "periods": ["mati", "tarda", "nit", "matinada"] }
+            {
+              "layer": "cleanliness",
+              "delta": 15,
+              "periods": [
+                "mati",
+                "tarda",
+                "nit",
+                "matinada"
+              ]
+            }
           ],
           "groupDeltas": {
             "gent_gran": 3,
@@ -149,7 +240,14 @@
         "cost": 350,
         "effects": {
           "layers": [
-            { "layer": "light", "delta": 10, "periods": ["nit", "matinada"] }
+            {
+              "layer": "light",
+              "delta": 10,
+              "periods": [
+                "nit",
+                "matinada"
+              ]
+            }
           ],
           "groupDeltas": {
             "dones_nit": 6,
@@ -165,7 +263,14 @@
         "cost": 850,
         "effects": {
           "layers": [
-            { "layer": "accessibility", "delta": 15, "periods": ["nit", "matinada"] }
+            {
+              "layer": "accessibility",
+              "delta": 15,
+              "periods": [
+                "nit",
+                "matinada"
+              ]
+            }
           ],
           "groupDeltas": {
             "estudiants": 5,
@@ -181,7 +286,14 @@
         "cost": 300,
         "effects": {
           "layers": [
-            { "layer": "noise", "delta": -10, "periods": ["nit", "matinada"] }
+            {
+              "layer": "noise",
+              "delta": -10,
+              "periods": [
+                "nit",
+                "matinada"
+              ]
+            }
           ],
           "groupDeltas": {
             "gent_gran": 4,
@@ -191,6 +303,11 @@
           }
         }
       }
-    ]
+    ],
+    "center": {
+      "x": 42,
+      "y": 34
+    },
+    "radius": 14
   }
 ]

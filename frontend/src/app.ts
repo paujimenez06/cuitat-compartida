@@ -1,7 +1,7 @@
 import { balance, catalog, map, milestones, policies } from './config';
 import type { BuildPreview, CatalogItem, Cell, GameState, Heatmap, LayerId, MapLayerId, MapMarker, Perspective, ViewAdapter, ZoneType } from './core/contracts';
 import { EventBus } from './core/events';
-import { Engine, buildingEconomy, homeProblems, layerDifference, primaryLayer, simulateAction, summarizeScope, type BuildForecast, getEconomy, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
+import { Engine, festivalStatus, buildingEconomy, homeProblems, layerDifference, primaryLayer, simulateAction, summarizeScope, type BuildForecast, getEconomy, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
 import { straightLine } from './engine/grid';
 import { ThreeView } from './render/ThreeView';
 import { GameUI, LAYER_NAMES, money } from './ui/GameUI';
@@ -251,6 +251,17 @@ export function startGame(): GameSession {
       return { incomePerMinute: getEconomy(copy, engine.config, { busLineCount: engine.state.busLines.length }).net * 60,
         demand: computeDemand(copy, engine.config.balance.land.taxes) };
     },
+    buyPreparation: (id: string) => {
+      const preparation = commitDecision(engine, () => engine.buyPreparation(id));
+      if (!preparation) { ui.notify('No es pot contractar ara.'); return; }
+      dirty = true; updateUI(); ui.notify(`${preparation.name} contractat · ${money(preparation.cost)}`);
+    },
+    skipToFestival: () => {
+      cancel();
+      if (!engine.skipToFestival()) { ui.notify('No hi ha cap festa per avançar.'); return; }
+      city.invalidate(); allDirty = true; dirty = true; updateUI();
+      if (!festivalStatus(engine.state, engine.config).active) ui.notify('S’ha aturat per un conflicte obert: resol-lo i torna a avançar.');
+    },
     setTaxes: (taxes: Record<ZoneType, number>) => { engine.setTaxes(taxes); updateUI(); ui.notify('Impostos actualitzats.'); }, decisionClosed: () => engine.resume('decision'),
     createBus: () => {
       const busStop = catalog.find(item => item.id === 'bus_stop')!;
@@ -372,7 +383,16 @@ export function startGame(): GameSession {
     bus.on('gameLoaded', () => { allDirty = true; markChanged(); }),
     bus.on('taxesChanged', markChanged),
     bus.on('householdsDisplaced', ({ households }) => ui.notify(`${households} llars han hagut de marxar perquè no podien pagar el lloguer.`)),
-    bus.on('periodChanged', ({ current }) => { view.setPeriod(current); markChanged(); }),
+    bus.on('periodChanged', ({ current }) => {
+      view.setPeriod(current); markChanged();
+      // Task 019: announce festivals and refresh the streets (more people) when one starts or ends.
+      if (current === 'mati') {
+        const status = festivalStatus(engine.state, engine.config);
+        if (status.active && status.activeDay === 1) { ui.notify(`🎉 Comença ${status.active.name}!`); city.invalidate(); }
+        else if (!status.active && status.next && status.daysUntil === engine.config.balance.calendar.preparationDays) ui.notify(`🎉 ${status.next.name} d’aquí a ${status.daysUntil} dies: ja pots preparar-la.`);
+        else if (!status.active) city.invalidate();
+      }
+    }),
     bus.on('timeTick', () => { if (engine.state.time.day > lastSavedDay) { lastSavedDay = engine.state.time.day; save(true); } }),
     bus.on('layerSelected', value => { layer = value; if (value) perspective = null; ui.setLegend(value ? LAYER_NAMES[value] : null, value === 'noise' || value === 'traffic'); markChanged(); }),
     bus.on('perspectiveSelected', value => {
@@ -433,6 +453,7 @@ export function startGame(): GameSession {
       showPlacement(terrace, [DEMO_TERRACE_CELL], true);
     });
     step('2 · Avançar fins a la nit', () => bus.emit('skipToPeriod', 'nit'));
+    step('🎉 Avançar fins a la festa', () => { ui.actions.skipToFestival?.(); });
     step('3 · Balanç del mandat', () => mandate.launch());
     overlay.append(panel);
   }

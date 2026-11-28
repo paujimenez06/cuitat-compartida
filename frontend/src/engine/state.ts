@@ -1,6 +1,6 @@
 import * as defaults from '../config';
 import { COLECTIVOS, type BalanceConfig, type CatalogItem, type GameState, type MapData,
-  type ColectivoProfile, type Policy, type Protagonist } from '../core/contracts';
+  type ColectivoProfile, type FestivalEvent, type Policy, type Protagonist } from '../core/contracts';
 
 export interface EngineConfig {
   balance: BalanceConfig;
@@ -8,6 +8,8 @@ export interface EngineConfig {
   policies: readonly Policy[];
   protagonists: readonly Protagonist[];
   colectivos?: readonly ColectivoProfile[];
+  /** Task 019: festivals; defaults to config/events.json. */
+  events?: readonly FestivalEvent[];
   randomSeed?: number;
 }
 
@@ -36,5 +38,6 @@ export function createGame(map: MapData, config: EngineConfig = defaultConfig): 
     happinessHistory: [],
     taxes: { residential: config.balance.land.taxes.default, commercial: config.balance.land.taxes.default, work: config.balance.land.taxes.default },
     displacements: [],
+    preparations: [],
   };
 }

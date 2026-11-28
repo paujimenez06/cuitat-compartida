@@ -14,6 +14,7 @@ import type {
   ResolveResponse,
   WalkRequest,
   WalkResponse,
+  FestivalEvent,
 } from "../core/contracts";
 
 export function scriptedConflict(
@@ -242,5 +243,29 @@ export function rentConflict(request: DirectorRequest, cell: Conflict["cell"], d
     groupIds: ["joves", "estudiants", "nouvinguts"],
     severity: 3,
     options: structuredClone(RENT_OPTIONS),
+  };
+}
+
+/** Task 019: local festival conflict, built from the festival data (Gemini G2) when the AI is not available. */
+export function festivalConflict(request: DirectorRequest, event: FestivalEvent, startDay: number, bought: readonly string[]): Conflict {
+  const people = request.protagonists.filter((person) =>
+    person.groupIds.some((id) => id === "gent_gran" || id === "joves" || id === "comerciants"));
+  const preparations = event.preparations.filter((preparation) => !bought.includes(preparation.id)).slice(0, 2);
+  return {
+    id: `fest-${event.id}-${startDay}`,
+    title: `Nit de ${event.name}`,
+    description: `${event.conflictHints[0] ?? "La festa omple els carrers."} La festa és de tothom, però no tothom la viu igual.`,
+    cell: { ...event.center },
+    protagonistIds: people.slice(0, 3).map((person) => person.id),
+    groupIds: ["gent_gran", "joves", "comerciants"],
+    severity: 2,
+    options: [
+      ...preparations.map((preparation) => ({ id: `prep-${preparation.id}`, text: preparation.name, cost: preparation.cost,
+        action: "measure" as const, preparationId: preparation.id })),
+      ...[{ id: "fest_info", text: "Informar el veïnat dels horaris i els talls de carrer", cost: 100, action: "measure" as const },
+        { id: "fest_mediation", text: "Posar mediadors a les places de nit", cost: 300, action: "measure" as const }].slice(0, 2 - preparations.length),
+      { id: "fest_assembly", text: "Convocar una assemblea veïnal", cost: 0, action: "assembly" as const },
+      { id: "fest_ignore", text: "Deixar que la festa segueixi", cost: 0, action: "ignore" as const },
+    ],
   };
 }

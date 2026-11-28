@@ -4,6 +4,7 @@ import { COLECTIVOS, type Cell, type ColectivoScores, type Franja, type GameStat
 import { computeLayers, LAYER_IDS, sampleLayers, type LayerGrid } from './layers';
 import { populationByGroup, RESIDENT_SHARES, type GroupPopulation } from './population';
 import { defaultConfig, type EngineConfig } from './state';
+import { festivalGroupDeltas } from './calendar';
 
 export const NEED_IDS: readonly NeedId[] = ['quiet', 'safety', 'activity', 'accessibility', 'cleanliness', 'mobility'];
 export const clamp = (value: number, min = 0, max = 100): number => Math.min(max, Math.max(min, value));
@@ -132,6 +133,7 @@ export function computeTargets(map: MapData, state: GameState, period: Franja = 
   const byGroup = {} as ColectivoScores;
   const groupPeople = {} as ColectivoScores;
   const profiles = config.colectivos ?? colectivos;
+  const festival = festivalGroupDeltas(state, config);
   for (const id of COLECTIVOS) {
     const profile = profiles.find(group => group.id === id);
     if (!profile) throw new Error(`Unknown group: ${id}`);
@@ -139,7 +141,7 @@ export function computeTargets(map: MapData, state: GameState, period: Franja = 
     groupPeople[id] = population[id].reduce((sum, site) => sum + site.people, 0);
     byGroup[id] = groupPeople[id] > 0 ? population[id].reduce((sum, site) =>
       sum + weightedSatisfaction(evaluator.at(site.cell), profile.weights) * site.people, 0) / groupPeople[id] : 50;
-    byGroup[id] = clamp(byGroup[id] + (state.groupModifiers?.[id] ?? 0));
+    byGroup[id] = clamp(byGroup[id] + (state.groupModifiers?.[id] ?? 0) + (festival[id] ?? 0));
   }
   const byProtagonist: Record<string, number> = {};
   const needsByProtagonist: Record<string, NeedWeights> = {};

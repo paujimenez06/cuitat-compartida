@@ -249,6 +249,8 @@ export interface ConflictOption {
   action: OptionAction;
   /** Task 020: choosing this option also activates this policy (engine validates it and charges it as usual). */
   policyId?: string;
+  /** Task 019: choosing this option buys this festival preparation (its cost is the option cost). */
+  preparationId?: string;
 }
 
 export interface Conflict {
@@ -523,6 +525,8 @@ export interface GameState {
   happinessHistory: Array<HappinessHistoryEntry>;
   /** Task 020: tax rate per zone, in % (default 10). Missing on old saves. */
   taxes?: Record<ZoneType, number>;
+  /** Task 019: festival preparations bought for the current or next festival (ids). */
+  preparations?: Array<string>;
   /** Task 020: households that left because they could not pay the rent (newest last, trimmed to 20). */
   displacements?: Array<{ day: number; cell: Cell; households: number }>;
 }
@@ -623,6 +627,8 @@ export interface BalanceConfig {
   render: { maximumVisibleAgents: number };
   /** Task 020: land value, rent, wages, wealth, taxes and levelling up. See docs/BALANCE.md. */
   land: LandBalance;
+  /** Task 019: day 0 is this date (1 May, a Monday); preparations open this many days before a festival. */
+  calendar: { startMonth: number; startDay: number; preparationDays: number; festivalConflictSeverity: number };
 }
 
 /** Task 020 balance. Land value is 0–100; rent and income are indices (1 ≈ a typical household). */
@@ -655,4 +661,37 @@ export interface LandBalance {
   levelUp: { density2: number; density3: number; downgradeMargin: number; serviceRadius: number };
   /** Households displaced per building that cannot pay, recent displacements that open the rent conflict, group delta per event. */
   displacement: { shareLeaving: number; conflictHouseholds: number; windowDays: number; groupDelta: number };
+}
+
+/** Task 019: a layer change applied around the festival's centre while it lasts. */
+export interface FestivalLayerEffect { layer: LayerId; delta: number; periods: Franja[] }
+
+export interface FestivalPreparation {
+  id: string;
+  name: string;
+  description: string;
+  cost: number;
+  effects: { layers: FestivalLayerEffect[]; groupDeltas: ColectivoDeltas };
+}
+
+/** Task 019: a Lleida festival (config/events.json, data by Gemini G2). */
+export interface FestivalEvent {
+  id: string;
+  name: string;
+  description: string;
+  month: number;
+  day: number;
+  durationDays: number;
+  datesApproximate?: boolean;
+  /** Where it happens; effects fade out at `radius` cells. */
+  center: Cell;
+  radius: number;
+  effects: {
+    layers: FestivalLayerEffect[];
+    commerceIncomeMultiplier: number;
+    visitorsMultiplier: number;
+    groupDeltas: ColectivoDeltas;
+  };
+  conflictHints: string[];
+  preparations: FestivalPreparation[];
 }

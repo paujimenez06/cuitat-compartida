@@ -15,6 +15,11 @@ en millores, qui arriba de nou. La riquesa ve de les decisions del jugador, mai
 del nom d'un barri real. El joc substituirà les opcions per les polítiques
 d'habitatge, així que centra't en el títol, la descripció i les veus.
 
+Si `focus` comença per "festa:", la ciutat celebra aquesta festa (nom i pistes
+de conflicte al mateix text). Escriu un conflicte de convivència de la festa:
+la festa és de tothom, però no tothom la viu igual. El joc posarà les opcions
+(preparatius de la festa, assemblea i no fer res).
+
 ## Exemples de resposta
 Els exemples són condicionals: adapta veus, ids i caselles a les dades rebudes.
 

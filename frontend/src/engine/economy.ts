@@ -1,5 +1,6 @@
 import type { Side, ActivePolicy, Cell, DecisionRecord, Franja, GameState, PlacedItem, Policy, PolicyScope, Road, ZoneType } from '../core/contracts';
 import { defaultConfig, type EngineConfig } from './state';
+import { commerceMultiplier, festivalStatus } from './calendar';
 
 export interface EconomyOptions { eventActive?: boolean; busLineCount?: number }
 export interface EconomyBreakdown { income: number; maintenance: number; net: number }
@@ -25,12 +26,15 @@ export function getEconomy(state: GameState, config: EngineConfig = defaultConfi
   const taxes = { residential: land.taxes.default, commercial: land.taxes.default, work: land.taxes.default, ...(state.taxes ?? {}) };
   const ratio = (zone: keyof typeof taxes) => taxes[zone] / land.taxes.default;
   let gross = 0;
+  // Task 019: during a festival shops sell more and event-only items (stage) earn money.
+  const commerce = commerceMultiplier(state, config);
+  const eventActive = options.eventActive || festivalStatus(state, config).active !== null;
   let maintenance = state.roads.length * rates.roadMaintenancePerCellPerSecond
     + (options.busLineCount ?? 0) * rates.busLineMaintenancePerSecond;
   for (const building of state.buildings) {
     if (building.zone === 'residential' || building.zone === 'commercial')
       gross += building.residents * rates.residentTaxPerSecond * ratio('residential') * land.wealthTax[building.wealth ?? 'mitjana'];
-    if (building.zone === 'commercial') gross += rates.commercialTaxPerSecond * building.occupancy * ratio('commercial');
+    if (building.zone === 'commercial') gross += rates.commercialTaxPerSecond * building.occupancy * ratio('commercial') * commerce;
     if (building.zone === 'work') gross += land.taxes.workTaxPerJobPerSecond * building.jobs * building.occupancy * ratio('work')
       * (building.density === 1 ? land.wages.workshop : land.wages.office);
   }
@@ -38,7 +42,7 @@ export function getEconomy(state: GameState, config: EngineConfig = defaultConfi
     const item = config.catalog.find(item => item.id === placed.itemId);
     if (!item) continue;
     maintenance += item.maintenancePerSecond;
-    if (!item.incomeDuringEventsOnly || options.eventActive) gross += item.incomePerSecond;
+    if (!item.incomeDuringEventsOnly || eventActive) gross += item.incomePerSecond;
   }
   for (const active of state.activePolicies) {
     const policy = config.policies.find(policy => policy.id === active.id);
