@@ -28,3 +28,5 @@ Tareas **pequeñas**: solo datos JSON o textos, en archivos nuevos o en un únic
 - **G1:** 5 monumentos válidos. Ojo para la 016: `castell_gardeny` coincide con el landmark `gardeny` del mapa (decidir si es construible o solo landmark) y `pont_vell` es 1×1 en tierra, no un puente.
 - **G2:** Festa Major (10–12 de mayo) y Aplec del Caragol (24–26 de mayo), aproximadas; cada preparativo tiene ganadores y perdedores. Lo usará la 019.
 - **G3:** solo cambian textos; ids, costes y acciones intactos. Corregido «molestar als habitatges» → «molestar els habitatges».
+| G4 | [Misiones cortas (tutorial)](G4-missions.md) | `frontend/src/config/missions.json` (nuevo) |
+| G5 | [Descripciones del catálogo](G5-descripcions-cataleg.md) | `frontend/src/config/catalog-descriptions.json` (nuevo) |
