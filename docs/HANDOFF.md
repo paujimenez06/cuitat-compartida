@@ -18,6 +18,8 @@
 - **018 integrada:** mapa 96 × 72 (Segre, ribera, Gardeny, 6 distritos), demo con calles de manzanas de 2 de fondo en el sur y Pardinyes y edificios de nivel 1–3.
 - **020 integrada:** valor del suelo, alquileres, salarios, riqueza, impuestos por zona (tocar el dinero), desplazamiento y conflicto "Els lloguers del barri", capas Valor del sòl / Riquesa, ficha de edificio. Pendiente de balance: el impuesto residencial pesa mucho.
 - **014 integrada:** capa automática por herramienta, mapa verde/rojo de la diferencia, ▲▼ sobre casas y vecinos, "Afecta N cases", iconos de problema y "Per què no estan contents?".
+- **Gemini G1–G3 integradas** (monuments.json, events.json, repaso de conflictos).
+- **019 integrada:** fecha real (1 de mayo = día 0), Festa Major y Aplec con efectos, preparativos, conflicto de fiesta, "Avançar fins a la festa". Economía demasiado holgada en 7 días (≈98.000 €): revisar en la final.
 
 ## Siguientes tareas (tanda 2 y 3), ya decididas con Pau
 Escribirlas como las anteriores (contratos primero, carpetas permitidas, criterios). Contratos aún no escritos.
