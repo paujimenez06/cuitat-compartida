@@ -1,6 +1,6 @@
 # Tarea 007 — IA en el backend
 
-**Estado:** En revisión (Claude)
+**Estado:** Integrada
 **Carpeta de trabajo:** `~/hackeps/cuitat-007` (worktree ya creado, rama `task/007-ia-backend` ya activa: **no cambies de rama**).
 **Carpetas permitidas:** `backend/` **excepto `app/schemas.py`** (si necesitas un cambio de contrato, `docs/CONTRACT_REQUESTS.md`).
 **No toques:** `frontend/`.

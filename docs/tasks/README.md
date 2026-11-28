@@ -7,7 +7,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 001 | [Contratos y esqueleto del proyecto](001-contratos-y-esqueleto.md) | core, config, backend | Integrada |
 | 002 | [Mapa de Lleida y vista 3D](002-mapa-y-vista-3d.md) | config (mapa), render, engine/grid, dev | Integrada |
 | 003 | [Motor: estado, tiempo, economía y capas](003-motor-tiempo-economia-capas.md) | engine (excepto grid.ts) | Integrada |
-| 007 | [IA en el backend](007-ia-backend.md) | backend | En curso (Codex) |
+| 007 | [IA en el backend](007-ia-backend.md) | backend | Integrada |
 | 005 | [Satisfacción, barras, indicadores y perspectivas](005-satisfaccion-barras-perspectivas.md) | engine (excepto grid.ts), ui | En curso (Codex) |
 | 004 | [Zonas, demanda y crecimiento](004-zonas-y-crecimiento.md) | sim, dev, ui/DemandBars | Pendiente |
 
