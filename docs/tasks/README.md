@@ -64,7 +64,7 @@ Base: `docs/ipo/IPO.md` (hallazgos H1–H14, decisiones D1–D10), `docs/ipo/UI-
 | 029 | [Accesibilidad WCAG 2.2 AA](029-accesibilidad.md) | 4 | `ui/**` (CSS, ARIA), `SettingsPanel` | D7, H11, JURAT E2 | Integrada (Claude) |
 | 033 | [Rendimiento: UI a 1 Hz y fps medidos](033-rendimiento.md) | 4 | `app.ts` (bucle), `dev/`, `docs/RENDIMENT.md` | — | Integrada (Claude-033) |
 | 036 | [Rendimiento del motor: capas y satisfacción no en cada frame](036-rendiment-motor.md) | 2–3 | `engine/` | — (RENDIMENT) | Pendiente (Codex) |
-| 032 | [Tests de interfaz en navegador](032-tests-de-interfaz.md) | 4–5 | `e2e/`, `playwright.config.ts` | D1, D2, D7, H4, H5 | Pendiente |
+| 032 | [Tests de interfaz en navegador](032-tests-de-interfaz.md) | 4–5 | `e2e/`, `playwright.config.ts` | D1, D2, D7, H4, H5 | Integrada (Claude) |
 
 ### Paralelismo y orden
 - **Ola 1:** 021 ‖ 028. (La 021 bloquea toda la ola 2.)

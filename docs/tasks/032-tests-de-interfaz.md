@@ -1,6 +1,6 @@
 # Tarea 032 — Tests de interfaz en navegador (métricas de IPO)
 
-**Estado:** Pendiente
+**Estado:** Integrada (hecha por Claude)
 **Ola:** 4–5. Se puede **escribir** en paralelo con 029 y 033 (solo crea archivos nuevos), pero se **integra la última**: sus tests fallarán hasta que estén 022–029.
 **Carpeta de trabajo:** `~/hackeps/cuitat-032` · **Rama:** `task/032-tests-ui`
 **Carpetas permitidas:** `frontend/e2e/` (nueva), `frontend/playwright.config.ts`, `frontend/package.json` y `package-lock.json` (añadir `@playwright/test` y el script `test:e2e`), `frontend/README.md` (cómo ejecutarlos).
@@ -29,8 +29,29 @@ Guarda una captura por test en `frontend/e2e/__screenshots__/` (en `.gitignore`)
 
 ---
 
-## Informe de Codex
-_(Rellenar al terminar.)_
+## Informe (hecha por Claude)
+
+### Qué se ha hecho
+- `@playwright/test` como `devDependency` (happy-dom no calcula el layout). **Usa el Chrome instalado** (`channel: 'chrome'`): no hace falta descargar navegadores. Con `PW_CHANNEL=chromium` usa el Chromium de Playwright tras `npx playwright install chromium`.
+- `frontend/playwright.config.ts`: arranca Vite en el puerto 5199 (`webServer`) y busca `e2e/**/*.e2e.ts` (así `npm test`, Vitest, no los ejecuta).
+- `frontend/e2e/ipo-metrics.e2e.ts`: **8 tests** (las 7 métricas; la de la leyenda en PC y en móvil). Capturas en `e2e/__screenshots__/` (en `.gitignore`).
+- Script `npm run test:e2e`; cómo ejecutarlo en `frontend/README.md`.
+- **Cómo se cuentan los controles:** botones y `role=button` visibles de la interfaz fija (sin la tarjeta del tutorial, los avisos ni el panel del presentador). Un grupo de opciones equivalentes cuenta como una decisión (Hick): los 4 botones de velocidad (`role=group`) y las 7 categorías de la barra de herramientas.
+
+### Resultado (main a8d2ef0, antes de los arreglos)
+
+| Métrica | Medido | Objetivo | ¿Pasa? |
+|---|---|---|---|
+| Controles visibles en reposo (1280 × 720) | 20 botones · **11** contando los grupos una vez | ≤ 14 | ✅ |
+| Un solo panel (☰ → 🔔 → previsión) | 1 | 1 | ✅ |
+| Mapa visible en 844 × 390 con la previsión | **53,1 %** | ≥ 60 % | ❌ |
+| Leyenda sin tapar, 1280 × 720 | sin solapes | sin solapes | ✅ |
+| Leyenda sin tapar, 844 × 390 | **la tapa el aviso de bienvenida** | sin solapes | ❌ |
+| Barra superior sin cortes de 667 a 1280 px (cada 50 px) | sin desbordes | sin desbordes | ✅ |
+| Objetivos táctiles en 844 × 390 (zona táctil real) | todos ≥ 44 | ≥ 44 px | ✅ |
+| Altura de la barra superior | 44 px PC · 40 px móvil | ≤ 44 · ≤ 40 | ✅ |
+
+Los dos fallos son de la interfaz, no de los tests. Siguiendo la tarea, la 032 no los arregla: los arregla el integrador en un commit aparte (ver la revisión).
 
 ## Revisión del supervisor
 _(Vacío.)_
