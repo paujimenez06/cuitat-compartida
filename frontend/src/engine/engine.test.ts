@@ -114,7 +114,7 @@ describe('economy and decisions', () => {
     state.happiness.general = happiness;
     state.items.push({ uid: 'terrace', itemId: 'terrace', cell: { x: 1, y: 1 } });
     const result = getEconomy(state);
-    expect(result.income).toBeCloseTo((50 * 0.03 + 0.5 * 0.5 + 1.5) * (0.5 + happiness / 100));
+    expect(result.income).toBeCloseTo((50 * 0.03 + 0.3 * 0.5 + 1.5) * (0.5 + happiness / 100));
     expect(result.maintenance).toBeCloseTo(0.006 + 0.06);
     expect(result.net).toBeCloseTo(result.income - result.maintenance);
   });

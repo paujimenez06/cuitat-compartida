@@ -518,8 +518,8 @@ export function startGame(): GameSession {
       showPlacement(terrace, [DEMO_TERRACE_CELL], true);
     });
     step('2 · Avançar fins a la nit', () => bus.emit('skipToPeriod', 'nit'));
-    step('🎉 Avançar fins a la festa', () => { ui.actions.skipToFestival?.(); });
-    step('3 · Balanç del mandat', () => mandate.launch());
+    step('3 · 🎉 Avançar fins a la festa', () => { ui.actions.skipToFestival?.(); });
+    step('4 · Balanç del mandat', () => mandate.launch());
     overlay.append(panel);
   }
   if (loadNotice) ui.notify(loadNotice);

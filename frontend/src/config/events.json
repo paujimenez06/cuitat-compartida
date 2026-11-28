@@ -4,7 +4,7 @@
     "name": "Festa Major de Lleida",
     "description": "Celebració de Sant Anastasi amb concerts, cercaviles i activitats als carrers i places de la ciutat. Omple el centre de vida durant tres dies, però també augmenta el soroll nocturn i la brutícia.",
     "month": 5,
-    "day": 10,
+    "day": 11,
     "durationDays": 3,
     "datesApproximate": true,
     "effects": {

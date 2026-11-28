@@ -35,3 +35,11 @@ Después de Vila la ciudad solo crece si se crea empleo (zonas de trabajo y come
 - Ingresos de la llar = índice de salarios de la ciudad × (0,8 / 1 / 1,5 según renta) × (1,15 con escuela) + ayudas. Pueden pagar si ingresos ≥ alquiler.
 - Impuestos 0–25 % (10 % = ingresos originales); cada punto por encima resta 2,5 de demanda a su zona. Residencial ×0,8 / ×1 / ×1,4 según renta.
 - Nivel 2 con valor ≥ 40, nivel 3 con ≥ 60; baja tras un día por debajo del umbral − 10.
+
+## Pasada final (economía de la ciudad grande)
+- **Problema:** con 850 habitantes la ciudad ganaba +2.100 €/min y en 8 días pasaba de 8.000 a 144.000 €: los costes no crecían con la ciudad.
+- **Serveis municipals:** 0,028 €/s por habitante por encima de 100 (`economy.cityServicesPerResidentPerSecond`, `cityServicesFreeResidents`). El pueblo inicial no lo nota (+78 €/min).
+- Impuesto comercial 0,5 → 0,3 €/s por local.
+- **Impuestos:** solo el 40 % del cambio de tipo llega a los ingresos (`land.taxes.incomeElasticity`) y cada punto por encima del 10 % resta 0,5 de satisfacción a quien lo paga (residentes; comerciants el comercial) (`happinessPerPoint`). Al 18 %: +543 €/min, −4 de satisfacción y −20 de demanda.
+- **Resultado en la demo:** +514 €/min al empezar; en 8 días, ~37.000 €; la Festa Major suma ~+40 % mientras dura.
+- La Festa Major pasa al **11 de mayo** (Sant Anastasi); la demo empieza el 9.
