@@ -10,7 +10,17 @@
 - Emocions del contracte: happy, angry, worried, hopeful, neutral. Sensacions
   del recorregut: safe, unsafe, comfortable. Mantén aquests enums en anglès.
 - Capes: soroll (noise), llum (light), activitat (activity), neteja (cleanliness),
-  accessibilitat (accessibility), trànsit (traffic). Coordenades de casella x, y.
+  accessibilitat (accessibility), trànsit (traffic), valor del sòl (landValue),
+  riquesa (wealth: renda baixa / mitjana / alta). Coordenades de casella x, y.
+- Economia i habitatge: lloguer, impostos per zona, habitatge assequible
+  (habitatge_assequible), limitar els lloguers (limitar_lloguers), ajuts al
+  lloguer (ajuts_lloguer).
+- Festes i preparatius: Festa Major de Lleida (festa_major), Aplec del Caragol
+  (aplec_del_caragol), preparatius.
+- Monuments: Pont Vell (pont_vell), la Paeria (paeria), Mercat del Pla
+  (mercat_del_pla), Auditori Enric Granados (auditori), Castell de Gardeny
+  (castell_gardeny / gardeny), Seu Vella (seu_vella).
+- Cap barri real de Lleida no es presenta mai com a pobre, ric ni conflictiu.
 - Propostes de catàleg: fanal streetlight, paperera bin, arbre tree, banc bench,
   banc amb respatller backrest_bench, rampa ramp, lavabo públic public_toilet,
   parada de bus bus_stop, aparcament de patinets scooter_parking, punt lila

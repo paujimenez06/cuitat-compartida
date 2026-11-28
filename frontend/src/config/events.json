@@ -236,7 +236,7 @@
       {
         "id": "aplec_punt_lila",
         "name": "Punt lila de festes",
-        "description": "Punt violeta senyalitzat i camins il·luminats fins a les parades de transport i els ponts.",
+        "description": "Punt lila senyalitzat i camins il·luminats fins a les parades de transport i els ponts.",
         "cost": 350,
         "effects": {
           "layers": [

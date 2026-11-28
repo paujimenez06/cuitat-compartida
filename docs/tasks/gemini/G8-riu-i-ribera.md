@@ -14,4 +14,6 @@ Una capa decorativa del río y la ribera, **solo visual**: no cambia casillas ni
 `?demo`, de día y con *Avançar fins a la nit*. `npm run build` y `npm test` sin errores. Captura de día y de noche en `docs/tasks/img/G8-riu-dia.png` y `G8-riu-nit.png`.
 
 ## Informe
-*(Rellenar al terminar.)*
+- Creat `frontend/src/render/river.ts` (`RiverDecoration`) amb superfície d'aigua en blau viu, vores de sorra al llarg de `map.riverPath`, reflexos mòbils respectant `prefers-reduced-motion` i passeig de la ribera (plàtans amb copa arrodonida, bancs i fanals a les caselles `park` properes al riu; < 250 peces).
+- Adaptat al cicle dia/nit (`setDayProgress`): de nit l'aigua s'enfosqueix i els reflexos passen a to daurat dels fanals.
+- Integrat a `frontend/src/render/ThreeView.ts` (creació, `setDayProgress`, `update` i `dispose`) i verificat amb `npm run build` i `npm test` (27 fitxers, 238 tests passats). Captures a `docs/tasks/img/G8-riu-dia.png` i `docs/tasks/img/G8-riu-nit.png`.
