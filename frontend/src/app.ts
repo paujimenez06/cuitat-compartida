@@ -20,6 +20,7 @@ import { applyDemolish, demolishCells, demolishTarget, describeDemolish, forecas
 import { createCityFixture } from './app/fixtures';
 import { AFTER_MARKERS_MS, COIN_EVERY_MS, afterMarkers, coinMarkers, dailySummary, daySnapshot } from './app/feedback';
 import { Celebration } from './ui/notify/Celebration';
+import { reducedMotion } from './ui/settings/a11y';
 import { UiRefresh } from './app/uiRefresh';
 import { FpsMeter, type DrawInfo } from './dev/fps';
 import { trackMissions } from './app/missions';
@@ -388,8 +389,8 @@ export function startGame(): GameSession {
   let dayStart = daySnapshot(engine.state);
   listeners.push(bus.on('gameLoaded', () => { dayStart = daySnapshot(engine.state); }));
   // Task 030: a few shops show "+€" while time runs (not in pause, not with reduced motion).
-  const coinTimer = matchMedia('(prefers-reduced-motion: reduce)').matches ? undefined : setInterval(() => {
-    if (!engine.state.time.speed || document.hidden) return;
+  const coinTimer = setInterval(() => {
+    if (!engine.state.time.speed || document.hidden || reducedMotion()) return; // Task 029: also Ajustos -> Reduir moviment
     view.setMarkers('coins', coinMarkers(engine.state.buildings, Math.random));
     setTimeout(() => view.setMarkers('coins', []), 1600);
   }, COIN_EVERY_MS);

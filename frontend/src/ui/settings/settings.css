@@ -1,0 +1,9 @@
+/* Task 029: accessibility settings inside ☰ → Ajustos. */
+.a11y-settings { display: grid; gap: 8px; margin-top: 10px; }
+.a11y-settings h3 { margin: 4px 0 0; font-size: 13px; }
+.a11y-settings .a11y-label { margin: 2px 0 0; font-size: 12px; font-weight: 600; }
+.a11y-sizes { display: flex; gap: 6px; }
+.a11y-sizes button { flex: 1; }
+.game-shell .a11y-settings .a11y-mode { width: 100%; }
+.game-shell .a11y-settings .a11y-switch { justify-content: flex-start; text-align: left; }
+.game-shell .a11y-settings .a11y-switch[aria-checked='true'] { font-weight: 650; }

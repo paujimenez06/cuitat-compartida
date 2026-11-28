@@ -31,6 +31,8 @@ import { AssetDrawer } from './toolbar/AssetDrawer';
 import { Toolbar } from './toolbar/Toolbar';
 import type { BuildingInfo, DecisionPreview, MissionCard, NoticeOptions, UIActions } from './shared';
 import './styles/tokens.css';
+import './styles/a11y.css';
+import { applyA11y, loadA11y } from './settings/a11y';
 
 export { LAYER_NAMES, money } from './shared';
 export type { BuildingInfo, DecisionPreview, MissionCard, NoticeOptions, NoticePriority, TaxPreview, UIActions } from './shared';
@@ -64,6 +66,7 @@ export class GameUI {
     private readonly catalog:readonly CatalogItem[], policies:readonly Policy[],
     readonly actions:UIActions) {
     const signal=this.abort.signal;
+    applyA11y(loadA11y()); // Task 029: saved accessibility settings
     this.ctx={actions,state:()=>this.state,open:(kind,title,options)=>this.openPanel(kind,title,options),
       onClose:cleanup=>this.panels.onClose(cleanup),closePanels:()=>this.closePanels(),hideToolHint:()=>this.toolbar.hideHint()};
     this.milestones=new MilestonePanel(catalog,policies);

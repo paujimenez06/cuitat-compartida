@@ -1,0 +1,55 @@
+/* Task 029 (D7, WCAG 2.2 AA). Loaded after every component stylesheet. */
+
+/* --- Touch targets ≥ 44 px on phones (2.5.8 asks 24 px; Apple/Material guidance 44–48). --- */
+@media (max-width: 900px) {
+  .game-sheet button, .game-sheet select, .game-sheet summary,
+  .game-palette button, .game-tabs button, .layer-rail button, .demo-panel button,
+  .game-toast button, .a11y-settings button { min-height: 44px; }
+  .game-shell .game-close { min-width: 44px; min-height: 44px; }
+  /* The status bar is 40 px tall on phones: its controls keep their look and get an invisible 44 px hit area. */
+  .game-hud button, .game-hud [role=button] { position: relative; min-width: 44px; }
+  html .game-shell .game-hud :is(.game-speeds button, .game-menu-toggle, .game-notices) { min-width: 44px; }
+  .game-hud button::after, .game-hud [role=button]::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+}
+
+/* --- Visible focus on dark and light surfaces (2.4.7, 2.4.11). --- */
+.game-shell :focus-visible, .demo-panel :focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.55); }
+
+/* --- Text size: Ajustos → Mida del text (1.4.4). Each component scales around its own anchor. --- */
+html:not([data-a11y-text='100']) :is(.game-hud, .game-sheet, .game-palette, .game-tabs, .game-tool-hint, .layer-rail, .game-legend,
+  .game-toast, .game-mission, .demo-panel, .mandate-overlay .mandate-scroll) { zoom: var(--ui-text-scale, 1); }
+
+/* --- High contrast: opaque surfaces, pure text colours, 2 px borders (1.4.3, 1.4.11). --- */
+html[data-a11y-contrast] {
+  --ui-glass: #05090b;
+  --ui-line: #ffffff;
+  --ui-text: #ffffff;
+  --ui-muted: #ffffff;
+  --ui-better-text: #b6dcff;
+  --ui-worse-text: #ffc58a;
+}
+html[data-a11y-contrast] .game-shell {
+  --paper: #ffffff; --paper-solid: #ffffff; --surface: #ffffff; --surface-tint: #f2f2f2;
+  --ink: #000000; --muted: #1f1f1f; --line: #000000; --line-strong: #000000;
+}
+html[data-a11y-contrast] :is(.game-hud, .game-tabs, .layer-rail-toggle, .layer-rail-body, .game-legend, .game-toast-notice, .game-palette) {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border: 2px solid #ffffff !important;
+}
+html[data-a11y-contrast] :is(.game-sheet, .game-mission, .demo-panel button) { border: 2px solid #000000 !important; box-shadow: none !important; }
+html[data-a11y-contrast] .game-shell button { border-width: 2px; }
+html[data-a11y-contrast] .world-label { outline: 2px solid #000000; }
+
+/* --- Reduced motion from Ajustos (the system preference is handled in each component). --- */
+html[data-a11y-motion] *, html[data-a11y-motion] *::before, html[data-a11y-motion] *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+html[data-a11y-motion] .game-sheet.is-leaving, html[data-a11y-motion] .cc-celebration { display: none !important; }
+
+/* Zoomed panels keep their on-screen size limits: the side panel stays between the bars and within 40 % on phones. */
+html:not([data-a11y-text='100']) .game-sheet { max-height: calc((100dvh - 136px) / var(--ui-text-scale, 1)); }
+@media (max-width: 900px) {
+  html:not([data-a11y-text='100']) .game-sheet { width: calc(min(300px, 40vw) / var(--ui-text-scale, 1)); }
+}
+@media (max-height: 430px) {
+  html:not([data-a11y-text='100']) .game-sheet { max-height: calc((100dvh - 116px) / var(--ui-text-scale, 1)); }
+}

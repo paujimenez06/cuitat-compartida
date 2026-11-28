@@ -1,6 +1,6 @@
 # Tarea 029 — Accesibilidad WCAG 2.2 AA
 
-**Estado:** Pendiente
+**Estado:** Integrada (hecha por Claude)
 **Ola:** 4 (después de integrar 022–026, 030 y 031: es una pasada sobre **toda** la interfaz). En paralelo solo con la **033**.
 **Carpeta de trabajo:** `~/hackeps/cuitat-029` · **Rama:** `task/029-accesibilitat`
 **Carpetas permitidas:** `frontend/src/ui/` (todo: CSS, atributos ARIA, foco), `frontend/src/ui/panels/SettingsPanel.ts` (nuevo), `frontend/index.html` y `frontend/src/style.css`; tests.
@@ -32,8 +32,36 @@ IPO: **D7**, **H11** (rojo-verde; la 024 ya cambió el mapa: aquí se revisa el 
 
 ---
 
-## Informe de Codex
-_(Rellenar al terminar.)_
+## Informe (hecha por Claude)
+
+### Qué se ha hecho
+- **Auditoría primero:** un script en el navegador recorre la interfaz (reposo, menú, previsión, conflicto, capas, avisos) en 1280 × 720 y 844 × 390 y busca controles sin nombre accesible, objetivos pequeños y texto con contraste insuficiente (fórmula WCAG, mezclando las capas semitransparentes sobre el mapa). Resultado inicial: **0 sin nombre**, 0 < 24 px en PC, **3 contrastes** < 4,5:1 y **toda la barra superior en móvil con 32 px de alto**.
+- **Contraste:** `--ui-accent` #3c8f62 → **#2e7550** (blanco 5,6:1; antes 3,96:1); nuevos `--ui-better-text` #8cc4ee y `--ui-worse-text` #f2b071 para ▲▼ sobre cristal oscuro (≥ 8:1; antes el azul de relleno daba 3,98:1). Re-auditoría: **0 fallos** en los 4 estados y también en modo accesible.
+- **Objetivos táctiles (≤ 900 px):** botones de paneles, cajón, barra de herramientas, columna de capas, ajustes y demo a **44 px**; la barra superior conserva sus 40 px y sus botones tienen 44 px de ancho y una zona táctil invisible de 44 px de alto (`::after`). Comprobado con `elementFromPoint`: todos 44 px. Sin desbordar a 844 ni a 667 px.
+- **Foco:** anillo amarillo de 3 px con halo oscuro, visible sobre cristal y sobre papel; al cerrar un panel el foco vuelve al botón que lo abrió (`PanelHost`).
+- **Ajustos → Accessibilitat** (`ui/settings/`): **Mida del text** 100/115/130 % (escala cada componente con `zoom` y mantiene el panel entre las barras y ≤ 40 % en móvil), **Alt contrast** (superficies opacas, texto blanco/negro puro, bordes de 2 px), **Reduir moviment** (sin animaciones ni transiciones, sin copia de salida, sin monedas ni celebración) y **Mode accessible (1 clic)** que activa los tres. Se guardan en `localStorage` (`cc-a11y`) y se aplican al arrancar. `reducedMotion()` une la preferencia del sistema y la de Ajustos (la usan `PanelHost`, `Celebration` y las monedas de `app.ts`).
+
+### Tabla WCAG 2.2 AA
+
+| Criterio | Cómo se cumple | Cómo se ha comprobado |
+|---|---|---|
+| 1.1.1 Contenido no textual | Botones de icono con `aria-label`; decoración (`aria-hidden`) | Test: ningún botón visible sin nombre en barra, herramientas, menú, ajustes, ayuda, capas, avisos y previsión |
+| 1.3.1 Información y relaciones | Paneles `role=dialog` con nombre; grupos (`role=group`), interruptores (`role=switch`, `aria-checked`) | Revisión de código + tests DOM |
+| 1.4.1 Uso del color | ▲▼, signos +/−, letras R/C/T, leyendas «Pitjor/Millor», icono ⚠ en avisos | Revisión de cada indicador de color |
+| 1.4.3 Contraste mínimo | Tokens recalculados (≥ 4,5:1) | Test de tokens sobre el cristal (mapa claro y oscuro) + auditoría en navegador: 0 fallos |
+| 1.4.4 Cambio de tamaño del texto | Mida del text 115/130 % | Navegador: a 130 % en 1280 × 720 la barra no se desborda y el panel queda entre las barras (`img/029-mode-accessible.jpg`) |
+| 1.4.11 Contraste no textual | Bordes de 2 px y superficies opacas en alto contraste | Navegador |
+| 2.1.1 Teclado | Todo con Tab; atajos de la 027; nada actúa escribiendo | Tests de la 027 + navegador |
+| 2.3.3 / reduce motion | Sistema y Ajustos → sin animaciones | Test (`reducedMotion()`), CSS |
+| 2.4.3 Orden del foco | El foco vuelve al botón que abrió el panel | Test |
+| 2.4.7 / 2.4.11 Foco visible | Anillo de 3 px + halo | Navegador |
+| 2.5.8 Tamaño del objetivo | ≥ 24 px en PC; 44 px en móvil (zona táctil) | Navegador 844 × 390 y 667 × 375 (`img/029-mobil-44px.jpg`) |
+| 4.1.2 Nombre, función, valor | `aria-pressed`, `aria-checked`, `aria-expanded`, `aria-live` (avisos) | Tests DOM |
+
+### Pruebas
+- `npm run build` y `npm test`: **364 tests** (6 nuevos: contraste de los 4 tokens de texto sobre el cristal en mapa claro y oscuro, blanco sobre el acento, ningún botón sin nombre en 6 estados, «Mode accessible» aplica y persiste, datos guardados rotos, el foco vuelve al cerrar).
+- **No se ha pasado Lighthouse/axe** (no están instalados y la herramienta del navegador no los ejecuta); la auditoría propia cubre contraste, nombres y tamaños. Pendiente: una pasada con un lector de pantalla real (VoiceOver/NVDA).
+- Fuera de `ui/`: las animaciones de subida de nivel de `render/buildings.ts` siguen la preferencia del sistema, no la de Ajustos (anotado).
 
 ## Revisión del supervisor
-_(Vacío.)_
+Hecha e integrada por el supervisor.
