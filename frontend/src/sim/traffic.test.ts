@@ -197,7 +197,8 @@ describe('traffic layers and mandate data', () => {
     expect(buildMandateReview(state, 2, 2).start).toEqual(state.happiness.byGroup);
     expect(() => buildMandateReview(state, 8, 2)).toThrow();
   });
-  it('recalculates traffic for 150 buildings on 64 x 48 in under 50 ms', () => {
+  // Timing tests: retried because the full suite runs files in parallel and can slow one run.
+  it('recalculates traffic for 150 buildings on 64 x 48 in under 50 ms', { retry: 2 }, () => {
     const map: MapData = { ...fixture().map, width: 64, height: 48, tiles: Array(64 * 48).fill('grass'),
       initialRoads: [], initialBuildings: [] };
     for (let y = 3; y < 48; y += 4) for (let x = 0; x < 64; x++) map.initialRoads.push({ cell: { x, y }, type: 'carrer', bikeLane: x < 32 });

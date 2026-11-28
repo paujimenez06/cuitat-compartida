@@ -134,6 +134,9 @@ export function computeTargets(map: MapData, state: GameState, period: Franja = 
   const groupPeople = {} as ColectivoScores;
   const profiles = config.colectivos ?? colectivos;
   const festival = festivalGroupDeltas(state, config);
+  // Final balance: taxes above the default cost satisfaction to whoever pays them (and below it, they please).
+  const taxRules = config.balance.land.taxes;
+  const taxPain = (rate: number | undefined) => -((rate ?? taxRules.default) - taxRules.default) * taxRules.happinessPerPoint;
   for (const id of COLECTIVOS) {
     const profile = profiles.find(group => group.id === id);
     if (!profile) throw new Error(`Unknown group: ${id}`);
@@ -141,7 +144,8 @@ export function computeTargets(map: MapData, state: GameState, period: Franja = 
     groupPeople[id] = population[id].reduce((sum, site) => sum + site.people, 0);
     byGroup[id] = groupPeople[id] > 0 ? population[id].reduce((sum, site) =>
       sum + weightedSatisfaction(evaluator.at(site.cell), profile.weights) * site.people, 0) / groupPeople[id] : 50;
-    byGroup[id] = clamp(byGroup[id] + (state.groupModifiers?.[id] ?? 0) + (festival[id] ?? 0));
+    byGroup[id] = clamp(byGroup[id] + (state.groupModifiers?.[id] ?? 0) + (festival[id] ?? 0)
+      + taxPain(id === 'comerciants' ? state.taxes?.commercial : state.taxes?.residential));
   }
   const byProtagonist: Record<string, number> = {};
   const needsByProtagonist: Record<string, NeedWeights> = {};

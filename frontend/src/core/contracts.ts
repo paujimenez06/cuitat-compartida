@@ -622,7 +622,9 @@ export interface ViewAdapter {
 }
 
 export interface BalanceConfig {
-  economy: { initialMoney: number; residentTaxPerSecond: number; commercialTaxPerSecond: number; happinessMultiplierBase: number; happinessMultiplierDivisor: number; refundRatio: number; roadMaintenancePerCellPerSecond: number; busLineMaintenancePerSecond: number };
+  economy: { initialMoney: number; residentTaxPerSecond: number; commercialTaxPerSecond: number; happinessMultiplierBase: number; happinessMultiplierDivisor: number; refundRatio: number; roadMaintenancePerCellPerSecond: number; busLineMaintenancePerSecond: number;
+    /** Final balance: schools, cleaning, police… cost per resident above the starting village. */
+    cityServicesPerResidentPerSecond: number; cityServicesFreeResidents: number };
   time: { daySeconds: number; periods: Franja[]; speeds: Speed[]; autoPause: string[]; weekendDays: number[] };
   ai: { minimumModifier: number; maximumModifier: number; timeoutRealSeconds: number; validationRetries: number; reactionsDebounceRealSeconds: number; feedIntervalRealSeconds: number };
   happiness: { protagonistWeight: number; homeWeight: number; routeWeight: number; smoothingGameSeconds: number; abandonBelow: number; abandonAfterDays: number };
@@ -663,7 +665,11 @@ export interface LandBalance {
   /** A household can pay when income ≥ rent · affordability. */
   affordability: number;
   /** Taxes in %: default, bounds, demand points lost per point above default (gained below). */
-  taxes: { default: number; min: number; max: number; demandPerPoint: number; workTaxPerJobPerSecond: number };
+  taxes: { default: number; min: number; max: number; demandPerPoint: number; workTaxPerJobPerSecond: number;
+    /** Share of a rate change that reaches income (people pay less, evade or move). */
+    incomeElasticity: number;
+    /** Satisfaction lost per point above the default by whoever pays it (residents; comerciants for commercial tax). */
+    happinessPerPoint: number };
   /** Land value needed to reach density 2 and 3; a building drops one level below `value − downgradeMargin`. */
   levelUp: { density2: number; density3: number; downgradeMargin: number; serviceRadius: number };
   /** Households displaced per building that cannot pay, recent displacements that open the rent conflict, group delta per event. */

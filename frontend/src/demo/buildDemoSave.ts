@@ -64,6 +64,8 @@ function levelUp(state: GameState): void {
 }
 
 const TARGET_POPULATION = 520;
+/** Game day 8 = Tuesday 9 May. */
+export const DEMO_START_DAY = 8;
 const MAX_GAME_SECONDS = 60 * 60;
 
 /**
@@ -111,7 +113,8 @@ export function buildDemoSave(): GameState {
   engine.bus.emit('buildingsChanged', { buildings: state.buildings });
 
   // Start the demo on a calm weekday morning, at normal speed, with money to play.
-  state.time = { day: state.time.day + 1, dayOfWeek: (state.time.day + 1) % 7, dayProgress: 0.02, period: 'mati', speed: 1 };
+  // Tuesday 9 May, two days before the Festa Major (11 May): the jury sees the festival coming.
+  state.time = { day: DEMO_START_DAY, dayOfWeek: DEMO_START_DAY % 7, dayProgress: 0.02, period: 'mati', speed: 1 };
   state.money = 8_000;
   state.activeConflicts = [];
   state.incidents = [];

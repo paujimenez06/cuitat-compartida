@@ -39,6 +39,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 015 | [Marxa exploratòria, misiones y deshacer](015-marxa-i-missions.md) | app/missions, app/walk, ui | Integrada (Claude) |
 | 016 | [Catálogo urbano y monumentos](016-cataleg-i-monuments.md) | config/catalog, render/monuments, app/build, ui | Integrada (Claude) |
 | 019 | [Calendario y fiestas de Lleida](019-calendari-i-festes.md) | core, engine/calendar, ui, ai/director, config/events | Integrada (Claude) |
+| final | [Integración, balance y demo](final.md) | balance, demo, docs | Integrada (Claude) |
 | 020 | [Economía: valor del suelo, alquileres, riqueza e impuestos](020-economia.md) | core, engine/land, sim, ui, ai/director, backend | Integrada (Claude) |
 
 Siguientes (tanda 2): 020 economía (valor del suelo, alquileres, salarios, riqueza, impuestos), 019 calendario y fiestas de Lleida, 016 catálogo urbano y monumentos. Tanda 3: 014 ver el alcance e iconos de problema, 015 marxa exploratòria y misiones.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLECTIVOS, type GameState } from '../core/contracts';
-import { deserialize, population, serialize } from '../engine';
+import { deserialize, festivalStatus, formatDate, population, serialize } from '../engine';
 import { DEMO_TERRACE_CELL, buildDemoSave } from './buildDemoSave';
 import { canPlaceItem } from '../engine/grid';
 import { catalog, map } from '../config';
@@ -14,6 +14,10 @@ function expectDemoReady(state: GameState): void {
   const ids = state.protagonists.map(person => person.id);
   for (const id of ['montse', 'jordi', 'pau', 'laia', 'josep', 'amina']) expect(ids).toContain(id);
   expect(state.time.period).toBe('mati');
+  // Final: Tuesday 9 May, the Festa Major in two days.
+  expect(formatDate(state.time.day)).toBe('Dimarts, 9 de maig');
+  expect(festivalStatus(state).next?.id).toBe('festa_major');
+  expect(festivalStatus(state).daysUntil).toBe(2);
   expect(state.time.speed).toBe(1);
   expect(state.activeConflicts).toEqual([]);
   expect(COLECTIVOS.every(id => state.happiness.byGroup[id] >= 40)).toBe(true);

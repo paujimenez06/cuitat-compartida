@@ -2,12 +2,14 @@
   "economy": {
     "initialMoney": 5000,
     "residentTaxPerSecond": 0.03,
-    "commercialTaxPerSecond": 0.5,
+    "commercialTaxPerSecond": 0.3,
     "happinessMultiplierBase": 0.5,
     "happinessMultiplierDivisor": 100,
     "refundRatio": 0.5,
     "roadMaintenancePerCellPerSecond": 0.006,
-    "busLineMaintenancePerSecond": 0.2
+    "busLineMaintenancePerSecond": 0.2,
+    "cityServicesPerResidentPerSecond": 0.028,
+    "cityServicesFreeResidents": 100
   },
   "time": {
     "daySeconds": 240,
@@ -169,7 +171,9 @@
       "min": 0,
       "max": 25,
       "demandPerPoint": 2.5,
-      "workTaxPerJobPerSecond": 0.01
+      "workTaxPerJobPerSecond": 0.01,
+      "incomeElasticity": 0.4,
+      "happinessPerPoint": 0.5
     },
     "levelUp": {
       "density2": 40,

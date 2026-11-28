@@ -24,13 +24,16 @@ export function getEconomy(state: GameState, config: EngineConfig = defaultConfi
   // Task 020: each zone pays its tax rate (default 10 % = the original rates); richer households pay more.
   const land = config.balance.land;
   const taxes = { residential: land.taxes.default, commercial: land.taxes.default, work: land.taxes.default, ...(state.taxes ?? {}) };
-  const ratio = (zone: keyof typeof taxes) => taxes[zone] / land.taxes.default;
+  const ratio = (zone: keyof typeof taxes) => 1 + (taxes[zone] / land.taxes.default - 1) * land.taxes.incomeElasticity;
   let gross = 0;
   // Task 019: during a festival shops sell more and event-only items (stage) earn money.
   const commerce = commerceMultiplier(state, config);
   const eventActive = options.eventActive || festivalStatus(state, config).active !== null;
+  const residents = state.buildings.reduce((sum, building) => sum + building.residents, 0);
   let maintenance = state.roads.length * rates.roadMaintenancePerCellPerSecond
-    + (options.busLineCount ?? 0) * rates.busLineMaintenancePerSecond;
+    + (options.busLineCount ?? 0) * rates.busLineMaintenancePerSecond
+    // A bigger city needs more municipal services: the cost grows with every resident beyond the village.
+    + Math.max(0, residents - rates.cityServicesFreeResidents) * rates.cityServicesPerResidentPerSecond;
   for (const building of state.buildings) {
     if (building.zone === 'residential' || building.zone === 'commercial')
       gross += building.residents * rates.residentTaxPerSecond * ratio('residential') * land.wealthTax[building.wealth ?? 'mitjana'];
