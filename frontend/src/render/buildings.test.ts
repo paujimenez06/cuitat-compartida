@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Building, MapData, PlacedItem, Road } from "../core/contracts";
 import { variantFromUid } from "../engine/city";
 import {
-  archetypeFor, buildingParts, facingOf, heightOf, paletteFor, singleBuildingParts, variantOf,
+  archetypeFor, buildingParts, facingOf, heightOf, paletteFor, singleBuildingParts, variantOf, roofColorFor,
 } from "./buildings";
 import { itemParts } from "./models";
 import { worldX, worldZ } from "./terrain";
@@ -125,5 +125,33 @@ describe("street furniture on the sidewalk (task 013)", () => {
     const pole = parts.find((p) => p.shape === "cylinder")!;
     const glow = parts.find((p) => p.surface === "glow")!;
     expect(glow.z).toBeLessThan(pole.z); // the pool is towards the road centre (north of a south kerb)
+  });
+});
+
+
+describe("zone roof families (task 028)", () => {
+  it("keeps three disjoint colour families while preserving district and variant choices", () => {
+    const families = (["residential", "commercial", "work"] as const).map(zone => new Set(
+      (["historic", "modern"] as const).flatMap(palette =>
+        [0, 2048, 4096].map(variant => roofColorFor(zone, palette, variant)))));
+    for (const family of families) expect(family.size).toBe(6);
+    for (let i = 0; i < families.length; i++) for (let j = i + 1; j < families.length; j++)
+      expect([...families[i]].some(color => families[j].has(color))).toBe(false);
+  });
+
+  it("renders the selected roof in every zone and density, with flat commercial roofs and broad awnings", () => {
+    for (const zone of ["residential", "commercial", "work"] as const)
+      for (const density of [1, 2, 3] as const)
+        for (const cell of [{ x: 1, y: 1 }, { x: 5, y: 5 }]) {
+          const b = building({ zone, density, cell, variant: 2048, facing: "s" });
+          const parts = singleBuildingParts(map, b, []);
+          const roof = parts.filter(part => part.color === roofColorFor(zone, paletteFor(map, cell), 2048));
+          expect(roof.length).toBeGreaterThan(0);
+          expect(roof.every(part => part.y > 0.8)).toBe(true);
+          if (zone === "commercial") {
+            expect(parts.some(part => part.shape === "roof")).toBe(false);
+            expect(parts.some(part => part.z - worldZ(map, cell.y) > 0.5 && part.sx > 0.8 && part.sz >= 0.48)).toBe(true);
+          }
+        }
   });
 });

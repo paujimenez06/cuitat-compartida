@@ -80,10 +80,17 @@ const FACADES: Record<Palette, readonly number[]> = {
   historic: [0xe8cfa2, 0xdcb184, 0xd29a75, 0xeedcb8, 0xc98f6a, 0xe2c08e],
   modern: [0xeef0ec, 0xdfe3e2, 0xcfd6d8, 0xf2ece0, 0xd9d2c4, 0xe6e0d4],
 };
-const ROOFS: Record<Palette, readonly number[]> = {
-  historic: [0xad5e45, 0x9c4f3a, 0xb8694c],
-  modern: [0x7d8b90, 0x6c7a80, 0x9a8f84],
+const ROOFS: Record<ZoneType, Record<Palette, readonly number[]>> = {
+  residential: { historic: [0xad5e45, 0x9c4f3a, 0xb8694c], modern: [0xbd7952, 0xc18b59, 0xb76d49] },
+  commercial: { historic: [0xd4c29d, 0xc6b58e, 0xe0d1b0], modern: [0xc7d4ca, 0xd9e2d7, 0xb9cbc4] },
+  work: { historic: [0x6e787c, 0x7b8589, 0x657379], modern: [0x839398, 0x74878e, 0x8d9c9f] },
 };
+
+/** Roof families stay distinct across districts and all nine archetypes. */
+export function roofColorFor(zone: ZoneType, palette: Palette, variant: number): number {
+  const colors = ROOFS[zone][palette];
+  return colors[bits(variant, 11, colors.length)];
+}
 const AWNINGS = [0xc66049, 0x3f7f8c, 0xd8a23a, 0x6f9a4f, 0xa25a8a, 0x4f6fa8];
 const WORK = [0xa4b5c0, 0x9aa7ad, 0xb6b0a2, 0xa8a196];
 const GLASS = [0x7fa6b8, 0x6f95a6, 0x8fb0ac];
@@ -207,17 +214,18 @@ function archetypeParts(add: Add, archetype: ArchetypeId, look: Look): void {
       add("box", look.facade, 0, h / 2, 0, w, h, d);
       add("box", look.roof, 0, h + 0.04, 0, w + 0.04, 0.08, d + 0.04);
       add("box", look.lit ? 0x9fc7d0 : DARK, 0, 0.32, d / 2 + 0.01, w * 0.78, 0.46, 0.02, 0, look.lit ? "window" : "stone");
-      add("box", look.accent, 0, 0.66, d / 2 + 0.16, w * 0.95, 0.06, 0.32, 0, "stone", 0); // awning
-      add("box", look.accent, 0, 0.6, d / 2 + 0.31, w * 0.95, 0.12, 0.02);
+      add("box", look.accent, 0, 0.66, d / 2 + 0.16, w * 1.08, 0.08, 0.48, 0, "stone", 0); // awning
+      add("box", look.accent, 0, 0.59, d / 2 + 0.39, w * 1.08, 0.16, 0.02);
       add("box", 0xf1dfbb, 0, 0.8, d / 2 + 0.02, w * 0.6, 0.12, 0.02); // sign
       break;
     }
     case "shop_flats": {
       const w = 0.82, d = 0.8, h = 2.2;
       add("box", look.facade, 0, h / 2, 0, w, h, d);
-      pitchedRoof(add, look, h, w, d);
+      add("box", look.roof, 0, h + 0.04, 0, w + 0.04, 0.08, d + 0.04);
       add("box", look.lit ? 0x9fc7d0 : DARK, 0, 0.32, d / 2 + 0.01, w * 0.8, 0.46, 0.02, 0, look.lit ? "window" : "stone");
-      add("box", look.accent, 0, 0.66, d / 2 + 0.14, w * 0.95, 0.05, 0.28);
+      add("box", look.accent, 0, 0.66, d / 2 + 0.18, w * 1.08, 0.08, 0.48);
+      add("box", look.accent, 0, 0.59, d / 2 + 0.41, w * 1.08, 0.16, 0.02);
       for (const y of [1.15, 1.7]) windowsRow(add, look, y, 3, w * 0.6, d);
       sideWindows(add, look, 1.4, w, d);
       break;
@@ -228,13 +236,15 @@ function archetypeParts(add: Add, archetype: ArchetypeId, look: Look): void {
       add("box", look.roof, 0, h + 0.04, 0, w + 0.03, 0.08, d + 0.03);
       for (const y of [0.4, 1.15, 1.85])
         add("box", look.lit ? 0x9fc7d0 : DARK, 0, y, d / 2 + 0.01, w * 0.86, 0.42, 0.02, 0, look.lit ? "window" : "stone");
+      add("box", look.accent, 0, 0.72, d / 2 + 0.18, w * 1.08, 0.08, 0.48);
+      add("box", look.accent, 0, 0.65, d / 2 + 0.41, w * 1.08, 0.16, 0.02);
       add("box", look.accent, 0, h + 0.32, d * 0.3, w * 0.7, 0.42, 0.06); // big sign on the roof
       break;
     }
     case "workshop": {
       const w = wide ? 0.92 : 0.84, d = 0.78, h = 0.85;
       add("box", look.facade, 0, h / 2, 0, w, h, d);
-      add("box", 0x6e787c, 0, h + 0.04, 0, w + 0.04, 0.08, d + 0.04);
+      add("box", look.roof, 0, h + 0.04, 0, w + 0.04, 0.08, d + 0.04);
       add("box", 0x7d868a, 0, 0.32, d / 2 + 0.01, w * 0.5, 0.6, 0.02); // roller door
       for (let i = 0; i < 4; i++) add("box", 0x6a7377, 0, 0.1 + i * 0.14, d / 2 + 0.02, w * 0.5, 0.015, 0.01);
       windowsRow(add, look, 0.6, 1, 0, d);
@@ -247,7 +257,7 @@ function archetypeParts(add: Add, archetype: ArchetypeId, look: Look): void {
       // Saw-tooth roof: three teeth across the width.
       for (let i = 0; i < 3; i++) {
         const dx = -w / 3 + (w / 3) * i;
-        add("box", 0x7b8589, dx, h + 0.17, 0, w / 3.2, 0.05, d, 0, "stone", 0.75);
+        add("box", look.roof, dx, h + 0.17, 0, w / 3.2, 0.05, d, 0, "stone", 0.75);
         add("box", look.lit ? 0x9fc7d0 : DARK, dx + w / 7.5, h + 0.17, 0, 0.02, 0.3, d * 0.9, 0, look.lit ? "window" : "stone");
       }
       add("box", 0x7d868a, 0, 0.36, d / 2 + 0.01, w * 0.42, 0.68, 0.02);
@@ -263,6 +273,7 @@ function archetypeParts(add: Add, archetype: ArchetypeId, look: Look): void {
         add("box", look.lit ? look.accent : DARK, w / 2 + 0.01, y, 0, 0.02, 0.36, d * 0.9, 0, surface);
         add("box", look.lit ? look.accent : DARK, -w / 2 - 0.01, y, 0, 0.02, 0.36, d * 0.9, 0, surface);
       }
+      add("box", look.roof, 0, h + 0.03, 0, w + 0.04, 0.06, d + 0.04);
       add("box", 0x5d666a, 0, h + 0.15, 0, w * 0.5, 0.3, d * 0.5); // roof plant
       break;
     }
@@ -277,7 +288,7 @@ export function singleBuildingParts(map: MapData, building: Building, roads: rea
   const empty = building.residents <= 0 && building.occupancy <= 0;
   const facadeColors = building.zone === "work" ? WORK : FACADES[palette];
   let facade = facadeColors[bits(variant, 8, facadeColors.length)];
-  let roof = ROOFS[palette][bits(variant, 11, ROOFS[palette].length)];
+  let roof = roofColorFor(building.zone, palette, variant);
   let accent = building.zone === "work" ? GLASS[bits(variant, 13, GLASS.length)] : AWNINGS[bits(variant, 13, AWNINGS.length)];
   if (empty) { facade = faded(facade); roof = faded(roof); accent = faded(accent); }
   const look: Look = { facade, roof, accent, lit: !empty, variant, palette };

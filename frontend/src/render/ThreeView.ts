@@ -31,6 +31,7 @@ import {
   HeatOverlay,
   landmarkParts,
   terrainTexture,
+  repaintTerrainTexture,
   worldX,
   worldZ,
 } from "./terrain";
@@ -56,6 +57,21 @@ class Signal<Args extends unknown[]> {
   clear(): void {
     this.listeners.clear();
   }
+}
+
+/** Local extension until MapData.camera is added to the shared contract. Zoom is magnification. */
+type CameraMap = MapData & { camera?: { target: [number, number]; zoom: number } };
+
+export function cameraStart(map: CameraMap): { target: GridPoint; zoom: number } {
+  const configured = map.camera;
+  if (configured && configured.target.length === 2 && configured.target.every(Number.isFinite)
+      && Number.isFinite(configured.zoom) && configured.zoom > 0)
+    return { target: { x: configured.target[0], y: configured.target[1] }, zoom: configured.zoom };
+  const buildings = map.initialBuildings;
+  const target = buildings.length
+    ? buildings.reduce((sum, { cell }) => ({ x: sum.x + cell.x / buildings.length, y: sum.y + cell.y / buildings.length }), { x: 0, y: 0 })
+    : { x: (map.width - 1) / 2, y: (map.height - 1) / 2 };
+  return { target, zoom: 1 };
 }
 
 /** Three.js adapter. The harness/engine supplies every object and numerical layer. */
@@ -89,6 +105,8 @@ export class ThreeView implements ViewAdapter {
   private zonesMaterial!: THREE.MeshLambertMaterial;
   private ring!: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private roads: readonly Road[] = [];
+  private zones: readonly Zone[] = [];
+  private terrainDirty = false;
   private markers: readonly ProtagonistMarker[] = [];
   private readonly buildingHeights = new Map<string, number>();
   private buildings: readonly Building[] = [];
@@ -103,7 +121,7 @@ export class ThreeView implements ViewAdapter {
   private width = 1;
   private height = 1;
   private readonly skyDay = new THREE.Color(0xcfe3e8);
-  private readonly skyNight = new THREE.Color(0x142539);
+  private readonly skyNight = new THREE.Color(0x526a86);
   private readonly sky = new THREE.Color();
   private readonly offset = new THREE.Vector3();
   private readonly cellTap = new Signal<[Cell]>();
@@ -125,9 +143,12 @@ export class ThreeView implements ViewAdapter {
     container.append(this.renderer.domElement);
     const size = Math.max(map.width / 64, map.height / 48);
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220 * size);
-    this.camera.position.set(-15 * size, 43 * size, 43 * size);
+    const start = cameraStart(map);
+    const focus = new THREE.Vector3(worldX(map, start.target.x), 0, worldZ(map, start.target.y));
+    const distance = THREE.MathUtils.clamp(Math.min(38, Math.max(map.width, map.height) * 0.7) / start.zoom, 7, 100 * size);
+    this.camera.position.copy(new THREE.Vector3(-0.18, 0.72, 0.67).normalize().multiplyScalar(distance).add(focus));
     this.controls = new MapControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(-5 * size, 0, 0);
+    this.controls.target.copy(focus);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.12;
     this.controls.minDistance = 7;
@@ -263,6 +284,7 @@ export class ThreeView implements ViewAdapter {
 
   paintRoads(roads: readonly Road[]): void {
     this.roads = roads;
+    this.terrainDirty = true;
     this.layers.roads.draw(roadParts(this.map, roads));
     // Buildings without a saved `facing` turn towards the streets they touch.
     if (this.buildings.length) this.drawBuildings(performance.now());
@@ -278,6 +300,7 @@ export class ThreeView implements ViewAdapter {
     }
     this.densities = new Map(buildings.map((building) => [building.uid, building.density]));
     this.buildings = buildings;
+    this.terrainDirty = true;
     this.drawBuildings(now);
     this.buildingHeights.clear();
     for (const building of buildings)
@@ -297,6 +320,8 @@ export class ThreeView implements ViewAdapter {
     this.layers.buildings.draw(buildingParts(this.map, this.buildings, this.roads, growth));
   }
   paintZones(zones: readonly Zone[]): void {
+    this.zones = zones;
+    this.terrainDirty = true;
     this.layers.zones.draw(zoneParts(this.map, zones));
     this.layers.zones.group.traverse((object) => {
       if (object instanceof THREE.InstancedMesh)
@@ -350,17 +375,20 @@ export class ThreeView implements ViewAdapter {
     this.sky.copy(this.skyNight).lerp(this.skyDay, daylight);
     this.scene.background = this.sky;
     this.scene.fog = new THREE.Fog(this.sky, 100, 210);
-    this.ambient.intensity = 0.65 + daylight * 1.1;
+    this.ambient.intensity = 1.75;
     this.ambient.color
-      .setHex(0x9aafdf)
+      .setHex(0xc2d1ec)
       .lerp(new THREE.Color(0xffffff), daylight);
-    this.sun.intensity = 0.25 + daylight * 1.95;
+    this.sun.intensity = 0.7 + daylight * 1.5;
     this.sun.color.setHex(0x9caddb).lerp(new THREE.Color(0xffefd2), daylight);
     this.sun.position.set(
       Math.cos(phase * Math.PI * 2) * 32,
       18 + daylight * 27,
       20,
     );
+    // A small moonlit fill lifts the terrain without washing out windows or streetlights.
+    this.ground.material.emissive.setHex(0xb4c9da);
+    this.ground.material.emissiveIntensity = night * 0.16;
     this.resources.setNight(night);
     this.river.setDayProgress(progress);
   }
@@ -531,6 +559,11 @@ export class ThreeView implements ViewAdapter {
       worldZ(this.map, cell.y),
     );
   }
+  /** Snapshot for the development performance overlay; no mutable renderer internals escape. */
+  renderInfo(): { calls: number; triangles: number } {
+    const info = this.renderer.info.render;
+    return { calls: info.calls, triangles: info.triangles };
+  }
   setQuality(quality: RenderQuality): void {
     this.renderer.shadowMap.enabled = quality === "high";
     this.renderer.setPixelRatio(
@@ -564,6 +597,12 @@ export class ThreeView implements ViewAdapter {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(this.width, this.height);
   };
+  private refreshTerrain(): void {
+    if (!this.terrainDirty) return;
+    this.terrainDirty = false;
+    repaintTerrainTexture(this.ground.material.map as THREE.CanvasTexture, this.map,
+      [...this.roads.map(entry => entry.cell), ...this.buildings.map(entry => entry.cell), ...this.zones.map(entry => entry.cell)]);
+  }
   private animate = (now: number): void => {
     const dt = this.lastFrame
       ? Math.min(0.05, (now - this.lastFrame) / 1000)
@@ -598,6 +637,7 @@ export class ThreeView implements ViewAdapter {
     );
     this.offset.sub(this.controls.target);
     this.camera.position.sub(this.offset);
+    this.refreshTerrain();
     this.renderer.render(this.scene, this.camera);
     this.overlays.project(this.camera, this.width, this.height);
     this.frame = requestAnimationFrame(this.animate);

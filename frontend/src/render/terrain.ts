@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Heatmap, MapData } from "../core/contracts";
+import type { Cell, Heatmap, MapData } from "../core/contracts";
 import { landmarkParts as buildLandmarkParts } from "./landmarks";
 
 /** GridPoint integers denote cell centres; x maps to world x, y to world z. */
@@ -8,11 +8,102 @@ export const worldX = (map: MapData, x: number): number =>
 export const worldZ = (map: MapData, y: number): number =>
   y + 0.5 - map.height / 2;
 
+export interface OrchardField {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  crop: number;
+  vertical: boolean;
+}
+
+/** Only inhabited districts form the nucleus; future districts remain open farmland. */
+export function orchardFields(map: MapData, occupiedCells: readonly Cell[] = []): OrchardField[] {
+  const key = (x: number, y: number) => y * map.width + x;
+  const occupied = new Set(map.initialBuildings.map(({ cell }) => key(cell.x, cell.y)));
+  const reserved = new Set<number>();
+  for (const district of map.districts) {
+    if (district.cells.some(({ x, y }) => occupied.has(key(x, y))))
+      for (const { x, y } of district.cells) reserved.add(key(x, y));
+  }
+  // A one-cell verge keeps paths and field details clear of streets and occupied cells,
+  // including maps whose logical tile array has not been stamped with initial objects.
+  for (const cell of [...map.initialRoads.map(entry => entry.cell), ...map.initialBuildings.map(entry => entry.cell),
+    ...map.initialItems.map(entry => entry.cell), ...occupiedCells])
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = cell.x + dx, y = cell.y + dy;
+      if (x >= 0 && y >= 0 && x < map.width && y < map.height) reserved.add(key(x, y));
+    }
+  for (const landmark of map.landmarks)
+    for (let y = landmark.cell.y - 1; y <= landmark.cell.y + landmark.size.height; y++)
+      for (let x = landmark.cell.x - 1; x <= landmark.cell.x + landmark.size.width; x++)
+        if (x >= 0 && y >= 0 && x < map.width && y < map.height) reserved.add(key(x, y));
+  const fields: OrchardField[] = [];
+  for (let y = 0; y + 4 <= map.height; y += 4)
+    for (let x = 0; x + 5 <= map.width; x += 5) {
+      let safe = true;
+      for (let dy = 0; dy < 4 && safe; dy++) for (let dx = 0; dx < 5 && safe; dx++)
+        safe = map.tiles[key(x + dx, y + dy)] === "grass" && !reserved.has(key(x + dx, y + dy));
+      if (!safe) continue;
+      // Integer hashing avoids random state and platform-dependent trigonometric noise.
+      const hash = (Math.imul(x + 1, 73856093) ^ Math.imul(y + 1, 19349663)) >>> 0;
+      fields.push({ x, y, width: 5, height: 4, crop: hash % 5, vertical: (hash & 8) !== 0 });
+    }
+  return fields;
+}
+
+const CROPS = [
+  { base: "#d9c77c", row: "rgba(150,120,50,.28)" },
+  { base: "#9fbf62", row: "rgba(70,110,40,.25)" },
+  { base: "#b9a06d", row: "rgba(110,80,40,.30)" },
+  { base: "#c8cf7a", row: "rgba(120,130,50,.25)" },
+  { base: "#86ad55", row: null },
+];
+
+function paintOrchards(ctx: CanvasRenderingContext2D, map: MapData, scale: number, occupiedCells: readonly Cell[]): void {
+  for (const field of orchardFields(map, occupiedCells)) {
+    const crop = CROPS[field.crop];
+    const px = field.x * scale + 2, py = field.y * scale + 2;
+    const w = field.width * scale - 4, h = field.height * scale - 4;
+    ctx.fillStyle = crop.base;
+    ctx.fillRect(px, py, w, h);
+    if (crop.row) {
+      ctx.strokeStyle = crop.row;
+      ctx.lineWidth = 1.2;
+      for (let i = 3; i < (field.vertical ? w : h); i += 5) {
+        ctx.beginPath();
+        if (field.vertical) { ctx.moveTo(px + i, py); ctx.lineTo(px + i, py + h); }
+        else { ctx.moveTo(px, py + i); ctx.lineTo(px + w, py + i); }
+        ctx.stroke();
+      }
+    } else {
+      for (let ty = py + 5; ty < py + h - 2; ty += 8)
+        for (let tx = px + 5; tx < px + w - 2; tx += 8) {
+          ctx.fillStyle = "#5d8c45";
+          ctx.beginPath(); ctx.arc(tx, ty, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+    ctx.fillStyle = "#d7c79c";
+    ctx.fillRect(field.x * scale, (field.y + field.height) * scale - 2, field.width * scale, 2);
+    ctx.fillRect((field.x + field.width) * scale - 2, field.y * scale, 2, field.height * scale);
+  }
+}
+
 export function terrainTexture(map: MapData): THREE.CanvasTexture {
-  const scale = 16;
   const canvas = document.createElement("canvas");
-  canvas.width = map.width * scale;
-  canvas.height = map.height * scale;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  repaintTerrainTexture(texture, map);
+  return texture;
+}
+
+/** Repaint in place so city growth does not leave fields beneath streets and zones. */
+export function repaintTerrainTexture(texture: THREE.CanvasTexture, map: MapData, occupiedCells: readonly Cell[] = []): void {
+  const scale = 16;
+  const canvas = texture.image as HTMLCanvasElement;
+  if (canvas.width !== map.width * scale) canvas.width = map.width * scale;
+  if (canvas.height !== map.height * scale) canvas.height = map.height * scale;
   const ctx = canvas.getContext("2d")!;
   const riverCenter = (y: number): number => {
     const path = map.riverPath;
@@ -42,6 +133,7 @@ export function terrainTexture(map: MapData): THREE.CanvasTexture {
         ctx.fillRect(x * scale + 3, y * scale + 5, scale - 5, 2);
       }
     }
+  paintOrchards(ctx, map, scale, occupiedCells);
   if (map.riverPath.length > 1) {
     const path = map.riverPath;
     const drawRiver = (color: string, width: number): void => {
@@ -66,10 +158,7 @@ export function terrainTexture(map: MapData): THREE.CanvasTexture {
     drawRiver("#4e91b6", 3.75);
     drawRiver("rgba(198,231,234,.24)", 1.2);
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  texture.needsUpdate = true;
 }
 
 /** Delegates landmark geometry to landmarks.ts. */
