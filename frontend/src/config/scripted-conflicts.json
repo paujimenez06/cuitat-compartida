@@ -94,7 +94,7 @@
   {
     "id": "dark_park",
     "title": "Un camí fosc al parc",
-    "description": "Al vespre, aquest tram del parc queda fosc i poc transitat, cosa que genera inseguretat a qui torna sol a casa. Afegir-hi il·luminació i activitat millora el pas nocturn, però massa llum directa pot molestar als habitatges propers.",
+    "description": "Al vespre, aquest tram del parc queda fosc i poc transitat, cosa que genera inseguretat a qui torna sol a casa. Afegir-hi il·luminació i activitat millora el pas nocturn, però massa llum directa pot molestar els habitatges propers.",
     "cell": {
       "x": 22,
       "y": 14
