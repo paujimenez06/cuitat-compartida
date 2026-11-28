@@ -1,0 +1,448 @@
+<title>Lleida en petit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: full-screen 3D map, floating HUD top-left, tool bar bottom-center. Single deliberate look (game screen). */
+:root{
+  --ink:#1f2b2f; --panel:rgba(251,248,241,.93); --line:#d9d1bf; --accent:#c8553d; --accent-ink:#fff;
+  --muted:#5e6c70; --sky:#cfe3e8;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:Inter,system-ui,sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--f-body);overflow:hidden;-webkit-user-select:none;user-select:none}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;touch-action:none}
+.hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;max-width:min(300px,calc(100vw - 24px));
+  box-shadow:0 4px 18px rgba(31,43,47,.12)}
+.hud h1{font-family:var(--f-display);font-size:18px;margin:0 0 2px;letter-spacing:-.01em}
+.hud p{margin:0;font-size:12px;color:var(--muted);line-height:1.4}
+.stats{display:flex;gap:12px;margin-top:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.stats b{font-family:var(--f-display)}
+.bar{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:50%;transform:translateX(-50%);
+  display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:calc(100vw - 24px);
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 4px 18px rgba(31,43,47,.14)}
+.bar .sep{width:1px;background:var(--line);margin:2px 2px}
+button{font:600 13px var(--f-body);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:9px;
+  padding:8px 11px;cursor:pointer;white-space:nowrap}
+button:hover{background:rgba(31,43,47,.06)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+button small{font-weight:400;opacity:.8;margin-left:4px}
+.label{position:fixed;left:0;top:0;pointer-events:none;font:700 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;
+  color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55);white-space:nowrap;transform:translate(-50%,-50%)}
+.label.river{font-style:italic;text-transform:none;letter-spacing:.02em;font-weight:500;color:#e8f4fb}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);
+  background:var(--ink);color:#fff;font-size:13px;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;
+  max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:.95}
+.legend{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12px;display:grid;gap:4px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ramp{height:8px;border-radius:4px;width:120px}
+@media (max-width:640px){.hud p{display:none}.legend{display:none}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+<div id="stage"></div>
+
+<div class="hud">
+  <h1>Lleida en petit</h1>
+  <p>Maqueta 3D de la vista del joc. Arrossega per moure't, pessiga per fer zoom, dos dits (o botó dret) per girar.</p>
+  <div class="stats"><span>💶 <b id="money">5.000</b> €</span><span id="clock">☀️ Dia</span></div>
+</div>
+
+<div class="legend" id="legend">
+  <span><i style="background:#e0a526"></i>Joves</span>
+  <span><i style="background:#7a5ea8"></i>Gent gran</span>
+  <span><i style="background:#2f9e8f"></i>Famílies</span>
+  <span><i style="background:#c8553d"></i>Comerciants</span>
+  <span><i style="background:#3b6fb6"></i>Estudiants</span>
+  <span id="rampRow" hidden><span class="ramp" id="ramp"></span></span>
+</div>
+
+<div class="bar" role="toolbar" aria-label="Eines">
+  <button id="t-nav" aria-pressed="true">✋ Moure</button>
+  <button id="t-road" aria-pressed="false">🛣️ Carrer<small>20 €/cas.</small></button>
+  <button id="t-lamp" aria-pressed="false">💡 Fanal<small>60 €</small></button>
+  <button id="t-tree" aria-pressed="false">🌳 Arbre<small>40 €</small></button>
+  <span class="sep"></span>
+  <button id="l-noise" aria-pressed="false">Soroll</button>
+  <button id="l-light" aria-pressed="false">Llum</button>
+  <span class="sep"></span>
+  <button id="daynight" aria-pressed="false">🌙 Nit</button>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+// ---------- Grid model (what the engine would own) ----------
+const W = 64, H = 48;
+const T = { GRASS:0, WATER:1, ROAD:2, BUILD:3, PARK:4, HILL:5, BRIDGE:6 };
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const riverX = y => 44 - 0.55 * y + 2.2 * Math.sin(y / 5.5);
+const HILL_C = { x: 15, y: 13, r: 5.5 };
+const grid = Array.from({ length: H }, () => new Array(W).fill(T.GRASS));
+const height = Array.from({ length: H }, () => new Array(W).fill(0));
+const trees = new Set(), lamps = new Set();
+const key = (x, y) => x + ',' + y;
+const inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+const side = (x, y) => (x + 0.5 < riverX(y + 0.5) ? 'centre' : 'cappont');
+const isRoad = (x, y) => inB(x, y) && (grid[y][x] === T.ROAD || grid[y][x] === T.BRIDGE);
+const nearRoad = (x, y) => isRoad(x+1,y) || isRoad(x-1,y) || isRoad(x,y+1) || isRoad(x,y-1);
+
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  if (Math.abs(x + 0.5 - riverX(y + 0.5)) < 1.9) grid[y][x] = T.WATER;
+  else if (Math.hypot(x - HILL_C.x, y - HILL_C.y) < HILL_C.r) grid[y][x] = T.HILL;
+}
+// Straight starting streets
+const centreH = [2, 8, 20, 26, 32, 38, 44], capH = [4, 12, 20, 32, 40];
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  if (grid[y][x] !== T.GRASS) continue;
+  const s = side(x, y);
+  if (s === 'centre' && (centreH.includes(y) || x % 6 === 2)) grid[y][x] = T.ROAD;
+  if (s === 'cappont' && (capH.includes(y) || x % 7 === 3)) grid[y][x] = T.ROAD;
+}
+for (const by of [20, 32]) for (let x = 0; x < W; x++) if (grid[by][x] === T.WATER) grid[by][x] = T.BRIDGE;
+// Camps Elisis park (Cappont bank)
+for (let y = 22; y <= 30; y++) for (let x = 0; x < W; x++) {
+  const d = x + 0.5 - riverX(y + 0.5);
+  if (d > 2.2 && d < 10 && grid[y][x] === T.GRASS) grid[y][x] = T.PARK;
+}
+// Buildings along streets, trees elsewhere
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const c = grid[y][x];
+  if (c === T.PARK) { if (rnd() < 0.35) trees.add(key(x, y)); continue; }
+  if (c !== T.GRASS) continue;
+  if (nearRoad(x, y) && rnd() < 0.88) {
+    grid[y][x] = T.BUILD;
+    height[y][x] = side(x, y) === 'centre' ? 0.6 + rnd() * 1.5 : 0.9 + rnd() * 3.2;
+  } else if (rnd() < 0.18) trees.add(key(x, y));
+}
+// Pre-placed lamps on streets (none in the park: it is dark at night)
+const roadCells = () => { const r = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isRoad(x, y)) r.push({ x, y }); return r; };
+roadCells().forEach(c => { if ((c.x * 7 + c.y * 13) % 9 === 0) lamps.add(key(c.x, c.y)); });
+
+// ---------- Three.js view (the swappable render adapter) ----------
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 400);
+camera.position.set(-8, 42, 40);
+const controls = new THREE.MapControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.minDistance = 12; controls.maxDistance = 90; controls.maxPolarAngle = 1.15;
+controls.target.set(-2, 0, 0);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a9a6b, 0.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dc, 0.85);
+sun.position.set(-30, 50, 20); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 40, bottom: -40, near: 1, far: 140 });
+scene.add(sun);
+
+const wx = x => x + 0.5 - W / 2, wz = y => y + 0.5 - H / 2;
+
+// Ground painted from the grid
+const CP = 16, gc = document.createElement('canvas'); gc.width = W * CP; gc.height = H * CP;
+const g = gc.getContext('2d');
+const groundTex = new THREE.CanvasTexture(gc); groundTex.anisotropy = 4;
+const groundMat = new THREE.MeshLambertMaterial({ map: groundTex });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(W, H), groundMat);
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+function paintGround() {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = grid[y][x];
+    g.fillStyle = c === T.PARK ? '#7fb466' : c === T.HILL ? '#c7b98d' : side(x, y) === 'centre' ? '#a8c47f' : '#9fc483';
+    g.fillRect(x * CP, y * CP, CP, CP);
+  }
+  g.strokeStyle = '#3f7fa6'; g.lineWidth = 3.4 * CP; g.lineCap = 'round'; g.beginPath();
+  for (let y = -2; y <= H + 2; y += 0.5) { const px = riverX(y) * CP, py = y * CP; y === -2 ? g.moveTo(px, py) : g.lineTo(px, py); }
+  g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1.2 * CP; g.stroke();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!isRoad(x, y)) continue;
+    g.fillStyle = '#62686d'; g.fillRect(x * CP, y * CP, CP, CP);
+    g.fillStyle = '#e4ddcc';
+    if (!isRoad(x, y - 1)) g.fillRect(x * CP, y * CP, CP, 3);
+    if (!isRoad(x, y + 1)) g.fillRect(x * CP, (y + 1) * CP - 3, CP, 3);
+    if (!isRoad(x - 1, y)) g.fillRect(x * CP, y * CP, 3, CP);
+    if (!isRoad(x + 1, y)) g.fillRect((x + 1) * CP - 3, y * CP, 3, CP);
+  }
+  groundTex.needsUpdate = true;
+}
+
+// Instanced city pieces
+const dummy = new THREE.Object3D(), col = new THREE.Color();
+const boxGeo = new THREE.BoxGeometry(0.82, 1, 0.82); boxGeo.translate(0, 0.5, 0);
+const buildMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const buildings = new THREE.InstancedMesh(boxGeo, buildMat, W * H);
+buildings.castShadow = buildings.receiveShadow = true; scene.add(buildings);
+const roofGeo = new THREE.ConeGeometry(0.62, 0.35, 4); roofGeo.rotateY(Math.PI / 4); roofGeo.translate(0, 0.175, 0);
+const roofMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const roofs = new THREE.InstancedMesh(roofGeo, roofMat, W * H); roofs.castShadow = true; scene.add(roofs);
+const treeGeo = new THREE.ConeGeometry(0.34, 0.95, 6); treeGeo.translate(0, 0.62, 0);
+const treeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const treeMesh = new THREE.InstancedMesh(treeGeo, treeMat, W * H); treeMesh.castShadow = true; scene.add(treeMesh);
+const bridgeGeo = new THREE.BoxGeometry(1.02, 0.22, 1.1); bridgeGeo.translate(0, 0.12, 0);
+const bridgeMat = new THREE.MeshLambertMaterial({ color: 0xbcae95 });
+const bridgeMesh = new THREE.InstancedMesh(bridgeGeo, bridgeMat, W * H); bridgeMesh.castShadow = bridgeMesh.receiveShadow = true; scene.add(bridgeMesh);
+const lampGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.75, 5); lampGeo.translate(0, 0.375, 0);
+const lampMat = new THREE.MeshLambertMaterial({ color: 0x3a4246 });
+const lampMesh = new THREE.InstancedMesh(lampGeo, lampMat, W * H); scene.add(lampMesh);
+const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff2c4 });
+const bulbMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat, W * H); scene.add(bulbMesh);
+const glowTexC = document.createElement('canvas'); glowTexC.width = glowTexC.height = 64;
+{ const gg = glowTexC.getContext('2d'), gr = gg.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,220,140,.85)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64); }
+const glowGeo = new THREE.PlaneGeometry(4.2, 4.2); glowGeo.rotateX(-Math.PI / 2);
+const glowMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowTexC), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+const glowMesh = new THREE.InstancedMesh(glowGeo, glowMat, W * H); glowMesh.renderOrder = 2; scene.add(glowMesh);
+
+const pal = { centre: ['#ead6b0', '#dbb48c', '#cf9f7a', '#efe2c6', '#c98d6b'], cappont: ['#eef0f1', '#cfd8dc', '#b8c4c9', '#f3efe7', '#a9b8c0'] };
+function buildCity() {
+  let nb = 0, nr = 0, nt = 0, nbr = 0, nl = 0;
+  seed = 99;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = grid[y][x];
+    if (c === T.BUILD) {
+      const h = height[y][x], s = side(x, y);
+      dummy.position.set(wx(x), 0, wz(y)); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+      buildings.setMatrixAt(nb, dummy.matrix); buildings.setColorAt(nb, col.set(pal[s][Math.floor(rnd() * 5)])); nb++;
+      if (s === 'centre') {
+        dummy.position.set(wx(x), h, wz(y)); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        roofs.setMatrixAt(nr, dummy.matrix); roofs.setColorAt(nr, col.set(rnd() < .5 ? '#b5573c' : '#a14a33')); nr++;
+      }
+    }
+    if (c === T.BRIDGE) { dummy.position.set(wx(x), 0, wz(y)); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); bridgeMesh.setMatrixAt(nbr++, dummy.matrix); }
+    if (trees.has(key(x, y)) && (c === T.GRASS || c === T.PARK)) {
+      const s = 0.8 + rnd() * 0.5;
+      dummy.position.set(wx(x) + (rnd() - .5) * .3, 0, wz(y) + (rnd() - .5) * .3); dummy.scale.set(s, s, s); dummy.updateMatrix();
+      treeMesh.setMatrixAt(nt, dummy.matrix); treeMesh.setColorAt(nt, col.set(rnd() < .5 ? '#4f8a45' : '#3f7a3c')); nt++;
+    }
+    if (lamps.has(key(x, y))) {
+      const ox = isRoad(x, y) ? 0.42 : 0;
+      const base = isRoad(x, y) && grid[y][x] === T.BRIDGE ? 0.23 : 0;
+      dummy.scale.set(1, 1, 1);
+      dummy.position.set(wx(x) + ox, base, wz(y) + ox); dummy.updateMatrix(); lampMesh.setMatrixAt(nl, dummy.matrix);
+      dummy.position.y = base + 0.78; dummy.updateMatrix(); bulbMesh.setMatrixAt(nl, dummy.matrix);
+      dummy.position.y = 0.05; dummy.updateMatrix(); glowMesh.setMatrixAt(nl, dummy.matrix); nl++;
+    }
+  }
+  buildings.count = nb; roofs.count = nr; treeMesh.count = nt; bridgeMesh.count = nbr;
+  lampMesh.count = bulbMesh.count = glowMesh.count = nl;
+  for (const m of [buildings, roofs, treeMesh, bridgeMesh, lampMesh, bulbMesh, glowMesh]) {
+    m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }
+}
+
+// Seu Vella on its hill
+const stone = new THREE.MeshLambertMaterial({ color: 0xdccba3 });
+const hill = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.8, 2.2, 12), new THREE.MeshLambertMaterial({ color: 0xbfae7c }));
+hill.position.set(wx(HILL_C.x) - 0.5, 1.1, wz(HILL_C.y) - 0.5); hill.castShadow = hill.receiveShadow = true; scene.add(hill);
+const seu = new THREE.Group(); seu.position.set(hill.position.x, 2.2, hill.position.z); scene.add(seu);
+const nave = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.3, 1.3), stone); nave.position.y = 0.65; seu.add(nave);
+const transept = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.3, 2.6), stone); transept.position.set(0.4, 0.65, 0); seu.add(transept);
+const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 3.4, 8), stone); tower.position.set(-1.9, 1.7, 0.6); seu.add(tower);
+const spire = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.5, 8), stone); spire.position.set(-1.9, 3.65, 0.6); seu.add(spire);
+const roofN = new THREE.Mesh(new THREE.ConeGeometry(1.0, 0.6, 4), new THREE.MeshLambertMaterial({ color: 0xa8957a }));
+roofN.rotation.y = Math.PI / 4; roofN.scale.set(1.9, 1, 0.75); roofN.position.y = 1.6; seu.add(roofN);
+seu.traverse(o => { if (o.isMesh) o.castShadow = true; });
+
+// Heat-map overlay
+const hc = document.createElement('canvas'); hc.width = W; hc.height = H;
+const hctx = hc.getContext('2d');
+const heatTex = new THREE.CanvasTexture(hc); heatTex.magFilter = THREE.LinearFilter;
+const heat = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: heatTex, transparent: true, opacity: 0.72, depthWrite: false }));
+heat.rotation.x = -Math.PI / 2; heat.position.y = 0.06; heat.visible = false; heat.renderOrder = 3; scene.add(heat);
+let layer = null;
+const ramps = {
+  noise: [[0, [80, 170, 110]], [45, [235, 205, 80]], [100, [200, 60, 50]]],
+  light: [[0, [20, 30, 80]], [45, [90, 90, 160]], [100, [255, 225, 120]]],
+};
+const rampCss = k => 'linear-gradient(90deg,' + ramps[k].map(([p, c]) => `rgb(${c}) ${p}%`).join(',') + ')';
+function sample(r, v) { for (let i = 1; i < r.length; i++) if (v <= r[i][0]) { const [a, ca] = r[i - 1], [b, cb] = r[i], t = (v - a) / (b - a); return ca.map((c, j) => c + (cb[j] - c) * t); } return r[r.length - 1][1]; }
+function computeLayer(k) {
+  const v = new Float32Array(W * H).fill(k === 'noise' ? 4 : 6);
+  const add = (cx, cy, amt, rad) => { for (let y = Math.max(0, cy - rad); y <= Math.min(H - 1, cy + rad); y++) for (let x = Math.max(0, cx - rad); x <= Math.min(W - 1, cx + rad); x++) { const d = Math.hypot(x - cx, y - cy); if (d <= rad) v[y * W + x] += amt * (1 - d / (rad + 1)); } };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (k === 'noise' && isRoad(x, y)) add(x, y, 9, 2);
+    if (k === 'light' && lamps.has(key(x, y))) add(x, y, 70, 3);
+  }
+  return v;
+}
+function paintHeat() {
+  if (!layer) { heat.visible = false; return; }
+  const v = computeLayer(layer), img = hctx.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) { const c = sample(ramps[layer], Math.min(100, v[i])); img.data.set([c[0], c[1], c[2], 200], i * 4); }
+  hctx.putImageData(img, 0, 0); heatTex.needsUpdate = true; heat.visible = true;
+}
+
+// Citizens walking on streets
+const groups = ['#e0a526', '#7a5ea8', '#2f9e8f', '#c8553d', '#3b6fb6'];
+const citGeo = new THREE.CylinderGeometry(0.1, 0.13, 0.42, 6); citGeo.translate(0, 0.21, 0);
+const NC = 90, citMesh = new THREE.InstancedMesh(citGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), NC);
+citMesh.castShadow = true; scene.add(citMesh);
+let roads = roadCells();
+const cits = [];
+for (let i = 0; i < NC; i++) {
+  const c = roads[Math.floor(rnd() * roads.length)];
+  cits.push({ from: c, to: c, t: 1, off: (rnd() - .5) * .5, speed: 0.9 + rnd() * 0.8, prev: null });
+  citMesh.setColorAt(i, col.set(groups[i % groups.length]));
+}
+function stepCitizen(c) {
+  const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: c.to.x + dx, y: c.to.y + dy })).filter(p => isRoad(p.x, p.y));
+  const fwd = n.filter(p => !c.prev || p.x !== c.prev.x || p.y !== c.prev.y);
+  const opts = fwd.length ? fwd : n;
+  c.prev = c.from; c.from = c.to; c.to = opts.length ? opts[Math.floor(Math.random() * opts.length)] : c.to; c.t = 0;
+}
+
+// ---------- Interaction ----------
+let tool = 'nav', money = 5000, night = false;
+const $ = id => document.getElementById(id);
+const toastEl = $('toast'); let toastT;
+const toast = msg => { toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2400); };
+const setMoney = d => { money += d; $('money').textContent = money.toLocaleString('ca-ES'); };
+const tools = ['nav', 'road', 'lamp', 'tree'];
+tools.forEach(t => $('t-' + t).addEventListener('click', () => {
+  tool = t; tools.forEach(o => $('t-' + o).setAttribute('aria-pressed', String(o === t)));
+  controls.enableRotate = true;
+  if (t === 'road') toast('Arrossega en línia recta per traçar un carrer');
+  if (t === 'lamp' || t === 'tree') toast('Toca una casella al costat d’un carrer');
+}));
+['noise', 'light'].forEach(k => $('l-' + k).addEventListener('click', () => {
+  layer = layer === k ? null : k;
+  $('l-noise').setAttribute('aria-pressed', String(layer === 'noise')); $('l-light').setAttribute('aria-pressed', String(layer === 'light'));
+  $('rampRow').hidden = !layer; if (layer) $('ramp').style.background = rampCss(layer);
+  paintHeat();
+  if (layer === 'light') toast('El parc dels Camps Elisis queda fosc: hi falta llum');
+}));
+$('daynight').addEventListener('click', () => {
+  night = !night; $('daynight').setAttribute('aria-pressed', String(night));
+  $('daynight').textContent = night ? '☀️ Dia' : '🌙 Nit'; $('clock').textContent = night ? '🌙 Nit' : '☀️ Dia';
+  applyLighting();
+});
+function applyLighting() {
+  const sky = new THREE.Color(night ? 0x0d1828 : 0xcfe3e8);
+  scene.background = sky; scene.fog = new THREE.Fog(sky, 70, 150);
+  hemi.intensity = night ? 0.28 : 0.75; hemi.color.set(night ? 0x8fa8d8 : 0xffffff);
+  sun.intensity = night ? 0.18 : 0.85; sun.color.set(night ? 0x9fb4ff : 0xfff1dc);
+  glowMat.opacity = night ? 1 : 0; bulbMat.color.set(night ? 0xffe9a8 : 0xd8d8d0);
+}
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+function cellAt(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (!ray.ray.intersectPlane(plane, hit)) return null;
+  const x = Math.floor(hit.x + W / 2), y = Math.floor(hit.z + H / 2);
+  return inB(x, y) ? { x, y } : null;
+}
+const prevGeo = new THREE.PlaneGeometry(0.96, 0.96); prevGeo.rotateX(-Math.PI / 2);
+const prevMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false });
+const preview = new THREE.InstancedMesh(prevGeo, prevMat, 128); preview.count = 0; preview.renderOrder = 4; scene.add(preview);
+function lineCells(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, out = [];
+  if (Math.abs(dx) >= Math.abs(dy)) { const s = Math.sign(dx) || 1; for (let i = 0; i <= Math.abs(dx); i++) out.push({ x: a.x + i * s, y: a.y }); }
+  else { const s = Math.sign(dy); for (let i = 0; i <= Math.abs(dy); i++) out.push({ x: a.x, y: a.y + i * s }); }
+  return out.slice(0, 128);
+}
+const cellCost = c => isRoad(c.x, c.y) ? 0 : grid[c.y][c.x] === T.WATER ? 150 : 20;
+function showPreview(cells) {
+  const blocked = cells.some(c => grid[c.y][c.x] === T.HILL);
+  cells.forEach((c, i) => { dummy.position.set(wx(c.x), 0.08, wz(c.y)); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); preview.setMatrixAt(i, dummy.matrix); });
+  preview.count = cells.length; preview.instanceMatrix.needsUpdate = true;
+  prevMat.color.set(blocked ? 0xd23b2b : 0xf0b429);
+  const cost = cells.reduce((s, c) => s + cellCost(c), 0);
+  toast(blocked ? 'No es pot travessar el turó de la Seu Vella' : `Carrer: ${cells.length} caselles · ${cost} €${cells.some(c => grid[c.y][c.x] === T.WATER) ? ' (inclou pont)' : ''}`);
+  return { blocked, cost };
+}
+let drag = null, down = null;
+renderer.domElement.addEventListener('pointerdown', ev => {
+  down = { x: ev.clientX, y: ev.clientY };
+  if (tool === 'road' && ev.isPrimary) {
+    const c = cellAt(ev); if (!c) return;
+    controls.enabled = false; drag = { a: c, cells: [c] }; showPreview(drag.cells);
+  }
+});
+renderer.domElement.addEventListener('pointermove', ev => {
+  if (!drag) return; const c = cellAt(ev); if (!c) return;
+  drag.cells = lineCells(drag.a, c); drag.info = showPreview(drag.cells);
+});
+window.addEventListener('pointerup', ev => {
+  if (drag) {
+    const info = drag.info || showPreview(drag.cells);
+    preview.count = 0; controls.enabled = true;
+    if (!info.blocked && drag.cells.length > 1) {
+      if (info.cost > money) toast('No hi ha prou diners');
+      else {
+        drag.cells.forEach(c => { const t = grid[c.y][c.x]; if (t === T.WATER) grid[c.y][c.x] = T.BRIDGE; else if (t !== T.BRIDGE) { grid[c.y][c.x] = T.ROAD; trees.delete(key(c.x, c.y)); } });
+        setMoney(-info.cost); refresh(); toast(`Carrer construït (−${info.cost} €)`);
+      }
+    }
+    drag = null; return;
+  }
+  if (!down || Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6) return;
+  if (tool !== 'lamp' && tool !== 'tree') return;
+  const c = cellAt(ev); if (!c) return;
+  const t = grid[c.y][c.x], k = key(c.x, c.y), price = tool === 'lamp' ? 60 : 40;
+  const okCell = tool === 'lamp' ? (isRoad(c.x, c.y) || ((t === T.GRASS || t === T.PARK) && nearRoad(c.x, c.y))) : ((t === T.GRASS || t === T.PARK) && nearRoad(c.x, c.y));
+  if (!okCell) { toast('Ha d’estar en una casella lliure al costat d’un carrer'); return; }
+  if ((tool === 'lamp' ? lamps : trees).has(k)) { toast('Aquí ja n’hi ha'); return; }
+  if (money < price) { toast('No hi ha prou diners'); return; }
+  (tool === 'lamp' ? lamps : trees).add(k); setMoney(-price); refresh();
+  toast(tool === 'lamp' ? 'Fanal col·locat: +llum de nit' : 'Arbre plantat: +ombra, −soroll');
+});
+function refresh() { paintGround(); buildCity(); roads = roadCells(); paintHeat(); }
+
+// Labels
+const labels = [
+  { t: 'Centre Històric', x: 26, y: 24 }, { t: 'Seu Vella', x: HILL_C.x, y: HILL_C.y - 7.5, h: 3 },
+  { t: 'Cappont', x: 50, y: 36 }, { t: 'Camps Elisis', x: 34, y: 26 }, { t: 'Riu Segre', x: riverX(8) , y: 8, cls: 'river' },
+].map(l => { const el = document.createElement('div'); el.className = 'label' + (l.cls ? ' ' + l.cls : ''); el.textContent = l.t; document.body.appendChild(el); return { ...l, el }; });
+const tmpV = new THREE.Vector3();
+function placeLabels() {
+  const r = renderer.domElement.getBoundingClientRect();
+  labels.forEach(l => {
+    tmpV.set(l.x - W / 2, l.h || 0.5, l.y - H / 2).project(camera);
+    const vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1;
+    l.el.hidden = !vis;
+    if (vis) l.el.style.transform = `translate(${(tmpV.x + 1) / 2 * r.width}px,${(1 - tmpV.y) / 2 * r.height}px) translate(-50%,-50%)`;
+  });
+}
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+refresh(); applyLighting();
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!reduce) cits.forEach((c, i) => {
+    c.t += dt * c.speed; if (c.t >= 1) stepCitizen(c);
+    const x = c.from.x + (c.to.x - c.from.x) * c.t, y = c.from.y + (c.to.y - c.from.y) * c.t;
+    const onBridge = grid[Math.round(y)]?.[Math.round(x)] === T.BRIDGE;
+    dummy.position.set(wx(x) + c.off, onBridge ? 0.23 : 0, wz(y) + c.off); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    citMesh.setMatrixAt(i, dummy.matrix);
+  });
+  else if (!loop.done) { cits.forEach((c, i) => { dummy.position.set(wx(c.to.x) + c.off, 0, wz(c.to.y) + c.off); dummy.updateMatrix(); citMesh.setMatrixAt(i, dummy.matrix); }); loop.done = true; }
+  citMesh.instanceMatrix.needsUpdate = true;
+  controls.update(); renderer.render(scene, camera); placeLabels();
+  requestAnimationFrame(loop);
+}
+citMesh.instanceColor.needsUpdate = true;
+requestAnimationFrame(loop);
+})();
+</script>
