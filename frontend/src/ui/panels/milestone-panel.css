@@ -1,0 +1,11 @@
+.game-milestone-summary { padding:12px; border:1px solid var(--ui-line); border-radius:var(--ui-radius); background:rgba(255,255,255,.04); }
+.game-milestone-summary h3 { margin:0; font:600 17px var(--ui-font-title); }
+.game-milestone-summary p { margin:8px 0; }
+.game-milestone-summary progress { width:100%; height:6px; accent-color:var(--ui-accent); }
+.game-milestone-summary .game-milestone-blocked { color:var(--ui-worse); }
+.game-milestone-summary .game-milestone-ready { color:var(--ui-better); }
+.game-milestone-list { margin:16px 0 0; padding:0 0 0 20px; }
+.game-milestone-list li { padding:8px; border-left:2px solid transparent; }
+.game-milestone-list li[aria-current] { border-color:var(--ui-accent); background:rgba(60,143,98,.12); }
+.game-milestone-list h3 { margin:0; font-size:13px; }
+.game-milestone-list p { margin:6px 0; color:var(--ui-muted); }

@@ -6,7 +6,9 @@ import type { EventBus } from '../core/events';
 import './common';
 import './layout/shell.css';
 import { StatusBar } from './hud/StatusBar';
-import { PanelTabs } from './hud/PanelTabs';
+import { MenuPanel } from './panels/MenuPanel';
+import { NoticesPanel } from './panels/NoticesPanel';
+import { MilestonePanel } from './panels/MilestonePanel';
 import { Shell } from './layout/Shell';
 import { Legend } from './layers/Legend';
 import { LayerRail } from './layers/LayerRail';
@@ -39,16 +41,16 @@ export class GameUI {
   private readonly abort=new AbortController();
   private readonly cleanups:Array<()=>void>=[];
   private readonly status:StatusBar;
+  private readonly menu:MenuPanel;
+  private readonly notices=new NoticesPanel();
+  private readonly milestones:MilestonePanel;
   private readonly toolbar:Toolbar;
   private readonly drawer:AssetDrawer;
   private readonly panels:PanelHost;
   private readonly legend=new Legend();
   private readonly layers:LayerRail;
   private readonly mission=new MissionCardView();
-  private readonly toasts=new Toasts(4000,()=>{
-    // TODO(022): this.showNotices()
-    this.actions.cancel();this.city.show(this.ctx,'conflicts','Conflictes');
-  });
+  private readonly toasts=new Toasts(4000,()=>this.showNotices());
   private readonly protagonist=new ProtagonistPanel();
   private readonly festival=new FestivalPanel();
   private readonly city=new CityPanel();
@@ -64,8 +66,10 @@ export class GameUI {
     const signal=this.abort.signal;
     this.ctx={actions,state:()=>this.state,open:(kind,title,options)=>this.openPanel(kind,title,options),
       onClose:cleanup=>this.panels.onClose(cleanup),closePanels:()=>this.closePanels(),hideToolHint:()=>this.toolbar.hideHint()};
+    this.milestones=new MilestonePanel(catalog,policies);
+    this.menu=new MenuPanel(bus,{indicators:()=>this.city.show(this.ctx,'indicators','Indicadors de la ciutat'),milestones:()=>this.milestones.show(this.ctx),reset:()=>showReset(this.ctx),aiHelp:()=>this.showAiHelp()});
     this.status=new StatusBar(bus,{speed:speed=>actions.speed(speed),showTaxes:()=>this.showTaxes(),showFestival:()=>this.showFestival(),
-      happinessOpened:()=>{this.closePanel();this.drawer.hide();}},signal);
+      happinessOpened:()=>{this.closePanel();this.drawer.hide();},showMenu:()=>this.menu.show(this.ctx),showNotices:()=>this.showNotices(),showMilestones:()=>this.milestones.show(this.ctx)},signal);
     this.toolbar=new Toolbar({
       category:id=>{actions.cancel();this.closePanels();this.category=this.category===id?null:id;this.renderPalette();},
       move:()=>actions.cancel(),undo:()=>actions.undo?.(),walk:()=>actions.walk?.(),
@@ -74,9 +78,8 @@ export class GameUI {
     this.drawer=new AssetDrawer(bus,catalog,policies,{policy:id=>actions.policy(id),notify:text=>this.notify(text)});
     this.panels=new PanelHost(()=>{actions.cancel();this.closePanels();});
     this.layers=new LayerRail(bus,()=>this.toggleLayers());
-    const tabs=new PanelTabs((kind,label)=>{actions.cancel();if(kind==='layers')this.showLayers();else this.city.show(this.ctx,kind,label);});
     // Same DOM (and stacking) order as before the split.
-    this.shell.mount('top',this.status.root,this.toolbar.utilities,tabs.root);
+    this.shell.mount('top',this.status.root,this.toolbar.utilities);
     this.shell.mount('left',this.layers.root,this.legend.root);
     this.shell.mount('overlay',this.mission.root);
     this.shell.mount('bottom',this.drawer.root,this.toolbar.tabs,this.toolbar.hint);
@@ -87,6 +90,7 @@ export class GameUI {
     // Task 031: any "Com funciona la IA →" link (cards, feed, assembly) opens the explanation page.
     window.addEventListener(AI_HELP_EVENT,()=>this.showAiHelp(),{signal});
     this.cleanups.push(()=>this.layers.destroy());
+    this.cleanups.push(bus.on('feedPosted',()=>this.notices.invalidate()));
     this.cleanups.push(bus.on('toolSelected',({itemId})=>{this.toolId=itemId;this.closePanels();this.drawer.root.hidden=Boolean(itemId);this.toolbar.hint.hidden=!itemId;
       this.toolbar.hint.textContent=itemId?this.toolHintFor(itemId):'';this.renderPalette();}));
   }
@@ -95,6 +99,9 @@ export class GameUI {
     this.state=state;
     this.layers.update(state);
     this.status.update(state,economy,gameSeconds,demand);
+    this.menu.refresh(this.ctx,this.panels.current()==='menu');
+    this.milestones.refresh(this.ctx,this.panels.current()==='milestones');
+    this.notices.refresh(this.ctx,this.panels.current()==='notices');
     this.festival.refresh(this.ctx,state,this.panels.current()==='festival');
     this.root.classList.toggle('is-night',state.time.period==='nit'||state.time.period==='matinada');
     if(this.panels.current()==='indicators')this.city.update(state);
@@ -102,8 +109,10 @@ export class GameUI {
     const signature=state.milestone+state.activePolicies.map(p=>p.id).join(',')+state.busLines.map(line=>line.id).join(',');
     if(signature!==this.paletteSignature){this.paletteSignature=signature;this.renderPalette();}
   }
+  /** Open the notices hub (also used by conflict toasts, task 026). */
+  showNotices():void{this.actions.cancel();this.notices.show(this.ctx);}
   setToolHint(text:string):void{this.toolbar.setHint(text);}
-  setQuality(low:boolean):void{this.toolbar.setQuality(low);}
+  setQuality(low:boolean):void{this.toolbar.setQuality(low);this.menu.setQuality(low);}
   notify(text:string, options?:NoticeOptions):void{this.toasts.push(text,options);}
   closePanel():void{this.panels.close();}
   closePanels():void{this.status.collapse();this.closePanel();}
@@ -125,7 +134,7 @@ export class GameUI {
   /** Task 031 (JURAT E1): "Com funciona la IA" (Ajuda in the ☰ menu, and every "Per què?"). */
   showAiHelp():void{const {body}=this.openPanel('ai-help','Com funciona la IA',{icon:'✦',subtitle:'Transparència'});this.toolbar.hideHint();fillAiHelp(body);}
   /** Let the game fill the Conflictes / La Xarxa panels (convivencia, task 008). */
-  setPanelProvider(kind:string,fill:(body:HTMLElement)=>void):void{this.city.setProvider(kind,fill);}
+  setPanelProvider(kind:string,fill:(body:HTMLElement)=>void):void{this.city.setProvider(kind,fill);this.notices.setProvider(kind,fill);}
   /** Open the side panel with custom content (conflict, incident and petition cards). */
   openCustomSheet(title:string,kind:string,fill:(body:HTMLElement)=>void):void{const {body}=this.openPanel(kind,title);this.toolbar.hideHint();fill(body);}
   setLegend(title:string|null,inverted=false):void{this.legend.set(title,inverted);}

@@ -1,0 +1,2 @@
+.game-notices-section + .game-notices-section { margin-top:18px; padding-top:14px; border-top:1px solid var(--ui-line); }
+.game-notices-section > h3 { margin:0 0 10px; font:600 14px var(--ui-font-title); color:var(--ui-text); }
