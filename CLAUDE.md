@@ -28,9 +28,10 @@ frontend/
   public/assets/
 backend/
   app/main.py
-  app/routes/      → /api/reactions, /api/director, /api/director/resolve, /api/assembly, /api/feed
+  app/routes/      → /api/reactions, /api/director, /api/director/resolve, /api/assembly, /api/feed,
+                     /api/chronicle (balance del mandato), /api/walk (marxa exploratòria)
   app/schemas.py   → modelos Pydantic (espejo de frontend/src/core/contracts.ts)
-  app/prompts/     → un archivo de prompt por rol
+  app/prompts/     → un archivo de prompt por rol + _tone.md (guía de tono común) + _glossary.md
   app/demo/        → respuestas grabadas para el modo demo
 ```
 
@@ -45,6 +46,9 @@ backend/
    personas y vehículos solo circulan por calles. El tráfico se calcula de forma estadística en `sim`; lo que se dibuja es solo una muestra.
    Todo lo que calcula el motor avanza en tiempo de juego (afectado por la velocidad); las llamadas a la IA se limitan en tiempo real.
 6. Todas las respuestas de IA son JSON validado. Si la validación falla: un reintento y luego respuesta de respaldo.
+   Timeout de 8 s por llamada → respaldo. Las asambleas usan una sola llamada por turno para todos los vecinos, en streaming.
+   Todos los prompts incluyen `_tone.md`: catalán natural, sin estereotipos, ningún colectivo es "el problema", ningún barrio real es conflictivo.
+   Prioridad: lo que pide el reto (GDD sección 21, nivel MVP) va antes que el tráfico, los buses o el pulido visual.
 7. La API key solo existe en el backend, en `backend/.env`. Nunca en el frontend ni en git.
 8. Haz commits pequeños y frecuentes con mensajes claros: `engine: add income per second`.
 9. Antes de cada commit, el proyecto tiene que arrancar sin errores (`npm run build` en frontend, `pytest` en backend si hay tests).
