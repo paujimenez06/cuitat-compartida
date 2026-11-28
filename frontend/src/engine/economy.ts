@@ -46,7 +46,7 @@ function record(state: GameState, kind: string, summary: string): void {
 }
 
 /** Only financial/catalog validation. The caller owns grid and unlock validation. */
-export function buyRoad(state: GameState, itemId: string, cells: readonly Cell[], config: EngineConfig = defaultConfig): Road[] | null {
+export function buyRoad(state: GameState, itemId: string, cells: readonly Cell[], config: EngineConfig = defaultConfig, bridgeCells: readonly Cell[] = []): Road[] | null {
   const item = config.catalog.find(item => item.id === itemId && item.roadType !== null);
   if (!item) return null;
   // Charge only for new cells: dragging across existing streets (or repeating a cell) must not duplicate roads.
@@ -58,9 +58,14 @@ export function buyRoad(state: GameState, itemId: string, cells: readonly Cell[]
     taken.add(key);
     fresh.push(cell);
   }
-  if (!fresh.length || state.money < item.cost * fresh.length) return null;
+  const bridges = new Set(bridgeCells.map(cell => `${cell.x},${cell.y}`));
+  const bridge = config.catalog.find(entry => entry.id === 'bridge');
+  if (fresh.some(cell => bridges.has(`${cell.x},${cell.y}`)) && !bridge) return null;
+  const cost = fresh.reduce((sum, cell) => sum +
+    (bridges.has(`${cell.x},${cell.y}`) ? bridge!.cost : item.cost), 0);
+  if (!fresh.length || state.money < cost) return null;
   const roads: Road[] = fresh.map(cell => ({ cell: { ...cell }, type: item.roadType!, bikeLane: item.bikeLane }));
-  state.money -= item.cost * fresh.length;
+  state.money -= cost;
   state.roads.push(...roads);
   record(state, 'buyRoad', `Construcció: ${item.name} (${fresh.length})`);
   return roads;

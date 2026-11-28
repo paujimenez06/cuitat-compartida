@@ -1,0 +1,227 @@
+import type { Building, CatalogCategory, CatalogItem, GameState, LayerId, NeedWeights, Perspective, Policy, Speed } from '../core/contracts';
+import { EventBus } from '../core/events';
+import { HappinessBar } from './HappinessBar';
+import { IndicatorsPanel } from './IndicatorsPanel';
+import { ProtagonistCard } from './ProtagonistCard';
+import { ForecastBadge, type ForecastBadgeData } from './ForecastBadge';
+import { element, meter } from './common';
+import { GROUP_LABELS } from './labels';
+import './game.css';
+
+const CATEGORIES: Array<[CatalogCategory, string]> = [['roads','Carrers'],['zones','Zones'],['services','Serveis'],['furniture','Mobiliari'],['transport','Transport'],['policies','Polítiques']];
+const MILESTONES = ['poble','vila','ciutat_petita','ciutat','capital'];
+const MILESTONE_NAMES = ['Poble','Vila','Ciutat petita','Ciutat','Capital'];
+export const LAYER_NAMES: Record<LayerId,string> = {noise:'Soroll',light:'Llum',activity:'Activitat',cleanliness:'Neteja',accessibility:'Accessibilitat',traffic:'Trànsit'};
+const PERIOD_NAMES = {mati:'Matí',tarda:'Tarda',nit:'Nit',matinada:'Matinada'};
+const DAYS = ['Dilluns','Dimarts','Dimecres','Dijous','Divendres','Dissabte','Diumenge'];
+const ICONS: Record<string,string> = {carrer:'━',avinguda:'═',vianants:'♟',bike_lane:'♧',residential:'⌂',commercial:'▥',work:'▤',bench:'▰',backrest_bench:'▰',streetlight:'☼',bin:'♜',tree:'♠',small_park:'♣',bus_stop:'▣',ramp:'◩',public_toilet:'WC',terrace:'☕',playground:'⚑',fountain:'♒',school:'⌂',market:'▥',dog_park:'♧',scooter_parking:'▥',bridge:'⌒',purple_point:'●',civic_center:'⌂',skatepark:'⌁',event_stage:'♫'};
+export const money = (value:number):string => `${value.toLocaleString('ca-ES',{maximumFractionDigits:0})} €`;
+function button(label:string, className = '', action?:()=>void):HTMLButtonElement {
+  const node=element('button',className,label); node.type='button';
+  if (action) node.addEventListener('click',action);
+  return node;
+}
+export interface UIActions {
+  speed(speed:Speed):void;
+  save():void;
+  reset():void;
+  quality():void;
+  cancel():void;
+  policy(id:string):void;
+}
+export interface DecisionPreview {
+  title:string;
+  detail:string;
+  reason:string|null;
+  forecast:ForecastBadgeData;
+  confirm():void;
+}
+
+/** DOM-only shell: engine commands and data are supplied by the app composition root. */
+export class GameUI {
+  readonly root=element('div','game-shell');
+  private readonly hud=element('header','game-hud');
+  private readonly balance=element('strong');
+  private readonly income=element('small');
+  private readonly population=element('strong');
+  private readonly milestone=element('small');
+  private readonly clock=element('span','game-clock');
+  private readonly skip=button('Avançar fins a la nit','game-skip');
+  private readonly toolHint=element('div','game-tool-hint');
+  private readonly palette=element('div','game-palette');
+  private readonly tabs=element('nav','game-tabs');
+  private readonly sheet=element('aside','game-sheet');
+  private readonly sheetBody=element('div','game-sheet-body');
+  private readonly sheetFooter=element('div','game-sheet-footer');
+  private readonly sheetTitle=element('h2');
+  private readonly toast=element('div','game-toast');
+  private readonly legend=element('div','game-legend');
+  private readonly happiness:HappinessBar;
+  private readonly indicators=new IndicatorsPanel();
+  private readonly person=new ProtagonistCard();
+  private readonly forecast=new ForecastBadge();
+  private readonly speedButtons=new Map<Speed,HTMLButtonElement>();
+  private state!:GameState;
+  private category:CatalogCategory|null='roads';
+  private toolId:string|null=null;
+  private paletteSignature='';
+  private panelKind='';
+  private selectedLayer:LayerId|null=null;
+  private selectedPerspective:Perspective|null=null;
+  private protagonistId:string|null=null;
+  private toastTimer:ReturnType<typeof setTimeout>|undefined;
+  private readonly abort=new AbortController();
+  private readonly cleanups:Array<()=>void>=[];
+  private readonly qualityButton:HTMLButtonElement;
+
+  constructor(container:HTMLElement, private readonly bus:EventBus,
+    private readonly catalog:readonly CatalogItem[], private readonly policies:readonly Policy[],
+    private readonly actions:UIActions) {
+    this.sheet.hidden=true;this.legend.hidden=true;this.toolHint.hidden=true;
+    this.toast.setAttribute('role','status');this.toast.setAttribute('aria-live','polite');
+    this.hud.setAttribute('aria-label','Estat de la ciutat');
+    const finances=element('div','game-stat');finances.setAttribute('aria-label','Pressupost');
+    this.balance.dataset.stat='money';this.income.dataset.stat='income';finances.append(this.balance,this.income);
+    const population=element('div','game-stat');population.setAttribute('aria-label','Població');
+    this.population.dataset.stat='population';population.append(this.population,this.milestone);
+    const happiness=element('div','game-happiness');
+    this.happiness=new HappinessBar(open=>{if(open){this.closePanel();this.palette.hidden=true;}});
+    this.happiness.mount(happiness);
+    const demand=element('div','game-demand');demand.id='demand-bars';
+    demand.setAttribute('aria-label','Demanda residencial, comercial i de treball: disponible aviat');
+    demand.title='Demanda: disponible aviat';demand.append(element('span','','R ▰'),element('span','','C ▰'),element('span','','T ▰'));
+    const speeds=element('div','game-speeds');speeds.setAttribute('role','group');speeds.setAttribute('aria-label','Velocitat del joc');
+    for (const [speed,label] of [[0,'⏸'],[1,'▶'],[2,'▶▶'],[4,'▶▶▶']] as const) {
+      const node=button(label,'',()=>actions.speed(speed));node.setAttribute('aria-label',speed===0?'Pausa':`Velocitat ×${speed}`);
+      speeds.append(node);this.speedButtons.set(speed,node);
+    }
+    this.skip.addEventListener('click',()=>bus.emit('skipToPeriod',this.state.time.period==='nit'||this.state.time.period==='matinada'?'mati':'nit'));
+    this.hud.append(finances,population,happiness,demand,this.clock,speeds,this.skip);
+    const utilities=element('nav','game-utilities');utilities.setAttribute('aria-label','Opcions de partida');
+    this.qualityButton=button('◈ Alta','',()=>actions.quality());this.qualityButton.setAttribute('aria-label','Canviar qualitat gràfica');
+    utilities.append(button('✋ Moure','',()=>actions.cancel()),this.qualityButton,button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
+    const panels=element('nav','game-panel-tabs');panels.setAttribute('aria-label','Panells de ciutat');
+    for(const [label,kind] of [['Indicadors','indicators'],['Conflictes','conflicts'],['La Xarxa','feed'],['Capes','layers']]){
+      panels.append(button(label,'',()=>{
+        actions.cancel();
+        if(kind==='layers')this.showLayers();else this.showCityPanel(kind,label);
+      }));
+    }
+    this.tabs.setAttribute('aria-label','Menú de construcció');
+    for(const [id,label] of CATEGORIES){
+      const tab=button(label,'',()=>{actions.cancel();this.closePanels();this.category=this.category===id?null:id;this.renderPalette();});
+      tab.dataset.category=id;this.tabs.append(tab);
+    }
+    const sheetHeader=element('header','game-sheet-header');
+    sheetHeader.append(this.sheetTitle,button('×','game-close',()=>{actions.cancel();this.closePanels();}));
+    sheetHeader.querySelector('button')!.setAttribute('aria-label','Tancar panell');
+    this.sheet.setAttribute('aria-label','Detall de ciutat');this.sheet.append(sheetHeader,this.sheetBody,this.sheetFooter);
+    this.root.append(this.hud,utilities,panels,this.legend,this.palette,this.tabs,this.toolHint,this.sheet,this.toast);
+    container.append(this.root);
+    window.addEventListener('keydown',event=>{if(event.key==='Escape'){actions.cancel();this.closePanels();this.category=null;this.renderPalette();}}, {signal:this.abort.signal});
+    this.cleanups.push(bus.on('layerSelected',value=>{this.selectedLayer=value;}),bus.on('perspectiveSelected',value=>{this.selectedPerspective=value;}));
+    this.cleanups.push(bus.on('toolSelected',({itemId})=>{this.toolId=itemId;this.closePanels();this.palette.hidden=Boolean(itemId);this.toolHint.hidden=!itemId;
+      this.toolHint.textContent=itemId ? `${catalog.find(item=>item.id===itemId)?.name??''} · Tria una casella · Esc per sortir` : '';this.renderPalette();}));
+  }
+
+  update(state:GameState, economy:{net:number}, needs:Record<string,NeedWeights>, gameSeconds:number):void {
+    this.state=state;this.balance.textContent=money(state.money);
+    this.income.textContent=`${economy.net>=0?'+':''}${money(economy.net*60)}/min`;
+    this.income.className=economy.net>=0?'cc-up':'cc-down';
+    this.population.textContent=`♟ ${state.buildings.reduce((sum,b)=>sum+b.residents,0).toLocaleString('ca-ES')}`;
+    this.milestone.textContent=MILESTONE_NAMES[MILESTONES.indexOf(state.milestone)];
+    this.happiness.update({happiness:state.happiness,gameSeconds});
+    this.clock.textContent=`Dia ${state.time.day+1} · ${DAYS[state.time.dayOfWeek]} · ${PERIOD_NAMES[state.time.period]}`;
+    for(const [speed,node] of this.speedButtons)node.setAttribute('aria-pressed',String(speed===state.time.speed));
+    this.skip.textContent=state.time.period==='nit'||state.time.period==='matinada'?'Avançar fins al matí':'Avançar fins a la nit';
+    this.root.classList.toggle('is-night',state.time.period==='nit'||state.time.period==='matinada');
+    if(this.panelKind==='indicators')this.indicators.update(state.indicators);
+    if(this.panelKind==='protagonist'){
+      const protagonist=state.protagonists.find(p=>p.id===this.protagonistId);
+      if(protagonist&&needs[protagonist.id])this.person.update({protagonist,needs:needs[protagonist.id]});
+    }
+    const signature=state.milestone+state.activePolicies.map(p=>p.id).join(',');
+    if(signature!==this.paletteSignature){this.paletteSignature=signature;this.renderPalette();}
+  }
+  setToolHint(text:string):void{this.toolHint.textContent=text;this.toolHint.hidden=!text;}
+  setQuality(low:boolean):void{this.qualityButton.textContent=low?'◈ Baixa':'◈ Alta';this.qualityButton.setAttribute('aria-pressed',String(low));}
+  notify(text:string):void{clearTimeout(this.toastTimer);this.toast.textContent=text;this.toast.classList.add('visible');this.toastTimer=setTimeout(()=>this.toast.classList.remove('visible'),3200);}
+  private unlocked(milestone:string):boolean{return MILESTONES.indexOf(this.state.milestone)>=MILESTONES.indexOf(milestone);}
+  private renderPalette():void{
+    if(!this.state)return;
+    for(const node of this.tabs.querySelectorAll<HTMLButtonElement>('button'))node.setAttribute('aria-pressed',String(node.dataset.category===this.category));
+    this.palette.replaceChildren();
+    this.palette.hidden=!this.category||!this.sheet.hidden||Boolean(this.toolId);
+    if(!this.category)return;
+    const entries=this.category==='policies'?this.policies:this.catalog.filter(item=>item.category===this.category);
+    for(const entry of entries){
+      const policy=this.category==='policies'?entry as Policy:null;
+      const item=policy?null:entry as CatalogItem;
+      const locked=!this.unlocked(entry.unlockMilestone);
+      const active=Boolean(policy&&this.state.activePolicies.some(p=>p.id===policy.id));
+      const cost=policy?`${money(policy.costPerMinute-policy.incomePerMinute)}/min`:money(item!.cost);
+      const node=button('','game-catalog-item',()=>{
+        if(locked){this.notify(`Es desbloqueja a ${MILESTONE_NAMES[MILESTONES.indexOf(entry.unlockMilestone)]}.`);return;}
+        if(policy){this.actions.policy(policy.id);return;}
+        if(item!.zoneType||item!.bikeLane){this.notify('Disponible aviat');return;}
+        if(item!.id==='bridge'){
+          this.notify('Tria Carrer i traça una línia sobre el riu; cada casella de pont costa '+money(item!.cost)+'.');
+          this.bus.emit('toolSelected',{itemId:'carrer'});return;
+        }
+        this.bus.emit('toolSelected',{itemId:entry.id});
+      });
+      node.setAttribute('aria-disabled',String(locked));
+      if(policy){node.setAttribute('role','switch');node.setAttribute('aria-checked',String(active));}
+      else node.setAttribute('aria-pressed',String(entry.id===this.toolId));
+      node.append(element('span','game-catalog-icon',policy?(active?'●':'○'):ICONS[entry.id]??'◆'),element('span','game-catalog-name',entry.name),element('small','',locked?`${cost} · 🔒 ${MILESTONE_NAMES[MILESTONES.indexOf(entry.unlockMilestone)]}`:cost));
+      this.palette.append(node);
+    }
+  }
+  closePanel():void{this.indicators.destroy();this.person.destroy();this.forecast.destroy();this.sheet.hidden=true;this.sheetBody.replaceChildren();this.sheetFooter.replaceChildren();this.panelKind='';this.protagonistId=null;}
+  closePanels():void{this.happiness.setExpanded(false);this.closePanel();}
+  private openSheet(title:string,kind:string):void{this.closePanels();this.sheetTitle.textContent=title;this.panelKind=kind;this.sheet.hidden=false;this.palette.hidden=true;}
+  showDecision(preview:DecisionPreview):void{
+    this.openSheet(preview.title,'decision');this.toolHint.hidden=true;
+    this.sheetBody.append(element('p','game-decision-detail',preview.detail));
+    this.forecast.mount(this.sheetBody);this.forecast.update(preview.forecast);
+    if(preview.reason)this.sheetBody.append(element('p','game-error',preview.reason));
+    const confirm=button('Confirmar','game-primary',preview.confirm);confirm.disabled=Boolean(preview.reason);
+    this.sheetFooter.append(button('Cancel·lar','',()=>this.actions.cancel()),confirm);
+  }
+  showProtagonist(id:string):void{this.openSheet('El veïnat','protagonist');this.protagonistId=id;this.person.mount(this.sheetBody);}
+  showBuilding(building:Building):void{
+    this.openSheet('Un lloc de la ciutat','building');
+    const zone={residential:'Residencial',commercial:'Comercial',work:'Treball'}[building.zone];
+    this.sheetBody.append(element('h3','',zone),element('p','',`Densitat ${building.density} · ${building.residents} habitants · ${building.jobs} llocs de treball`),meter('Satisfacció',building.satisfaction));
+  }
+  private showCityPanel(kind:string,title:string):void{
+    this.openSheet(title,kind);
+    if(kind==='indicators'){this.indicators.mount(this.sheetBody);this.indicators.update(this.state.indicators);}
+    else this.sheetBody.append(element('p','game-empty',kind==='conflicts'?'No hi ha conflictes per mostrar. Aquí podràs escoltar les veus del veïnat.':'La Xarxa del Barri és a punt. Les primeres publicacions apareixeran aviat.'));
+  }
+  private showLayers():void{
+    this.openSheet('Veure la ciutat','layers');
+    const label=element('label','game-select-label','Capes de la ciutat');const layers=element('select');layers.setAttribute('aria-label','Capa de la ciutat');
+    layers.append(new Option('Sense capa',''));
+    for(const [id,name] of Object.entries(LAYER_NAMES))layers.append(new Option(name,id));
+    const perspectiveLabel=element('label','game-select-label','Veure la ciutat com…');const perspectives=element('select');perspectives.setAttribute('aria-label','Veure la ciutat com…');
+    perspectives.append(new Option('Tria una mirada',''));
+    for(const [id,name] of Object.entries(GROUP_LABELS))perspectives.append(new Option(name,`colectivo:${id}`));
+    for(const p of this.state.protagonists)perspectives.append(new Option(p.name,`protagonist:${p.id}`));
+    layers.value=this.selectedLayer??'';
+    perspectives.value=this.selectedPerspective?`${this.selectedPerspective.kind}:${this.selectedPerspective.id}`:'';
+    layers.addEventListener('change',()=>{perspectives.value='';this.bus.emit('perspectiveSelected',null);this.bus.emit('layerSelected',(layers.value||null) as LayerId|null);});
+    perspectives.addEventListener('change',()=>{layers.value='';this.bus.emit('layerSelected',null);const [kind,id]=perspectives.value.split(':');this.bus.emit('perspectiveSelected',id?{kind,id} as Perspective:null);});
+    label.append(layers);perspectiveLabel.append(perspectives);this.sheetBody.append(label,perspectiveLabel,element('p','cc-note','Cada mirada pondera les necessitats de manera diferent.'));
+  }
+  setLegend(title:string|null,inverted=false):void{
+    this.legend.hidden=!title;
+    this.legend.replaceChildren(element('strong','',title??''),element('span','',inverted?'Menys':'Pitjor'),element('i',inverted?'inverted':''),element('span','',inverted?'Més':'Millor'));
+  }
+  private showReset():void{
+    this.actions.cancel();this.openSheet('Començar una partida nova?','reset');
+    this.sheetBody.append(element('p','','La partida desada se substituirà. Vols tornar al poble inicial?'));
+    this.sheetFooter.append(button('Continuar jugant','',()=>this.closePanels()),button('Començar de nou','game-primary',()=>{this.closePanels();this.actions.reset();}));
+  }
+  destroy():void{this.abort.abort();clearTimeout(this.toastTimer);for(const off of this.cleanups)off();this.closePanels();this.happiness.destroy();this.root.remove();}
+}

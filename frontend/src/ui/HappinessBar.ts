@@ -24,15 +24,11 @@ export class HappinessBar extends Component<HappinessBarData> {
       button.type = 'button'; button.setAttribute('aria-controls', this.panelId);
       panel = element('div', 'cc-breakdown'); panel.id = this.panelId;
       button.addEventListener('click', () => {
-        this.open = !this.open;
-        button!.setAttribute('aria-expanded', String(this.open)); panel!.hidden = !this.open;
-        button!.querySelector('.cc-chevron')!.textContent = this.open ? '▴' : '▾';
-        this.onToggle?.(this.open);
+        this.setExpanded(!this.open);
       });
       this.root.addEventListener('keydown', event => {
         if (event.key !== 'Escape' || !this.open) return;
-        this.open = false; button!.setAttribute('aria-expanded', 'false'); panel!.hidden = true;
-        button!.querySelector('.cc-chevron')!.textContent = '▾'; button!.focus(); this.onToggle?.(false);
+        this.setExpanded(false); button!.focus();
       });
       this.root.append(button, panel);
     }
@@ -52,6 +48,17 @@ export class HappinessBar extends Component<HappinessBarData> {
     }
     content.push(element('p', 'cc-note', 'Tendència dels darrers 10 s de joc'));
     renderContent(panel, ...content);
+  }
+  setExpanded(open: boolean): void {
+    if (this.open === open) return;
+    this.open = open;
+    const button = this.root?.querySelector('button');
+    button?.setAttribute('aria-expanded', String(open));
+    const panel = this.root?.querySelector<HTMLElement>('.cc-breakdown');
+    if (panel) panel.hidden = !open;
+    const chevron = this.root?.querySelector('.cc-chevron');
+    if (chevron) chevron.textContent = open ? '▴' : '▾';
+    this.onToggle?.(open);
   }
   override destroy(): void {
     const wasOpen = this.open;
