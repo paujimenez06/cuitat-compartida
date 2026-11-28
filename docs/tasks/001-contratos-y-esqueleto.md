@@ -213,4 +213,19 @@ Implementación terminada en `task/001-contratos-y-esqueleto`, lista para revisi
 - No hay validación en un móvil físico ni llamadas IA, que no pertenecen al alcance. El supervisor debe confirmar el balance provisional y las coordenadas al integrar el mapa.
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+
+**Veredicto: ✅ Aprobada e integrada en `main`.**
+
+Comprobado por el supervisor:
+- `npm ci`, `npm run build` (tsc + Vite) y `npm test` (6 tests): correctos. Solo el aviso de tamaño del bundle por Three.js (aceptable por ahora).
+- `pytest` (27 tests) con Python 3.11.18: correcto.
+- Sin claves en el repo; `.env`, `.venv`, `node_modules` y `dist` ignorados.
+- `contracts.ts` cubre todos los grupos de la tabla B, con uniones discriminadas y `source` en cada respuesta de IA. `events.ts` es simple y seguro ante (des)suscripciones durante el emit.
+- Textos en catalán correctos y perfiles alineados con las reglas de representación del GDD.
+
+Notas para las siguientes tareas (no bloquean):
+1. `ViewAdapter` necesitará más métodos en la tarea de render: agentes visibles (`citizens`), iconos de incidencias, enfocar la cámara en una celda y luz continua según `dayProgress`. Los añadirá el integrador.
+2. Terminología: los conflictos dicen "punt lila" y el GDD "punto violeta". Fijar un único término en `_glossary.md` (propuesta: **punt lila**).
+3. Casas y destinos de los protagonistas son provisionales hasta que exista `map.json`.
+4. Valores provisionales de balance documentados en `config/README.md`: se ajustarán al jugar.
+

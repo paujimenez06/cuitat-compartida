@@ -4,7 +4,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 
 | # | Tarea | Módulos | Estado |
 |---|---|---|---|
-| 001 | [Contratos y esqueleto del proyecto](001-contratos-y-esqueleto.md) | core, config, backend | Pendiente |
+| 001 | [Contratos y esqueleto del proyecto](001-contratos-y-esqueleto.md) | core, config, backend | Integrada |
 
 **Estados:** Pendiente → En curso (Codex) → En revisión (Claude) → Integrada / Cambios pedidos.
 
