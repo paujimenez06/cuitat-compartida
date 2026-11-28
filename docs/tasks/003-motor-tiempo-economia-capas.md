@@ -91,4 +91,14 @@ Comando: `npm test -- src/engine/engine.test.ts --reporter=verbose` desde `front
 - Sin bloqueos pendientes de esta tarea. La conexión con `main.ts`, mapa real y UI corresponde al integrador, como indica el alcance.
 
 ## Revisión del supervisor
-*(Lo rellena Claude.)*
+
+**Veredicto: ✅ Aprobada e integrada en `main`** (con un arreglo del supervisor).
+
+Comprobado: `npm run build` correcto, **42 tests** correctos, sin Three.js/`window`/`document` en `engine/`. Código claro; buen diseño de la pausa con varias razones fuera del estado guardado y del clamp único al final de las capas. Rendimiento de capas excelente (~0,2 ms).
+
+**Arreglo del supervisor:** `buyRoad` duplicaba calles y cobraba de nuevo al trazar sobre calles existentes (lo normal al arrastrar). Ahora solo cobra y añade casillas nuevas. Test añadido: `never duplicates roads and charges only new cells`.
+
+**Pendiente para el integrador / próximas tareas:**
+1. Pasar `BASE_LAYERS` y `ROAD_TRAFFIC` a `balance.json` (con campo en `BalanceConfig`).
+2. Precio de puente: `buyRoad` no sabe qué casillas son agua; al conectar con `grid.ts` (tarea 002) el integrador cobrará el ítem `bridge` en las casillas `water`.
+3. `happiness.general` es provisional hasta la tarea 005.

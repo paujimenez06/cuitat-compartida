@@ -152,6 +152,16 @@ describe('economy and decisions', () => {
     expect(deactivatePolicy(state, 'missing')).toBe(false);
     expect(state).toEqual(before);
   });
+  it('never duplicates roads and charges only new cells', () => {
+    const state = emptyGame();
+    expect(buyRoad(state, 'carrer', [{ x: 1, y: 2 }, { x: 2, y: 2 }])).toHaveLength(2);
+    const money = state.money;
+    const added = buyRoad(state, 'carrer', [{ x: 2, y: 2 }, { x: 3, y: 2 }, { x: 3, y: 2 }]);
+    expect(added).toHaveLength(1);
+    expect(state.roads).toHaveLength(3);
+    expect(state.money).toBe(money - 20);
+    expect(buyRoad(state, 'carrer', [{ x: 1, y: 2 }])).toBeNull();
+  });
   it('charges roads per cell, clones inputs and records each successful action', () => {
     const state = emptyGame();
     const cells = [{ x: 1, y: 2 }, { x: 2, y: 2 }];
