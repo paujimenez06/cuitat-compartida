@@ -53,3 +53,11 @@ html:not([data-a11y-text='100']) .game-sheet { max-height: calc((100dvh - 136px)
 @media (max-height: 430px) {
   html:not([data-a11y-text='100']) .game-sheet { max-height: calc((100dvh - 116px) / var(--ui-text-scale, 1)); }
 }
+
+/* --- Fixes from the task 032 browser tests (IPO §5, D1/H4). --- */
+@media (max-width: 900px) {
+  /* While deciding in a side panel, the toolbar steps aside so the map keeps ≥ 60 % (the panel has Cancel·lar/Confirmar). */
+  .game-shell:has(.game-sheet:not([hidden]):not(.is-leaving)) :is(.game-tabs, .game-palette, .game-tool-hint) { display: none; }
+  /* With a legend on screen, notices go below it, centred in the free map area (left of a side panel). */
+  .game-shell:has(.game-legend:not([hidden])) .game-toast { top: calc(52px + 80px); left: 30vw; width: min(280px, 52vw); }
+}

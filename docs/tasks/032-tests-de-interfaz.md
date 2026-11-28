@@ -54,4 +54,8 @@ Guarda una captura por test en `frontend/e2e/__screenshots__/` (en `.gitignore`)
 Los dos fallos son de la interfaz, no de los tests. Siguiendo la tarea, la 032 no los arregla: los arregla el integrador en un commit aparte (ver la revisión).
 
 ## Revisión del supervisor
-_(Vacío.)_
+Integrada. Los dos fallos que encontró se arreglaron en `main` en un commit aparte (`ui/styles/a11y.css`):
+- **Mapa < 60 % en móvil:** con un panel abierto, en ≤ 900 px se ocultan la barra de herramientas, el cajón y la pista de la herramienta (el panel ya tiene Cancel·lar/Confirmar). La barra superior, la de herramientas y el panel sumaban un 41 % fijo: con las tres, el 60 % era imposible.
+- **Aviso sobre la leyenda en móvil:** con leyenda visible, los avisos bajan por debajo de ella y se centran en la zona libre del mapa.
+
+Resultado después de los arreglos: **8 de 8**. Controles en reposo 20 (11 contando los grupos); mapa con la previsión en 844 × 390 **60,1 %** (justo: cualquier cosa nueva fija en móvil lo romperá, y el test lo avisará); barra 44/40 px.
