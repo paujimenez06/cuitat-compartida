@@ -7,6 +7,8 @@ import { ForecastBadge, type ForecastBadgeData } from './ForecastBadge';
 import { element, meter } from './common';
 import { GROUP_LABELS } from './labels';
 import { DemandBars } from './DemandBars';
+import { festivalStatus, formatDate, boughtPreparations } from '../engine/calendar';
+import type { FestivalEvent } from '../core/contracts';
 import './game.css';
 
 const CATEGORIES: Array<[CatalogCategory, string]> = [['roads','Carrers'],['zones','Zones'],['services','Serveis'],['furniture','Mobiliari'],['transport','Transport'],['policies','Polítiques']];
@@ -16,7 +18,6 @@ export const LAYER_NAMES: Record<MapLayerId,string> = {noise:'Soroll',light:'Llu
 const WEALTH_NAMES: Record<Wealth,string> = {baixa:'Renda baixa',mitjana:'Renda mitjana',alta:'Renda alta'};
 const ZONE_TAX_NAMES: Record<ZoneType,string> = {residential:'Residencial',commercial:'Comercial',work:'Treball'};
 const PERIOD_NAMES = {mati:'Matí',tarda:'Tarda',nit:'Nit',matinada:'Matinada'};
-const DAYS = ['Dilluns','Dimarts','Dimecres','Dijous','Divendres','Dissabte','Diumenge'];
 const ICONS: Record<string,string> = {carrer:'━',avinguda:'═',vianants:'♟',bike_lane:'♧',residential:'⌂',commercial:'▥',work:'▤',bench:'▰',backrest_bench:'▰',streetlight:'☼',bin:'♜',tree:'♠',small_park:'♣',bus_stop:'▣',ramp:'◩',public_toilet:'WC',terrace:'☕',playground:'⚑',fountain:'♒',school:'⌂',market:'▥',dog_park:'♧',scooter_parking:'▥',bridge:'⌒',purple_point:'●',civic_center:'⌂',skatepark:'⌁',event_stage:'♫'};
 export const money = (value:number):string => `${value.toLocaleString('ca-ES',{maximumFractionDigits:0})} €`;
 function button(label:string, className = '', action?:()=>void):HTMLButtonElement {
@@ -39,6 +40,9 @@ export interface UIActions {
   /** Task 020: forecast for some tax rates (income €/min and R/C/T demand), and apply them. */
   previewTaxes?(taxes:Record<ZoneType,number>):TaxPreview;
   setTaxes?(taxes:Record<ZoneType,number>):void;
+  /** Task 019: buy a festival preparation; jump to the next festival. */
+  buyPreparation?(id:string):void;
+  skipToFestival?():void;
 }
 export interface TaxPreview { incomePerMinute:number; demand:Record<ZoneType,number> }
 /** Task 020: economy of the tapped building (supplied by the app). */
@@ -65,6 +69,8 @@ export class GameUI {
   private readonly milestone=element('small');
   private readonly clock=element('span','game-clock');
   private readonly skip=button('Avançar fins a la nit','game-skip');
+  private readonly festival=button('','game-festival',()=>this.showFestival());
+  private festivalSignature='';
   private readonly toolHint=element('div','game-tool-hint');
   private readonly palette=element('div','game-palette');
   private readonly tabs=element('nav','game-tabs');
@@ -95,7 +101,7 @@ export class GameUI {
 
   constructor(container:HTMLElement, private readonly bus:EventBus,
     private readonly catalog:readonly CatalogItem[], private readonly policies:readonly Policy[],
-    private readonly actions:UIActions) {
+    readonly actions:UIActions) {
     this.sheet.hidden=true;this.legend.hidden=true;this.toolHint.hidden=true;
     this.toast.setAttribute('role','status');this.toast.setAttribute('aria-live','polite');
     this.hud.setAttribute('aria-label','Estat de la ciutat');
@@ -117,7 +123,8 @@ export class GameUI {
       speeds.append(node);this.speedButtons.set(speed,node);
     }
     this.skip.addEventListener('click',()=>bus.emit('skipToPeriod',this.state.time.period==='nit'||this.state.time.period==='matinada'?'mati':'nit'));
-    this.hud.append(finances,population,happiness,demand,this.clock,speeds,this.skip);
+    this.festival.hidden=true;
+    this.hud.append(finances,population,happiness,demand,this.clock,this.festival,speeds,this.skip);
     const utilities=element('nav','game-utilities');utilities.setAttribute('aria-label','Opcions de partida');
     this.qualityButton=button('◈ Alta','',()=>actions.quality());this.qualityButton.setAttribute('aria-label','Canviar qualitat gràfica');
     utilities.append(button('✋ Moure','',()=>actions.cancel()),button('⛏ Enderrocar','',()=>{actions.cancel();this.bus.emit('toolSelected',{itemId:'demolish'});}),this.qualityButton,button('Balanç del mandat','',()=>actions.mandate()),button('↓ Desar','',()=>actions.save()),button('↻ Partida nova','',()=>this.showReset()));
@@ -153,7 +160,15 @@ export class GameUI {
     this.population.textContent=`♟ ${state.buildings.reduce((sum,b)=>sum+b.residents,0).toLocaleString('ca-ES')}`;
     this.milestone.textContent=MILESTONE_NAMES[MILESTONES.indexOf(state.milestone)];
     this.happiness.update({happiness:state.happiness,gameSeconds});
-    this.clock.textContent=`Dia ${state.time.day+1} · ${DAYS[state.time.dayOfWeek]} · ${PERIOD_NAMES[state.time.period]}`;
+    this.clock.textContent=`${formatDate(state.time.day)} · ${PERIOD_NAMES[state.time.period]}`;
+    // Task 019: festival chip (next festival within two weeks, or the one happening now).
+    const status=festivalStatus(state);
+    const chip=status.active?`🎉 ${status.active.name} · dia ${status.activeDay} de ${status.active.durationDays}`
+      :status.next&&status.daysUntil<=14?`🎉 ${status.next.name} ${status.daysUntil===1?'demà':`en ${status.daysUntil} dies`}`:'';
+    this.festival.hidden=!chip;this.festival.textContent=chip;this.festival.classList.toggle('is-active',Boolean(status.active));
+    const festivalSignature=`${chip}|${(state.preparations??[]).join(',')}|${Math.floor(state.money/50)}`;
+    if(this.panelKind==='festival'&&festivalSignature!==this.festivalSignature)this.showFestival();
+    this.festivalSignature=festivalSignature;
     for(const [speed,node] of this.speedButtons)node.setAttribute('aria-pressed',String(speed===state.time.speed));
     this.skip.textContent=state.time.period==='nit'||state.time.period==='matinada'?'Avançar fins al matí':'Avançar fins a la nit';
     this.root.classList.toggle('is-night',state.time.period==='nit'||state.time.period==='matinada');
@@ -261,6 +276,31 @@ export class GameUI {
       for(const need of info.needs)list.append(element('li','',need));
       this.sheetBody.append(title,list);
     } else this.sheetBody.append(element('p','',`Sou: ${money(info.incomeEuros)} per lloc de treball`));
+  }
+  /** Task 019: the coming (or current) festival, its preparations with winners ▲ and losers ▼, and the jump button. */
+  showFestival():void{
+    const status=festivalStatus(this.state);
+    const event:FestivalEvent|null=status.active??status.next;
+    if(!event)return;
+    this.openSheet(event.name,'festival');this.toolHint.hidden=true;
+    const when=status.active?`Ara mateix · dia ${status.activeDay} de ${event.durationDays}`:`Comença ${status.daysUntil===1?'demà':`d’aquí a ${status.daysUntil} dies`} (${formatDate(this.state.time.day+status.daysUntil)})`;
+    this.sheetBody.append(element('p','game-decision-detail',when),element('p','',event.description));
+    const bought=new Set(boughtPreparations(this.state,event).map(entry=>entry.id));
+    const open=status.preparing?.id===event.id;
+    this.sheetBody.append(element('h4','','Preparatius'));
+    if(!open)this.sheetBody.append(element('p','cc-note','Es podran contractar la setmana abans de la festa.'));
+    for(const preparation of event.preparations){
+      const card=element('div','game-preparation');
+      const groups=element('p','game-preparation-groups');
+      for(const [id,delta] of Object.entries(preparation.effects.groupDeltas).sort((a,b)=>(b[1]??0)-(a[1]??0)))
+        groups.append(element('span',(delta??0)>0?'cc-up':'cc-down',`${GROUP_LABELS[id as keyof typeof GROUP_LABELS]} ${(delta??0)>0?'▲':'▼'}`));
+      const action=bought.has(preparation.id)?element('strong','cc-up','✓ Contractat')
+        :button(`Contractar · ${money(preparation.cost)}`,'',()=>this.actions.buyPreparation?.(preparation.id));
+      if(action instanceof HTMLButtonElement)action.disabled=!open||this.state.money<preparation.cost;
+      card.append(element('strong','',preparation.name),element('p','',preparation.description),groups,action);
+      this.sheetBody.append(card);
+    }
+    if(!status.active&&this.actions.skipToFestival)this.sheetFooter.append(button('Avançar fins a la festa','game-primary',()=>{this.closePanels();this.actions.skipToFestival!();}));
   }
   /** Task 020: one slider per zone, with the forecast ▲▼ against the current rates before applying. */
   showTaxes():void{

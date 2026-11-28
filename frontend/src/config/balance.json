@@ -183,5 +183,11 @@
       "windowDays": 2,
       "groupDelta": -2
     }
+  },
+  "calendar": {
+    "startMonth": 5,
+    "startDay": 1,
+    "preparationDays": 7,
+    "festivalConflictSeverity": 2
   }
 }

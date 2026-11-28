@@ -1,5 +1,6 @@
 import type { Cell, Franja, GameState, LayerId, LayerValues, MapData } from '../core/contracts';
 import { policyApplies } from './economy';
+import { festivalLayerSources } from './calendar';
 import { defaultConfig, type EngineConfig } from './state';
 
 export const LAYER_IDS: readonly LayerId[] = ['noise', 'light', 'activity', 'cleanliness', 'accessibility', 'traffic'];
@@ -76,6 +77,8 @@ export function computeLayers(map: MapData, state: GameState, period: Franja,
       }
     }
   }
+  // Task 019: the active festival (and its preparations) around its centre.
+  for (const source of festivalLayerSources(state, period, config)) add(source.layer, source.center, source.radius, source.delta);
   for (const resolved of state.resolvedConflicts) {
     for (const effect of resolved.resolution.layerEffects) {
       if (effect.periods.includes(period)) add(effect.layer, effect.center, effect.radius, effect.delta);

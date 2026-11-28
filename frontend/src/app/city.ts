@@ -2,6 +2,7 @@ import type { AgentSnapshot, ViewAdapter } from '../core/contracts';
 import type { Engine } from '../engine';
 import { createTrafficSimulation, growthTick, resetGrowth, type TrafficGrid } from '../sim';
 import { createAgentSimulation, type AgentSimulation } from '../citizens';
+import { visitorsMultiplier } from '../engine/calendar';
 
 /** Coordinates existing modules. The engine clock remains the only source of elapsed game time. */
 export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>, changed: () => void = () => {}, reducedMotion = false) {
@@ -17,7 +18,8 @@ export function createCity(engine: Engine, view: Pick<ViewAdapter, 'setAgents'>,
     const next = controller.update(engine.state);
     if (next !== traffic) {
       traffic = next;
-      agents = createAgentSimulation(engine.state, next);
+      // Task 019: festivals fill the streets (still capped at maximumVisibleAgents).
+      agents = createAgentSimulation(engine.state, next, { budgetMultiplier: visitorsMultiplier(engine.state, engine.config) });
       if (!reducedMotion) agents.update(now());
       changed();
     }

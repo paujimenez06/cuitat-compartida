@@ -36,6 +36,7 @@ Cada tarea es un archivo `NNN-nombre.md`. El supervisor (Claude) las escribe; Co
 | 013 | [Edificios variados por nivel y mobiliario en la acera](013-edificios-variados-y-acera.md) | render | Integrada (Claude) |
 | 018 | [Mapa de Lleida de 96 × 72](018-mapa-96x72.md) | scripts, config/map, demo | Integrada (Claude) |
 | 014 | [Ver el alcance e iconos de problema](014-ver-el-alcance.md) | core, engine/scope, render, app, ui | Integrada (Claude) |
+| 019 | [Calendario y fiestas de Lleida](019-calendari-i-festes.md) | core, engine/calendar, ui, ai/director, config/events | Integrada (Claude) |
 | 020 | [Economía: valor del suelo, alquileres, riqueza e impuestos](020-economia.md) | core, engine/land, sim, ui, ai/director, backend | Integrada (Claude) |
 
 Siguientes (tanda 2): 020 economía (valor del suelo, alquileres, salarios, riqueza, impuestos), 019 calendario y fiestas de Lleida, 016 catálogo urbano y monumentos. Tanda 3: 014 ver el alcance e iconos de problema, 015 marxa exploratòria y misiones.

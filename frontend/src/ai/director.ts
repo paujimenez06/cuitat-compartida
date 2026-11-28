@@ -13,7 +13,8 @@ import {
 } from "../civic/shared";
 import { AIClient, client as defaultClient } from "./client";
 import { buildContext } from "./context";
-import { RENT_OPTIONS, rentConflict, scriptedConflict } from "./fallbacks";
+import { RENT_OPTIONS, festivalConflict, rentConflict, scriptedConflict } from "./fallbacks";
+import { festivalStartDay, festivalStatus } from "../engine/calendar";
 import { isConflict } from "./validation";
 
 export type ConflictChoice =
@@ -45,6 +46,7 @@ export class ConflictDirector {
       bus.on("periodChanged", ({ current }) => {
         this.clock.flush();
         if (current === "tarda") void this.prepare();
+        if (current === "nit") void this.festivalConflict();
         if (
           current === "nit" &&
           !this.demoOpened &&
@@ -136,6 +138,27 @@ export class ConflictDirector {
       this.demoOpened = true;
       this.demoPending = false;
       this.cached = null;
+    }
+  }
+  private festivalPending = false;
+  /** Task 019: on the first night of a festival, a conflict about it (AI with a "festa" focus, local fallback). */
+  async festivalConflict(): Promise<void> {
+    const state = this.engine.state;
+    const { active, activeDay } = festivalStatus(state, this.engine.config);
+    if (!active || activeDay !== 1 || this.disposed || this.festivalPending) return;
+    const start = festivalStartDay(active, this.engine.config);
+    const id = `fest-${active.id}-${start}`;
+    if ([...state.activeConflicts, ...state.resolvedConflicts.map((entry) => entry.conflict)].some((conflict) => conflict.id === id)) return;
+    this.festivalPending = true;
+    try {
+      const request = { ...this.request(), focus: `festa: ${active.name}. ${active.conflictHints.join(" ")}` };
+      const local = festivalConflict(request, active, start, state.preparations ?? []);
+      const result = await this.api.director(request, this.abort.signal).catch(() => null);
+      if (this.disposed || state !== this.engine.state) return;
+      const ai = result?.source === "ai" ? result.conflict : null;
+      this.open(ai ? { ...ai, id, cell: local.cell, options: local.options } : local);
+    } finally {
+      this.festivalPending = false;
     }
   }
   private rentPending = false;
@@ -342,7 +365,9 @@ export class ConflictDirector {
       resolution,
       this.engine.config.balance,
     );
-    state.money -= cost;
+    // Task 019: a preparation option is bought (and charged) by the engine.
+    if (option?.preparationId) this.engine.buyPreparation(option.preparationId);
+    else state.money -= cost;
     // Task 020: an option may stand for a policy; the engine validates and charges it as usual.
     if (option?.policyId && !state.activePolicies.some((active) => active.id === option.policyId))
       this.engine.activatePolicy(option.policyId);

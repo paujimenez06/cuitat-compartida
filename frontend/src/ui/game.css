@@ -77,3 +77,9 @@
 .game-building-needs { margin:4px 0 0; padding-left:18px; font-size:12px; }
 .game-select-label input[type=range] { width:100%; }
 .game-tax-forecast p { margin:2px 0; font-size:12px; }
+/* Task 019: festivals. */
+.game-festival { padding:4px 10px; border:1px solid #e3b23c; border-radius:14px; background:#fff6dc; font-size:12px; font-weight:600; white-space:nowrap; }
+.game-festival.is-active { background:#e3b23c; color:#3a2a00; }
+.game-preparation { border:1px solid var(--line, #ddd); border-radius:8px; padding:8px; margin:6px 0; font-size:12px; }
+.game-preparation p { margin:4px 0; }
+.game-preparation-groups { display:flex; flex-wrap:wrap; gap:6px; font-size:11px; }

@@ -256,6 +256,7 @@ class ConflictOption(WireModel):
     cost: float
     action: OptionAction
     policyId: str | None = Optional
+    preparationId: str | None = Optional
 
 class Conflict(WireModel):
     id: str

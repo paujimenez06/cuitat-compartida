@@ -6,11 +6,13 @@ import policiesData from "./policies.json";
 import protagonistsData from "./protagonists.json";
 import conflictsData from "./scripted-conflicts.json";
 import mapData from "./map.json";
+import eventsData from "./events.json";
 import type {
   BalanceConfig,
   CatalogItem,
   ColectivoProfile,
   Conflict,
+  FestivalEvent,
   MapData,
   Milestone,
   Policy,
@@ -27,3 +29,4 @@ export const policies = policiesData as Policy[];
 export const protagonists = protagonistsData as Protagonist[];
 export const scriptedConflicts = conflictsData as Conflict[];
 export const map = mapData as MapData;
+export const events = eventsData as FestivalEvent[];
