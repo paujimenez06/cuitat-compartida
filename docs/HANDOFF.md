@@ -64,8 +64,10 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 - **Contrato:** `MapData.camera` y `GameState.lleida` (`LleidaState`) en `core/contracts.ts` y en `schemas.py`; `'junction'` en `Placement` (rompía `pytest`). Backend 82/82.
 - **Demo del jurado:** arranca limpia (controles plegados, sin cajón abierto), sin Aplec ni portada al cargar y sin niebla aleatoria (`?aplec` y `?boira` las fuerzan). Guion de `docs/DEMO.md` reescrito y probado de principio a fin en el navegador.
 - **"Veure la ciutat com…" se ve de verdad:** antes el mapa variaba ~2 puntos y salía plano; ahora solo tiñe la ciudad construida y estira el contraste. Las capas se dibujan encima de los edificios.
-- **Sin IA, los vecinos ya no repiten plantilla:** asamblea y crónica del balance hablan desde las necesidades de cada uno y citan las decisiones que les han ayudado o costado.
+- **Sin IA, los vecinos ya no repiten plantilla:** asamblea y crónica del balance hablan desde las necesidades de cada uno y citan las decisiones que les han ayudado o costado. También hay respaldo local para **reacciones** (el cambio real alrededor de casa, ahora o esta noche: tras la terraza, Montse y Laia se quejan del ruido), **La Xarxa** (quien gana y quien pierde con la última decisión) y la **marxa** (qué parte del camino está a oscuras). Con el backend sin clave se usan estas versiones en lugar de sus frases genéricas; las grabaciones del modo demo (`source: "demo"`) no se tocan.
+- Los mapas de previsión (▲▼) son más intensos: el halo de ruido de la terraza se ve a simple vista. Titular del diario neutro («L'alcaldia…»).
 - **Balance del mandato:** compara con el bienestar actual (antes comparaba una mañana con una noche y todo bajaba ~8 puntos).
 - Un conflicto resuelto quita su aviso "Nou conflicte" pendiente; los avisos y los controles no tapan la asamblea ni las ventanas.
 - **Impuesto residencial:** revisado; con la pasada final (elasticidad 0,4) a 10 % es ~31 % de los ingresos y a 0 % la ciudad pierde dinero. No hace falta tocarlo.
-- Pendiente igual que antes: IA real con clave y grabar la demo, móvil real, ensayo.
+- **No hecho a propósito:** 034 (Lleida gran) y 035 (relieve) son cambios grandes de motor y render; mejor hacerlos con el equipo y no justo antes del jurado.
+- Pendiente igual que antes: IA real con clave y grabar la demo, móvil real (fps y gestos: el panel del navegador estaba oculto y no se pudo medir), ensayo.
