@@ -25,7 +25,8 @@ export function localizedMask(width: number, height: number, centers: readonly C
 /** Difference values already express better (+) / worse (-), including inverted layers. */
 export function heatColor(value: number, diverging = false): readonly number[] {
   const v = Number.isFinite(value) ? value : 0;
-  if (diverging) return [...(v >= 0 ? BETTER_RGB : WORSE_RGB), Math.abs(v) < 0.5 ? 0 : 60 + 180 * Math.min(1, Math.abs(v) / 15)];
+  // A forecast changes a few points: full colour from 8 points so a terrace is visible at a glance.
+  if (diverging) return [...(v >= 0 ? BETTER_RGB : WORSE_RGB), Math.abs(v) < 0.5 ? 0 : 90 + 165 * Math.min(1, Math.abs(v) / 8)];
   const position = Math.max(0, Math.min(100, v)) / 25;
   const index = Math.min(3, Math.floor(position)), t = position - index;
   return [...CIVIDIS[index].map((a, channel) => Math.round(a + (CIVIDIS[index + 1][channel] - a) * t)), 220];
