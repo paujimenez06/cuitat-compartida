@@ -93,11 +93,18 @@ export const KEY_ROWS: ReadonlyArray<readonly [string[], string[], string]> = [
   [['L'], ['KeyL'], 'capes'],
   [['Esc'], ['Escape'], 'cancel·lar'],
   [['Ctrl', 'Z'], ['KeyZ'], 'desfer'],
+  [['H'], ['KeyH'], 'mostrar / tancar aquests controls'],
 ];
 
+/** Window event that shows the controls panel again (sent by Menú → Ajuda). */
+export const SHOW_KEY_HELP_EVENT = 'cc:show-key-help';
+
+type KeyHelpState = 'open' | 'folded' | 'closed';
+
 /**
- * Controls panel, bottom right, on devices with a keyboard (fine pointer). It stays visible so the controls are
- * always clear; the player can fold it to a small "Controls" tab (remembered). The key being pressed lights up.
+ * Controls panel, bottom right, on devices with a keyboard (fine pointer). The key being pressed lights up.
+ * Three states, remembered: open, folded (a small "⌨" tab) and closed (nothing on screen). H toggles it and
+ * Menú → Ajuda → "Mostrar els controls" brings it back. Small screens start closed: the map needs the room.
  * Phones get "Ajuda → gestos" instead (task 022).
  */
 export function showKeyHelp(target: Window): () => void {
@@ -107,9 +114,18 @@ export function showKeyHelp(target: Window): () => void {
   const help = doc.createElement('aside');
   help.className = 'key-help';
   help.setAttribute('aria-label', 'Controls del teclat');
+  const bar = doc.createElement('div');
+  bar.className = 'key-help-bar';
   const head = doc.createElement('button');
   head.type = 'button';
   head.className = 'key-help-head';
+  const close = doc.createElement('button');
+  close.type = 'button';
+  close.className = 'key-help-close';
+  close.textContent = '×';
+  close.setAttribute('aria-label', 'Tancar els controls (H per tornar-los a veure)');
+  close.title = 'Tancar (prem H o Menú → Ajuda per tornar-los a veure)';
+  bar.append(head, close);
   const rows = doc.createElement('div');
   rows.className = 'key-help-rows';
   rows.id = 'key-help-rows';
@@ -125,27 +141,37 @@ export function showKeyHelp(target: Window): () => void {
     codes.forEach((code, i) => keys.set(code, labels.length > 1 && i < labels.length && codes.length === labels.length ? [group[i]] : group));
     if (labels[0] === 'W') ['KeyW', 'KeyA', 'KeyS', 'KeyD'].forEach((code, i) => keys.set(code, [group[i]]));
   }
-  let folded = false;
-  // Small screens start folded (the map needs the room) unless the player opened it before.
+  const small = () => target.innerWidth < 900 || target.innerHeight < 560;
+  let state: KeyHelpState = small() ? 'closed' : 'open';
   try {
     const saved = target.localStorage?.getItem(KEY_HELP_STORAGE);
-    folded = saved ? saved === 'folded' : target.innerWidth < 900 || target.innerHeight < 560;
+    if (saved === 'open' || saved === 'folded' || saved === 'closed') state = saved;
   } catch { /* storage blocked */ }
   const render = () => {
-    help.classList.toggle('is-folded', folded);
-    head.textContent = folded ? '⌨ Controls' : '⌨ Controls  –';
-    head.setAttribute('aria-expanded', String(!folded));
-    head.title = folded ? 'Mostrar els controls del teclat' : 'Amagar els controls del teclat';
+    help.hidden = state === 'closed';
+    help.classList.toggle('is-folded', state === 'folded');
+    head.textContent = state === 'folded' ? '⌨' : '⌨ Controls  –';
+    head.setAttribute('aria-expanded', String(state === 'open'));
+    head.setAttribute('aria-label', state === 'folded' ? 'Mostrar els controls del teclat' : 'Amagar els controls del teclat');
+    head.title = state === 'folded' ? 'Mostrar els controls (H)' : 'Amagar els controls';
   };
-  head.addEventListener('click', () => {
-    folded = !folded;
-    try { target.localStorage?.setItem(KEY_HELP_STORAGE, folded ? 'folded' : 'open'); } catch { /* storage blocked */ }
+  const set = (next: KeyHelpState) => {
+    state = next;
+    try { target.localStorage?.setItem(KEY_HELP_STORAGE, state); } catch { /* storage blocked */ }
     render();
-  });
+  };
+  head.addEventListener('click', () => set(state === 'folded' ? 'open' : 'folded'));
+  close.addEventListener('click', () => set('closed'));
   render();
-  help.append(head, rows);
+  help.append(bar, rows);
   doc.body.append(help);
   const abort = new AbortController();
+  // H: closed/folded → open, open → closed.
+  target.addEventListener('keydown', event => {
+    if (event.code !== 'KeyH' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
+    set(state === 'open' ? 'closed' : 'open');
+  }, { signal: abort.signal });
+  target.addEventListener(SHOW_KEY_HELP_EVENT, () => set('open'), { signal: abort.signal });
   const light = (event: KeyboardEvent, on: boolean) => {
     if (on && isTypingTarget(event.target)) return;
     for (const kbd of keys.get(event.code) ?? []) kbd.classList.toggle('is-down', on);

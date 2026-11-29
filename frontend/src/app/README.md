@@ -31,9 +31,13 @@ Run `npm run build` and `npm test` from frontend/. Browser entry points are `/`
 
 `showKeyHelp` draws the **Controls** panel at the bottom right, on PCs only. It lists every control: W A S D and the arrows to move, Q E to turn, R F to zoom, T G for height, Shift to go faster, plus the game keys above.
 
-- The panel stays visible all the time, and the key being pressed lights up.
-- It can be folded to a small «⌨ Controls» tab. The choice is saved in `localStorage` (`ciutat-compartida:key-help`).
-- On small screens it starts folded.
+- While it is open, the key being pressed lights up.
+- It has three states, saved in `localStorage` (`ciutat-compartida:key-help`):
+  - open;
+  - folded to a small ⌨ tab with its × (the – button);
+  - closed (the × button).
+- **H** opens or closes it, and Menú → Ajuda → «Mostrar els controls a la pantalla» brings it back (window event `cc:show-key-help`).
+- On small screens (under 900 px wide or 560 px tall) it starts closed.
 - When a window is open, only the tab shows.
 
 The camera movement itself (including T/G, which changes the camera's angle above the ground) is in `render/cameraKeys.ts`.

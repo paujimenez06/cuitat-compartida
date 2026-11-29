@@ -12,8 +12,23 @@
   color: #fffdf5;
   font: 11px/1.2 'Inter', system-ui, sans-serif;
 }
+.key-help[hidden] { display: none; }
+.key-help-bar { display: flex; align-items: center; gap: 6px; }
+.key-help-close {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fffdf5;
+  font: 700 15px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.key-help-close:hover { background: rgba(255, 255, 255, 0.22); }
+.key-help-close:focus-visible { outline: 2px solid #f0c35a; outline-offset: 2px; }
 .key-help-head {
-  justify-self: stretch;
+  flex: 1;
   text-align: left;
   font: 700 12px/1 'Barlow Condensed', 'Inter', system-ui, sans-serif;
   letter-spacing: 0.08em;
@@ -41,7 +56,9 @@
 }
 /* The key being pressed lights up, so the player sees which control does what. */
 .key-help kbd.is-down { background: #f0c35a; border-color: #f0c35a; color: #1b2328; }
-.key-help.is-folded { padding: 6px 10px; }
+/* Folded: just a small ⌨ key and the × (does not cover the map). */
+.key-help.is-folded { padding: 3px 4px 3px 8px; }
+.key-help.is-folded .key-help-head { font-size: 16px; letter-spacing: 0; }
 .key-help.is-folded .key-help-rows { display: none; }
 .key-help.is-folded .key-help-head { padding: 2px 0; }
 /* With a window open on the right, keep only the "Controls" tab so the window stays readable. */

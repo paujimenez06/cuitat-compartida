@@ -2,7 +2,7 @@
 // Task 027: game shortcuts and key help.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Speed } from '../core/contracts';
-import { installGameShortcuts, shortcutFor, showKeyHelp, type KeyLike } from './shortcuts';
+import { SHOW_KEY_HELP_EVENT, installGameShortcuts, shortcutFor, showKeyHelp, type KeyLike } from './shortcuts';
 
 const key = (code: string, key = '', extra: Partial<KeyLike> = {}): KeyLike =>
   ({ code, key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...extra });
@@ -89,7 +89,27 @@ describe('key help', () => {
     expect(help.querySelector('kbd.is-down')).toBeNull();
     help.querySelector<HTMLButtonElement>('.key-help-head')!.click();
     expect(help.classList.contains('is-folded')).toBe(true);
+    // × closes it completely; H brings it back, and so does Menú → Ajuda.
+    help.querySelector<HTMLButtonElement>('.key-help-close')!.click();
+    expect((help as HTMLElement).hidden).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }));
+    expect((help as HTMLElement).hidden).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }));
+    expect((help as HTMLElement).hidden).toBe(true);
+    window.dispatchEvent(new Event(SHOW_KEY_HELP_EVENT));
+    expect((help as HTMLElement).hidden).toBe(false);
     off();
     expect(document.querySelector('.key-help')).toBeNull();
+  });
+
+  it('starts closed on small screens', () => {
+    fine(true);
+    localStorage.removeItem('ciutat-compartida:key-help');
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 700 });
+    const off = showKeyHelp(window);
+    expect((document.querySelector('.key-help') as HTMLElement).hidden).toBe(true);
+    off();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
   });
 });

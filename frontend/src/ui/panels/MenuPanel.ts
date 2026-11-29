@@ -3,6 +3,8 @@ import type { EventBus } from '../../core/events';
 import { element } from '../common';
 import { fillAccessibility } from '../settings/AccessibilitySettings';
 import { button } from '../shared';
+/** Same name as app/shortcuts.ts SHOW_KEY_HELP_EVENT: shows the keyboard controls panel again. */
+const SHOW_KEY_HELP_EVENT='cc:show-key-help';
 import type { PanelContext } from './context';
 import './menu-panel.css';
 
@@ -49,9 +51,10 @@ export class MenuPanel {
     const helpBody=element('div','game-menu-detail');helpBody.hidden=true;
     const keyboard=element('section','game-help-keyboard');keyboard.setAttribute('aria-label','Tecles i ratolí');
     keyboard.append(element('h3','','Tecles i ratolí'));
-    for(const [keys,action] of [['W A S D / fletxes','Moure la càmera'],['Q / E','Girar'],['R / F / roda','Zoom'],['Majús','Moure més ràpid'],['Espai · 1 / 2 / 3','Pausa · velocitats'],['Esc','Cancel·lar eina o tancar panell'],['Ctrl/Cmd + Z','Desfer'],['L','Obrir o tancar capes']])
+    for(const [keys,action] of [['W A S D / fletxes','Moure la càmera'],['Q / E','Girar'],['R / F / roda','Zoom'],['T / G','Pujar o baixar la càmera'],['Majús','Moure més ràpid'],['Espai · 1 / 2 / 3','Pausa · velocitats'],['Esc','Cancel·lar eina o tancar panell'],['Ctrl/Cmd + Z','Desfer'],['L','Obrir o tancar capes'],['H','Mostrar o tancar els controls']])
       keyboard.append(element('p','',`${keys} · ${action}`));
     keyboard.append(element('p','','Arrossega amb el botó esquerre per moure; amb el dret, per girar. Les tecles no actuen en camps de text.'));
+    keyboard.append(button('⌨ Mostrar els controls a la pantalla','',closeThen(()=>window.dispatchEvent(new Event(SHOW_KEY_HELP_EVENT)))));
     const touch=element('section','game-help-touch');touch.setAttribute('aria-label','Gestos tàctils');
     touch.append(element('h3','','Gestos tàctils'),element('p','','Un dit: moure sense eina o traçar amb una eina. Pessic: zoom. Dos dits girant: girar. Toc: seleccionar. Pulsació llarga: informació de l’element.'));
     helpBody.append(keyboard,touch);
