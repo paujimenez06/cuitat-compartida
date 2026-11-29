@@ -121,6 +121,8 @@ export class GameUI {
   setToolHint(text:string):void{this.toolbar.setHint(text);}
   setQuality(low:boolean):void{this.toolbar.setQuality(low);this.menu.setQuality(low);}
   notify(text:string, options?:NoticeOptions):void{this.toasts.push(text,options);}
+  /** Drop a notice that no longer holds (its conflict was resolved before it was read). */
+  forgetNotice(text:string):void{this.toasts.dismissText(text);}
   /** Task 037: the player tried something that is not allowed — ⛔ notice at once and a short buzz on phones. */
   warn(text:string):void{this.toasts.push(text,{priority:'warning'});try{navigator.vibrate?.(35);}catch{/* not supported */}}
   closePanel():void{this.panels.close();}

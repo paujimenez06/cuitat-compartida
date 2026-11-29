@@ -70,6 +70,12 @@ export class ToastQueue {
     this.publish();
   }
 
+  /** Forget a notice that no longer holds (e.g. its conflict was resolved), visible or waiting. */
+  dismissText(text: string): void {
+    const entry = [...this.visible, ...this.waiting].find(candidate => candidate.text === text);
+    if (entry) this.dismiss(entry.id);
+  }
+
   dismiss(id: number): void {
     if (this.destroyed) return;
     this.expire();

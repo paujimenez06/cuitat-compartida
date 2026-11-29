@@ -423,6 +423,7 @@ export function startGame(): GameSession {
   }));
   const convivencia = connectConvivencia(engine, {
     overlay, view, notify: text => ui.notify(text, { priority: text.startsWith('Nou conflicte:') || text.startsWith('📣') ? 'conflict' : 'info' }),
+    forgetNotice: text => ui.forgetNotice(text),
     openSheet: (title, kind, fill) => ui.openCustomSheet(title, kind, fill),
     closeSheet: () => ui.closePanels(),
     setPanelProvider: (kind, fill) => ui.setPanelProvider(kind, fill),

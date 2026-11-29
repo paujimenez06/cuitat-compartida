@@ -23,6 +23,7 @@ export class Toasts {
   }
 
   push(text: string, options: NoticeOptions = {}): void { this.queue.push(text, options); }
+  dismissText(text: string): void { this.queue.dismissText(text); }
 
   destroy(): void {
     this.offQueue();

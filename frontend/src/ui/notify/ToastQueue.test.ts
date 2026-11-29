@@ -116,3 +116,15 @@ describe('responsive limits and lifecycle', () => {
     expect(labels(queue)).toEqual([]); expect(listener).toHaveBeenCalledTimes(count); expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('dismissText', () => {
+  it('forgets a waiting or visible notice by its text', () => {
+    const queue = make(1);
+    queue.push('A'); queue.push('Nou conflicte: Soroll', { priority: 'conflict' }); queue.push('B');
+    queue.dismissText('Nou conflicte: Soroll');
+    const { visible, waiting } = queue.snapshot();
+    expect([...visible, ...waiting].map(entry => entry.text)).not.toContain('Nou conflicte: Soroll');
+    queue.dismissText('missing');
+    expect(queue.snapshot().visible).toHaveLength(1);
+  });
+});

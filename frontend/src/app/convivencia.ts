@@ -15,6 +15,8 @@ export interface ConvivenciaHost {
   overlay: HTMLElement;
   view: ViewAdapter;
   notify(text: string): void;
+  /** Drop a notice that no longer holds (optional). */
+  forgetNotice?(text: string): void;
   /** Open the right-hand sheet with a title and fill its body. */
   openSheet(title: string, kind: string, fill: (body: HTMLElement) => void): void;
   closeSheet(): void;
@@ -173,6 +175,9 @@ export function connectConvivencia(engine: Engine, host: ConvivenciaHost) {
     }),
     bus.on('conflictResolved', ({ conflictId, resolution }) => {
       if (resolution.resolved) host.view.clearAlert(conflictId);
+      // A "Nou conflicte" notice still waiting in the queue would announce a conflict that is already settled.
+      const title = engine.state.resolvedConflicts.find(entry => entry.conflict.id === conflictId)?.conflict.title;
+      if (resolution.resolved && title) host.forgetNotice?.(`Nou conflicte: ${title}`);
       host.changed();
     }),
     bus.on('assemblyOpened', ({ conflictId }) => openAssembly(conflictId)),
