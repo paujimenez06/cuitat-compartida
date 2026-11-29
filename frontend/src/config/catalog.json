@@ -1286,5 +1286,188 @@
     "zoneType": null,
     "incomeDuringEventsOnly": true,
     "placement": "land"
+  },
+  {
+    "maintenancePerSecond": 0.15,
+    "incomePerSecond": 0,
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "id": "semafor_sonor",
+    "name": "Semàfor sonor",
+    "category": "transport",
+    "cost": 260,
+    "unlockMilestone": "poble",
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "accessibility",
+        "delta": 26,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 5,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit"
+        ]
+      }
+    ],
+    "placement": "junction",
+    "description": "Semàfor amb avís acústic i polsador: quan és verd per als vianants fa «tic-tic» perquè les persones cegues o amb baixa visió sàpiguen quan poden creuar. Ordena l'encreuament com un semàfor normal."
+  },
+  {
+    "maintenancePerSecond": 0.05,
+    "incomePerSecond": 0,
+    "size": {
+      "width": 1,
+      "height": 1
+    },
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "id": "rotonda",
+    "name": "Rotonda",
+    "category": "transport",
+    "cost": 320,
+    "unlockMilestone": "vila",
+    "radius": 2,
+    "effects": [
+      {
+        "layer": "traffic",
+        "delta": -14,
+        "radius": 2,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "accessibility",
+        "delta": 4,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": -3,
+        "radius": 1,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      }
+    ],
+    "placement": "junction",
+    "description": "Els cotxes giren sense aturar-se: menys embussos i menys frenades a l’encreuament, amb una illeta verda al mig."
+  },
+  {
+    "maintenancePerSecond": 0.8,
+    "incomePerSecond": 0,
+    "size": {
+      "width": 2,
+      "height": 2
+    },
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "id": "centre_medic",
+    "name": "Centre mèdic (CAP)",
+    "category": "services",
+    "cost": 1500,
+    "unlockMilestone": "vila",
+    "radius": 5,
+    "effects": [
+      {
+        "layer": "accessibility",
+        "delta": 20,
+        "radius": 5,
+        "periods": [
+          "mati",
+          "tarda",
+          "nit",
+          "matinada"
+        ]
+      },
+      {
+        "layer": "activity",
+        "delta": 8,
+        "radius": 3,
+        "periods": [
+          "mati",
+          "tarda"
+        ]
+      }
+    ],
+    "placement": "land",
+    "description": "Atenció primària a prop de casa: la gent gran, les famílies i les persones amb mobilitat reduïda hi guanyen molt."
+  },
+  {
+    "maintenancePerSecond": 0.4,
+    "incomePerSecond": 2,
+    "size": {
+      "width": 2,
+      "height": 2
+    },
+    "requiresRoad": true,
+    "roadType": null,
+    "bikeLane": false,
+    "zoneType": null,
+    "incomeDuringEventsOnly": false,
+    "id": "sala_esdeveniments",
+    "name": "Sala d'esdeveniments",
+    "category": "services",
+    "cost": 950,
+    "unlockMilestone": "ciutat_petita",
+    "radius": 4,
+    "effects": [
+      {
+        "layer": "activity",
+        "delta": 25,
+        "radius": 4,
+        "periods": [
+          "tarda",
+          "nit"
+        ]
+      },
+      {
+        "layer": "noise",
+        "delta": 8,
+        "radius": 2,
+        "periods": [
+          "nit"
+        ]
+      }
+    ],
+    "placement": "land",
+    "description": "Sala tancada per a concerts, casaments, assemblees i festes del barri. Fa vida al vespre amb menys soroll que un escenari a l’aire lliure."
   }
 ]

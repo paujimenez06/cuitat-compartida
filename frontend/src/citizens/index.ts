@@ -257,7 +257,7 @@ export function createAgentSimulation(state: GameState, traffic: AgentTrafficInp
     const vehicles = new Set(next.roads.filter(road => road.type !== 'vianants').map(road => key(road.cell)));
     junctions = new Set(next.roads.filter(road => road.type !== 'vianants' &&
       OFFSETS.filter(([dx, dy]) => vehicles.has(`${road.cell.x + dx},${road.cell.y + dy}`)).length >= 3).map(road => key(road.cell)));
-    lights = new Set(next.items.filter(item => item.itemId === 'semafor').map(item => key(item.cell)));
+    lights = new Set(next.items.filter(item => item.itemId.startsWith('semafor')).map(item => key(item.cell)));
     buses = input.busLines.filter(line => line.path.length >= 3);
     pools = { pedestrian: [], bike: [], car: [], bus: [] };
     for (const trip of input.trips) if (trip.mode !== 'bus' && trip.people > 0 && trip.route.length >= 2)

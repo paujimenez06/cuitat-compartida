@@ -33,7 +33,7 @@ export function junctionKeys(roads: readonly Road[]): Set<string> {
 
 /** Junction cells that have a traffic light (catalog item "semafor"). */
 export function lightKeys(state: Pick<GameState, 'items'>): Set<string> {
-  return new Set(state.items.filter(item => item.itemId === 'semafor').map(item => cellKey(item.cell)));
+  return new Set(state.items.filter(item => item.itemId.startsWith('semafor')).map(item => cellKey(item.cell)));
 }
 
 /** Small stable offset per junction so neighbouring lights are not all in step. */

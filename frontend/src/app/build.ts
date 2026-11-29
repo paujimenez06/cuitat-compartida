@@ -108,8 +108,9 @@ export function assessPlacement(map: MapData, state: GameState, item: CatalogIte
   } else if (item.placement === 'junction') {
     // Task 037: a traffic light goes on a junction of 3 or 4 vehicle streets, one per junction.
     const key = cellKey(cells[0]);
-    if (!junctionKeys(state.roads).has(key)) reason = 'El semàfor va en un encreuament de 3 o 4 carrers per a cotxes.';
-    else if (state.items.some(placed => placed.itemId === item.id && cellKey(placed.cell) === key)) reason = 'Aquest encreuament ja té semàfor.';
+    if (!junctionKeys(state.roads).has(key)) reason = `${item.name}: va en un encreuament de 3 o 4 carrers per a cotxes.`;
+    else if (state.items.some(placed => catalog.find(entry => entry.id === placed.itemId)?.placement === 'junction' && cellKey(placed.cell) === key))
+      reason = 'Aquest encreuament ja té un semàfor o una rotonda.';
   } else if (item.landmark && state.items.some(placed => placed.itemId === item.id)) {
     reason = 'Aquest monument ja és a la ciutat.';
   } else {

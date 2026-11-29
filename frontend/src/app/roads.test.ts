@@ -54,7 +54,7 @@ describe('traffic lights', () => {
     expect(assessPlacement(map, state, item('semafor'), [{ x: 2, y: 3 }], catalog).reason).toMatch(/encreuament/);
     expect(assessPlacement(map, state, item('semafor'), [{ x: 0, y: 0 }], catalog).reason).toMatch(/encreuament/);
     state.items.push({ uid: 'light', itemId: 'semafor', cell: { x: 4, y: 3 } });
-    expect(assessPlacement(map, state, item('semafor'), [{ x: 4, y: 3 }], catalog).reason).toMatch(/ja té semàfor/);
+    expect(assessPlacement(map, state, item('semafor'), [{ x: 4, y: 3 }], catalog).reason).toMatch(/ja té un semàfor/);
   });
 
   it('a light on a junction does not block streets through it', () => {

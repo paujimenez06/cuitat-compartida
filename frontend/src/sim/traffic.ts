@@ -227,7 +227,7 @@ export function createTrafficSimulation(map: MapData) {
         state.buildings.map(b => [b.uid, b.cell, b.zone, b.residents, b.jobs, b.occupancy]), state.items, state.busLines]);
       if (!grid || signature !== previous) {
         // Task 037: same streets, items and period as before → warm start from the previous congestion.
-        const streets = JSON.stringify([period, state.roads, state.items.filter(item => item.itemId === 'semafor')]);
+        const streets = JSON.stringify([period, state.roads, state.items.filter(item => item.itemId.startsWith('semafor'))]);
         const warm = grid && streets === previousStreets ? grid.congestion : null;
         grid = computeTraffic(map, state, period, network, warm); previous = signature; previousStreets = streets; recalculations++;
       }

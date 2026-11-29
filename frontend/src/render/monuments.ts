@@ -17,6 +17,8 @@ const SIZES: Record<string, { width: number; height: number }> = {
   market: { width: 2, height: 2 },
   civic_center: { width: 2, height: 2 },
   event_stage: { width: 3, height: 3 },
+  centre_medic: { width: 2, height: 2 },
+  sala_esdeveniments: { width: 2, height: 2 },
   pont_vell: { width: 1, height: 1 },
   paeria: { width: 2, height: 2 },
   mercat_del_pla: { width: 2, height: 2 },
@@ -111,6 +113,35 @@ function civicCentreParts(add: Add): void {
   bench(add, 0.1, 0.8);
 }
 
+/** Primary care centre: white two-storey block, green cross, entrance canopy and an ambulance bay. */
+function medicalCentreParts(add: Add): void {
+  add("box", 0xc9c3b4, 0, 0.02, 0, 1.95, 0.04, 1.95);
+  add("box", 0xf1efe9, -0.15, 0.55, -0.2, 1.5, 1.1, 1.3);
+  add("box", 0x9fb6bd, -0.15, 1.14, -0.2, 1.58, 0.06, 1.38);
+  for (const y of [0.35, 0.8]) for (const dx of [-0.7, -0.35, 0, 0.35]) add("box", 0x7a9aa3, dx, y, 0.46, 0.22, 0.24, 0.02, 0, "window");
+  // Green cross on the front, lit at night.
+  add("box", 0x2f9e5b, 0.45, 0.92, 0.47, 0.2, 0.06, 0.02, 0, "window");
+  add("box", 0x2f9e5b, 0.45, 0.92, 0.47, 0.06, 0.2, 0.02, 0, "window");
+  add("box", 0xd6dde0, 0.2, 0.42, 0.7, 0.7, 0.04, 0.4);
+  for (const dx of [-0.1, 0.5]) add("cylinder", 0x8a969b, dx, 0.21, 0.86, 0.03, 0.42, 0.03);
+  add("box", 0xf4f1e6, 0.72, 0.15, -0.55, 0.32, 0.22, 0.5);
+  add("box", 0xd84b3c, 0.72, 0.2, -0.55, 0.33, 0.04, 0.51);
+  roundTree(add, -0.75, 0.75);
+}
+
+/** Indoor event hall: dark box with a lit marquee and doors. */
+function eventHallParts(add: Add): void {
+  add("box", 0xb8ad97, 0, 0.02, 0, 1.95, 0.04, 1.95);
+  add("box", 0x6a5866, 0, 0.6, -0.15, 1.7, 1.2, 1.45);
+  add("roof", 0x4c3f4a, 0, 1.38, -0.15, 1.75, 0.36, 1.5);
+  add("box", 0xf0c35a, 0, 0.95, 0.6, 1.1, 0.2, 0.06, 0, "window");
+  for (const dx of [-0.3, 0, 0.3]) add("box", 0x2b2226, dx, 0.3, 0.58, 0.22, 0.5, 0.04);
+  for (const dx of [-0.75, 0.75]) {
+    add("cylinder", 0x465559, dx, 0.45, 0.82, 0.04, 0.9, 0.04);
+    add("sphere", 0xffe3a0, dx, 0.92, 0.82, 0.14, 0.14, 0.14, 0, "window");
+  }
+}
+
 function stageParts(add: Add): void {
   add("box", 0xb8ad97, 0, 0.02, 0, 2.95, 0.04, 2.95); // square
   add("box", 0x74645a, 0, 0.25, -0.85, 2.2, 0.5, 1.1);
@@ -170,6 +201,8 @@ export function bigItemParts(map: MapData, item: PlacedItem, parts: Part[]): boo
     case "mercat_del_pla": marketParts(add, true); break;
     case "civic_center": civicCentreParts(add); break;
     case "event_stage": stageParts(add); break;
+    case "centre_medic": medicalCentreParts(add); break;
+    case "sala_esdeveniments": eventHallParts(add); break;
     case "pont_vell": pontVellParts(add); break;
     case "paeria": paeriaParts(add); break;
     case "auditori": auditoriParts(add); break;

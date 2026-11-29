@@ -222,13 +222,29 @@ export function itemParts(map: MapData, items: readonly PlacedItem[]): Part[] {
   for (const item of items) {
     // Task 016: parks, big services and monuments have their own models (render/monuments.ts).
     if (!item.side && bigItemParts(map, item, parts)) continue;
-    if (item.itemId === "semafor") {
+    if (item.itemId.startsWith("semafor")) {
       // Task 037: four poles on the junction corners; the lamps are dynamic (render/trafficLights.ts).
       const add = builder(parts, worldX(map, item.cell.x), worldZ(map, item.cell.y), 0.04);
       for (const head of TRAFFIC_LIGHT_HEADS) {
         add("cylinder", 0x2f3a3e, head.x, 0.38, head.z, 0.035, 0.76, 0.035);
         add("box", 0x20282b, head.x, 0.84, head.z, 0.1, 0.2, 0.1);
+        // Sound traffic light: a yellow push-button box with a speaker for blind pedestrians.
+        if (item.itemId === "semafor_sonor") {
+          add("box", 0xf2c230, head.x, 0.5, head.z, 0.09, 0.13, 0.09);
+          add("box", 0x20282b, head.x, 0.64, head.z, 0.06, 0.05, 0.06);
+        }
       }
+      continue;
+    }
+    if (item.itemId === "rotonda") {
+      // Roundabout: kerb ring, green island with a tree, and a white ring painted on the asphalt.
+      const add = builder(parts, worldX(map, item.cell.x), worldZ(map, item.cell.y), 0.04);
+      add("plane", 0xf4f1e6, 0, 0.022, 0, 0.94, 1, 0.94);
+      add("cylinder", 0x56606a, 0, 0.026, 0, 0.86, 0.01, 0.86);
+      add("cylinder", 0xd9d3c3, 0, 0.05, 0, 0.5, 0.08, 0.5);
+      add("cylinder", 0x6f9a5a, 0, 0.07, 0, 0.42, 0.06, 0.42);
+      add("cylinder", 0x796341, 0, 0.25, 0, 0.05, 0.36, 0.05);
+      add("sphere", 0x5d8f4f, 0, 0.5, 0, 0.32, 0.3, 0.32);
       continue;
     }
     // Street furniture with a side stands on that sidewalk, small, facing the road (task 013).

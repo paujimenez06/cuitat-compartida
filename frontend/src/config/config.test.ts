@@ -5,7 +5,7 @@ import { COLECTIVOS } from '../core/contracts';
 describe('initial configuration', () => {
   it('has unique catalog IDs and complete source data', () => {
     expect(new Set(catalog.map(item => item.id)).size).toBe(catalog.length);
-    expect(catalog).toHaveLength(35) // task 037: + semafor;
+    expect(catalog).toHaveLength(39) // task 037: + semafor; Lleida: + semafor_sonor, rotonda, centre_medic, sala_esdeveniments;
     // Task 016: four monuments in their own tab (Gardeny is already on the map), realistic sizes, three park sizes.
     const monuments = catalog.filter(item => item.category === 'monuments');
     expect(monuments.map(item => item.id).sort()).toEqual(['auditori', 'mercat_del_pla', 'paeria', 'pont_vell']);
