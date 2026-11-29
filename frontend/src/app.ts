@@ -46,12 +46,14 @@ export function startGame(): GameSession {
   const fixtureSize = Number(params.get('n')) || 60;
   // ?demo: the jury demo always starts from the same Ciutat petita save (GDD 16) and never touches the player's save.
   const demo = new URLSearchParams(location.search).has('demo');
+  // ?presenta / ?tutorial: like the jury demo, every presentation starts from the same city and never loads a save.
+  const presenting = params.has('presenta') || params.has('tutorial');
   if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap, fixtureSize)), setItem: () => {} });
   if (demo) engine.loadGame({ getItem: () => JSON.stringify(demoSave), setItem: () => {} });
   // ?lleida: the team's private demo on la Lleida real, with the whole real city (or the village with ?lleida=poble).
   if (realWholeCity && !fixture) engine.loadGame({ getItem: () => serialize(createRealCity(baseMap)), setItem: () => {} });
   const initialSave = serialize(engine.state);
-  const storageKey = (key: string) => fixture ? `${key}:fixture-city` : demo ? `${key}:demo`
+  const storageKey = (key: string) => fixture ? `${key}:fixture-city` : demo ? `${key}:demo` : presenting ? `${key}:presenta`
     : mapMode === 'real' ? `${key}:lleida-real${realWholeCity ? '-ciutat' : ''}` : key;
   const storage = {
     getItem: (key: string) => window.localStorage.getItem(storageKey(key)),
@@ -61,7 +63,7 @@ export function startGame(): GameSession {
     : demo ? 'Partida de demostració: Lleida, Ciutat petita.'
     : mapMode === 'real' ? (realWholeCity ? 'Demo: la Lleida real, amb tots els carrers i edificis.' : 'Demo: la Lleida real, des del poble.') : '';
   try {
-    if (!demo && storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
+    if (!demo && !presenting && storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
       ? 'Continuem la partida desada.' : 'No s’ha pogut llegir la partida. Comencem de nou.';
   } catch {
     engine.loadGame({ getItem: () => initialSave, setItem: () => {} });

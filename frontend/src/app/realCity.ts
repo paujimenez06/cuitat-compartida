@@ -2,6 +2,7 @@ import type { Building, GameState, MapData, Road } from '../core/contracts';
 import { createGame } from '../engine/state';
 import { COMMERCIAL_JOBS, RESIDENTIAL_MIN_RESIDENTS, WORK_JOBS } from '../sim/constants';
 import city from '../config/map-real-city.json';
+import { lleidaState } from '../lleida/events';
 
 const ROAD_TYPES = ['vianants', 'carrer', 'avinguda'] as const;
 const ZONES = ['residential', 'commercial', 'work'] as const;
@@ -33,6 +34,8 @@ export function createRealCity(map: MapData): GameState {
   // Furniture of the village that a real street now covers goes away.
   state.items = state.items.filter(item => !roads.has(key(item.cell.x, item.cell.y)) || item.side);
   state.milestone = 'capital';
+  // The city is born already big: the Aplec del Caragol waits for the presenter (key C) instead of popping up on load.
+  lleidaState(state).aplec = 'done';
   state.money = 250000;
   return state;
 }

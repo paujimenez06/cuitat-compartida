@@ -44,10 +44,12 @@ export const policies = policiesData as Policy[];
  * Which map the game runs on. The game always starts on the classic hand-made map. `?lleida` opens the team's
  * private demo: la Lleida real (map-real.json, generated from the real city by scripts/lleida-real/build-game-map.mjs)
  * drawn over the 3D model of the real city. `?lleida` starts with the whole real city, `?lleida=poble` with the
- * village. The jury demo save (`?demo`) and the tests (no browser) always use the classic map.
+ * village. Presentation mode (`?presenta`, `?tutorial`) also runs on it. The jury demo save (`?demo`) and the
+ * tests (no browser) always use the classic map.
  */
 const params = typeof location === "undefined" ? null : new URLSearchParams(location.search);
-export const mapMode: "real" | "classic" = params && params.has("lleida") && !params.has("demo") ? "real" : "classic";
+export const mapMode: "real" | "classic" =
+  params && (params.has("lleida") || params.has("presenta") || params.has("tutorial")) && !params.has("demo") ? "real" : "classic";
 /** Real-Lleida demo only: start with every real street and building snapped to the grid. */
 export const realWholeCity = mapMode === "real" && params?.get("lleida") !== "poble";
 const real = realMapData as unknown as MapData & { remap: Record<string, Cell | null> };

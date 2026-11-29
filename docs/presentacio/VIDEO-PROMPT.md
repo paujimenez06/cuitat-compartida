@@ -70,7 +70,7 @@ Amb el panell del guió de `?demo`, prem «Avançar fins a la nit»: salta «Sor
 
 ### Pla 7 — Molt de Lleida (gravació + IA)
 
-Obre `http://localhost:5173/?demo&presenta` i grava les reaccions en directe amb les tecles:
+Obre `http://localhost:5173/?presenta` (la Lleida real) i grava les reaccions en directe amb les tecles:
 - **B**: entra la boira.
 - **M** dues vegades: apareixen queixes i Lo Marraco hi passa.
 - **C**: comença l'Aplec del Caragol.

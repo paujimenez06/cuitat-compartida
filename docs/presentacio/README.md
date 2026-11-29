@@ -4,10 +4,10 @@ Tot això només s'activa per URL. El joc normal no canvia i sempre comença al 
 
 | URL (`npm run dev` a `frontend/`) | Què obre |
 |---|---|
-| `/?presenta` | El joc amb el **panell del presentador** (🎤, a la dreta). |
-| `/?tutorial` | El joc amb el **tutorial de presentació** obert (13 passos). |
-| `/?demo&presenta` | La partida de demo del jurat (Ciutat petita) + el panell. |
-| `/?demo&presenta&tutorial` | El mateix, començant pel tutorial. |
+| `/?presenta` | **Mode presentació a la Lleida real**: la ciutat sencera i el **panell del presentador** (🎤, a dalt a la dreta). Sempre comença de zero, sense carregar cap partida desada. |
+| `/?presenta&tutorial` | El mateix, començant pel **tutorial de presentació** (13 passos). |
+| `/?tutorial` | La Lleida real amb el tutorial obert (el panell queda com a botó 🎤). |
+| `/?demo&presenta` | La partida de demo del jurat al mapa clàssic (Ciutat petita) + el panell. |
 | `/?lleida` | Demo privada: la Lleida real sencera, amb el panell (es mostra amb 🎤 o la tecla P). |
 | `/?lleida=poble` | La Lleida real començant pel poble. |
 | `/lleida.html` | La maqueta 3D de la Lleida real, amb recorregut guiat. |
@@ -33,10 +33,12 @@ Les tecles no fan res mentre s'escriu (per exemple, al xat de l'assemblea). Tamp
 
 ## Guió suggerit (5 min)
 
-1. `/?demo&presenta&tutorial`: passeu el tutorial (≈ 2 min, uns 10 s per pas). Al pas «Molt de Lleida», premeu els botons de prova davant del públic.
-2. Tanqueu el tutorial (Esc) i seguiu el guió de `docs/DEMO.md` (terrassa → nit → assemblea → festa → balanç).
+1. `/?presenta&tutorial`: passeu el tutorial (≈ 2 min, uns 10 s per pas). Al pas «Molt de Lleida», premeu els botons de prova davant del públic. El tutorial s'aparta perquè es pugui fer servir la finestra que s'obre (la boira, l'Aplec…); per tornar-hi, cliqueu la píndola «🎓 Tornar al tutorial» o premeu AvPàg.
+2. Tanqueu el tutorial (Esc) i jugueu una mica a la ciutat. Si voleu el guió de `docs/DEMO.md` (terrassa → nit → assemblea → festa → balanç), feu-lo a `/?demo&presenta`, perquè els seus botons estan pensats per a la partida de demo del mapa clàssic.
 3. Per acabar: **B** (boira) → **M**, **M** (Marraco) → **I** (Lleida t'estima).
-4. Si hi ha temps: obriu `/lleida.html` o `/?lleida` i mostreu la Lleida real.
+4. Si hi ha temps: obriu `/lleida.html` i feu el recorregut guiat per la maqueta 3D.
+
+La maqueta real triga uns 10 s a carregar. Obriu la pàgina abans de començar a parlar.
 
 ## Vídeo
 

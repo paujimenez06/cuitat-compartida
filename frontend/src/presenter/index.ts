@@ -77,9 +77,12 @@ export function connectPresenter(host: PresenterHost, options: { open?: boolean;
   // ---- Actions -------------------------------------------------------------------------------
   function run(action: PresenterAction): void {
     const { lleida } = host;
+    // The Lleida moments open their own windows (fog alert, Aplec, newspaper, ending): the tutorial steps aside so
+    // they can be used, and a pill brings it back on the same step.
+    if (tutorial.open && action !== 'panel' && action !== 'tutorial' && action !== 'season') tutorial.suspend();
     switch (action) {
       case 'panel': panel.hidden = !panel.hidden; toggle.hidden = !panel.hidden; break;
-      case 'tutorial': if (tutorial.open) tutorial.close(); else tutorial.show(0); break;
+      case 'tutorial': if (tutorial.open) tutorial.close(); else if (tutorial.suspended) tutorial.resume(); else tutorial.show(0); break;
       case 'fog': lleida.fog(); break;
       case 'marraco': {
         // First press: the complaints appear (and the big red button). Second press: Lo Marraco crosses the city.
@@ -180,11 +183,24 @@ export function connectPresenter(host: PresenterHost, options: { open?: boolean;
       place();
       requestAnimationFrame(place);
     };
+    const resume = el('button', 'pres-resume');
+    resume.type = 'button';
+    resume.hidden = true;
+    resume.addEventListener('click', () => api.resume());
+    host.overlay.append(resume);
     const api = {
       get open() { return !root.hidden; },
-      show(at: number): void { index = Math.max(0, Math.min(TUTORIAL.length - 1, at)); root.hidden = false; render(); },
+      get suspended() { return !resume.hidden; },
+      show(at: number): void { index = Math.max(0, Math.min(TUTORIAL.length - 1, at)); root.hidden = false; resume.hidden = true; render(); },
       go(delta: number): void { if (index + delta < 0 || index + delta >= TUTORIAL.length) return; index += delta; render(); },
-      close(): void { root.hidden = true; },
+      close(): void { root.hidden = true; resume.hidden = true; },
+      /** Hide while the audience looks at (and uses) a window the step opened. */
+      suspend(): void {
+        root.hidden = true;
+        resume.textContent = `🎓 Tornar al tutorial (${index + 1}/${TUTORIAL.length}) ▶`;
+        resume.hidden = false;
+      },
+      resume(): void { api.show(index); },
       place,
     };
     addEventListener('resize', () => { if (api.open) place(); }, { signal: abort.signal });
@@ -194,6 +210,12 @@ export function connectPresenter(host: PresenterHost, options: { open?: boolean;
   // Keys: the tutorial owns the navigation keys while it is open (capture phase, before the camera and the game).
   addEventListener('keydown', event => {
     if (isTyping(event.target)) return;
+    // A clicker's next / previous brings a suspended tutorial back.
+    if (tutorial.suspended && (event.code === 'PageDown' || event.code === 'PageUp')) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      tutorial.resume();
+      return;
+    }
     if (tutorial.open) {
       const move = tutorialMove(event.code);
       if (move !== null) {
@@ -213,6 +235,6 @@ export function connectPresenter(host: PresenterHost, options: { open?: boolean;
   return {
     run,
     tutorial,
-    dispose(): void { abort.abort(); panel.remove(); toggle.remove(); document.querySelector('.pres-tutorial')?.remove(); },
+    dispose(): void { abort.abort(); panel.remove(); toggle.remove(); document.querySelector('.pres-tutorial')?.remove(); document.querySelector('.pres-resume')?.remove(); },
   };
 }

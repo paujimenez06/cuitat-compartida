@@ -23,11 +23,11 @@ export interface TutorialStep {
 export const TUTORIAL: readonly TutorialStep[] = [
   {
     title: 'Benvinguts a Ciutat Compartida',
-    text: 'Un city builder sobre Lleida on fer créixer la ciutat no n’hi ha prou: hi hem de poder conviure tots. Cada decisió agrada a uns i molesta a uns altres, i el joc t’ho fa veure.',
+    text: 'Un city builder sobre la Lleida real, amb el seu relleu, els seus carrers i els seus edificis. Aquí fer créixer la ciutat no n’hi ha prou: hi hem de poder conviure tots. Cada decisió agrada a uns i molesta a uns altres.',
   },
   {
-    title: 'Comencem al peu de la Seu Vella',
-    text: 'Un poble petit al costat del Segre: unes quantes cases, una plaça i el bar d’en Jordi. D’aquí ha de sortir una ciutat.',
+    title: 'Tot comença al peu de la Seu Vella',
+    text: 'Cada partida comença amb un poble petit al costat del Segre: unes quantes cases, una plaça i el bar d’en Jordi. D’aquí en surt tota una ciutat, com la que veieu.',
     focusVillage: true,
   },
   {
