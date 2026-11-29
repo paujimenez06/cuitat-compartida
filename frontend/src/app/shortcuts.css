@@ -1,4 +1,4 @@
-/* Task 027: key reminder (PC only, first minutes). Bottom right, clear of the toolbar and the side panel. */
+/* Task 027: keyboard controls panel (PC only). Bottom right, always visible; it can be folded to a small tab. */
 .key-help {
   position: fixed;
   right: 12px;
@@ -6,15 +6,29 @@
   z-index: 18;
   display: grid;
   gap: 4px;
-  padding: 8px 10px;
+  padding: 6px 10px 8px;
   border-radius: 10px;
-  background: rgba(30, 50, 43, 0.86);
+  background: rgba(30, 50, 43, 0.9);
   color: #fffdf5;
   font: 11px/1.2 'Inter', system-ui, sans-serif;
-  pointer-events: none;
 }
-.key-help div { display: flex; align-items: center; gap: 3px; }
-.key-help span { margin-left: 4px; opacity: 0.9; }
+.key-help-head {
+  justify-self: stretch;
+  text-align: left;
+  font: 700 12px/1 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f0c35a;
+  background: none;
+  border: 0;
+  padding: 2px 0 4px;
+  cursor: pointer;
+  white-space: pre;
+}
+.key-help-head:focus-visible { outline: 2px solid #f0c35a; outline-offset: 2px; }
+.key-help-rows { display: grid; gap: 4px; }
+.key-help-rows div { display: flex; align-items: center; gap: 3px; }
+.key-help span { margin-left: 4px; opacity: 0.92; }
 .key-help kbd {
   min-width: 18px;
   padding: 2px 4px;
@@ -23,8 +37,22 @@
   border: 1px solid rgba(255, 255, 255, 0.22);
   font: 600 10px/1.2 'Inter', system-ui, sans-serif;
   text-align: center;
+  transition: background-color 80ms linear, color 80ms linear;
 }
-@media (max-width: 1000px) { .key-help { display: none; } }
-/* Never over the side panel (seen while testing task 031). */
-body:has(.game-sheet:not([hidden]):not(.is-leaving)) .key-help,
+/* The key being pressed lights up, so the player sees which control does what. */
+.key-help kbd.is-down { background: #f0c35a; border-color: #f0c35a; color: #1b2328; }
+.key-help.is-folded { padding: 6px 10px; }
+.key-help.is-folded .key-help-rows { display: none; }
+.key-help.is-folded .key-help-head { padding: 2px 0; }
+/* With a window open on the right, keep only the "Controls" tab so the window stays readable. */
+body:has(.game-sheet:not([hidden]):not(.is-leaving)) .key-help .key-help-rows { display: none; }
 body:has(.mandate-overlay) .key-help { display: none; }
+/* Below wide screens the bottom-right corner is shared with the build dock: sit above it. */
+@media (max-width: 1500px) { .key-help { bottom: 86px; } }
+/* Small or short screens: two columns of shortcuts and smaller caps. */
+@media (max-width: 1000px), (max-height: 620px) {
+  .key-help { right: 8px; bottom: 72px; padding: 5px 8px 6px; }
+  .key-help-rows { grid-template-columns: repeat(2, auto); column-gap: 10px; gap: 3px 10px; }
+  .key-help kbd { min-width: 15px; padding: 1px 3px; font-size: 9px; }
+  .key-help span { font-size: 10px; }
+}

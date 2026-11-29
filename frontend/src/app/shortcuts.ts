@@ -2,7 +2,7 @@
 // Espai = pause/resume · 1/2/3 = ×1/×2/×4 · Esc = cancel tool and close panels · Ctrl/Cmd+Z = undo · L = layers.
 // Nothing acts while typing in a text field, and browser shortcuts (Ctrl+R, Ctrl+W…) are left alone.
 import type { Speed } from '../core/contracts';
-import { CAMERA_CODES, isTypingTarget } from '../render/cameraKeys';
+import { isTypingTarget } from '../render/cameraKeys';
 import './shortcuts.css';
 
 export type ShortcutAction =
@@ -79,32 +79,79 @@ export function installGameShortcuts(target: Window, ui: ShortcutUI, speed: () =
   return () => { offKeys(); offHelp(); };
 }
 
-export const KEY_HELP_MS = 3 * 60_000;
+const KEY_HELP_STORAGE = 'ciutat-compartida:key-help';
+
+/** Every control the keyboard offers, as shown in the panel: [key labels, key codes that light them, text]. */
+export const KEY_ROWS: ReadonlyArray<readonly [string[], string[], string]> = [
+  [['W', 'A', 'S', 'D'], ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], 'moure (o fletxes)'],
+  [['Q', 'E'], ['KeyQ', 'KeyE'], 'girar'],
+  [['R', 'F'], ['KeyR', 'KeyF'], 'zoom'],
+  [['T', 'G'], ['KeyT', 'KeyG'], 'altura (pujar / baixar)'],
+  [['⇧'], ['ShiftLeft', 'ShiftRight'], 'més ràpid'],
+  [['Espai'], ['Space'], 'pausa'],
+  [['1', '2', '3'], ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'], 'velocitat'],
+  [['L'], ['KeyL'], 'capes'],
+  [['Esc'], ['Escape'], 'cancel·lar'],
+  [['Ctrl', 'Z'], ['KeyZ'], 'desfer'],
+];
 
 /**
- * Small key reminder, bottom right, only on devices with a fine pointer (PC) and only for the first 3 minutes
- * or until the player moves the camera with the keyboard. Phones get "Ajuda → gestos" instead (task 022).
+ * Controls panel, bottom right, on devices with a keyboard (fine pointer). It stays visible so the controls are
+ * always clear; the player can fold it to a small "Controls" tab (remembered). The key being pressed lights up.
+ * Phones get "Ajuda → gestos" instead (task 022).
  */
-export function showKeyHelp(target: Window, durationMs = KEY_HELP_MS): () => void {
+export function showKeyHelp(target: Window): () => void {
   const finePointer = typeof target.matchMedia === 'function' && target.matchMedia('(pointer: fine)').matches;
   if (!finePointer) return () => {};
   const doc = target.document;
   const help = doc.createElement('aside');
   help.className = 'key-help';
-  help.setAttribute('aria-label', 'Tecles de la càmera');
-  const row = (keys: string[], text: string) => {
+  help.setAttribute('aria-label', 'Controls del teclat');
+  const head = doc.createElement('button');
+  head.type = 'button';
+  head.className = 'key-help-head';
+  const rows = doc.createElement('div');
+  rows.className = 'key-help-rows';
+  rows.id = 'key-help-rows';
+  head.setAttribute('aria-controls', rows.id);
+  const keys = new Map<string, HTMLElement[]>();
+  for (const [labels, codes, text] of KEY_ROWS) {
     const line = doc.createElement('div');
-    for (const key of keys) { const kbd = doc.createElement('kbd'); kbd.textContent = key; line.append(kbd); }
-    const label = doc.createElement('span'); label.textContent = text; line.append(label);
-    return line;
+    const group: HTMLElement[] = [];
+    for (const label of labels) { const kbd = doc.createElement('kbd'); kbd.textContent = label; line.append(kbd); group.push(kbd); }
+    const span = doc.createElement('span'); span.textContent = text; line.append(span);
+    rows.append(line);
+    // Each key lights its own cap when there is one per code (W A S D, Q E…), otherwise the whole group.
+    codes.forEach((code, i) => keys.set(code, labels.length > 1 && i < labels.length && codes.length === labels.length ? [group[i]] : group));
+    if (labels[0] === 'W') ['KeyW', 'KeyA', 'KeyS', 'KeyD'].forEach((code, i) => keys.set(code, [group[i]]));
+  }
+  let folded = false;
+  // Small screens start folded (the map needs the room) unless the player opened it before.
+  try {
+    const saved = target.localStorage?.getItem(KEY_HELP_STORAGE);
+    folded = saved ? saved === 'folded' : target.innerWidth < 900 || target.innerHeight < 560;
+  } catch { /* storage blocked */ }
+  const render = () => {
+    help.classList.toggle('is-folded', folded);
+    head.textContent = folded ? '⌨ Controls' : '⌨ Controls  –';
+    head.setAttribute('aria-expanded', String(!folded));
+    head.title = folded ? 'Mostrar els controls del teclat' : 'Amagar els controls del teclat';
   };
-  help.append(row(['W', 'A', 'S', 'D'], 'moure'), row(['Q', 'E'], 'girar'), row(['R', 'F'], 'zoom'), row(['Espai'], 'pausa'));
+  head.addEventListener('click', () => {
+    folded = !folded;
+    try { target.localStorage?.setItem(KEY_HELP_STORAGE, folded ? 'folded' : 'open'); } catch { /* storage blocked */ }
+    render();
+  });
+  render();
+  help.append(head, rows);
   doc.body.append(help);
   const abort = new AbortController();
-  const hide = () => { abort.abort(); clearTimeout(timer); help.remove(); };
-  const timer = setTimeout(hide, durationMs);
-  target.addEventListener('keydown', event => {
-    if (CAMERA_CODES.has(event.code) && !event.code.startsWith('Shift') && !isTypingTarget(event.target)) hide();
-  }, { signal: abort.signal });
-  return hide;
+  const light = (event: KeyboardEvent, on: boolean) => {
+    if (on && isTypingTarget(event.target)) return;
+    for (const kbd of keys.get(event.code) ?? []) kbd.classList.toggle('is-down', on);
+  };
+  target.addEventListener('keydown', event => light(event, true), { signal: abort.signal });
+  target.addEventListener('keyup', event => light(event, false), { signal: abort.signal });
+  target.addEventListener('blur', () => help.querySelectorAll('.is-down').forEach(kbd => kbd.classList.remove('is-down')), { signal: abort.signal });
+  return () => { abort.abort(); help.remove(); };
 }

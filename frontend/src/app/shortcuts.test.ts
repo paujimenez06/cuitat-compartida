@@ -71,18 +71,25 @@ describe('installGameShortcuts', () => {
 });
 
 describe('key help', () => {
-  it('shows on PC only, and hides after the time or when the camera keys are used', () => {
+  it('shows on PC only, stays visible, lights the pressed key and can be folded', () => {
     vi.useFakeTimers();
     fine(false);
-    showKeyHelp(window, 1000);
+    showKeyHelp(window);
     expect(document.querySelector('.key-help')).toBeNull();
     fine(true);
-    showKeyHelp(window, 1000);
-    expect(document.querySelector('.key-help')!.textContent).toContain('moure');
-    vi.advanceTimersByTime(1001);
-    expect(document.querySelector('.key-help')).toBeNull();
-    showKeyHelp(window, 1000);
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+    const off = showKeyHelp(window);
+    const help = document.querySelector('.key-help')!;
+    expect(help.textContent).toContain('moure');
+    expect(help.textContent).toContain('altura');
+    vi.advanceTimersByTime(10 * 60_000);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }));
+    expect(document.querySelector('.key-help')).not.toBeNull();
+    expect(help.querySelector('kbd.is-down')!.textContent).toBe('T');
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyT' }));
+    expect(help.querySelector('kbd.is-down')).toBeNull();
+    help.querySelector<HTMLButtonElement>('.key-help-head')!.click();
+    expect(help.classList.contains('is-folded')).toBe(true);
+    off();
     expect(document.querySelector('.key-help')).toBeNull();
   });
 });

@@ -694,7 +694,8 @@ export class ThreeView implements ViewAdapter {
         this.target = null;
     }
     // Keyboard movement wins over a pending "focus on" animation.
-    if (this.keys.step(dt, this.camera, this.controls.target, this.controls.minDistance, this.controls.maxDistance))
+    if (this.keys.step(dt, this.camera, this.controls.target, this.controls.minDistance, this.controls.maxDistance,
+      this.controls.minPolarAngle, this.controls.maxPolarAngle))
       this.target = null;
     if (this.upgrades.size && now - this.lastUpgradeDraw > 50) {
       this.lastUpgradeDraw = now;
