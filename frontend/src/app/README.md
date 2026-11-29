@@ -41,3 +41,7 @@ Run `npm run build` and `npm test` from frontend/. Browser entry points are `/`
 - When a window is open, only the tab shows.
 
 The camera movement itself (including T/G, which changes the camera's angle above the ground) is in `render/cameraKeys.ts`.
+
+`perspectiveMask.ts` (29-11): `cityMask(map, state)` marks the built city (roads, zones, buildings, items at 1, one cell around them at 0.6). `app.ts` sends it with every "Veure la ciutat com…" heatmap so only the city is tinted. Test: `perspectiveMask.test.ts`.
+
+In `?demo`, `shortcuts.ts` starts the Controls panel folded (⌨ tab) and `GameUI` starts with no category drawer open. While a side window, the assembly or the mandate review is open, the Controls panel and the notices step aside.

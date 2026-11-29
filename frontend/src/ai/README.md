@@ -92,3 +92,5 @@ de la aplicación. El README de `civic/` explica incidencias, firmas y bloqueos.
 
 ## Transparency (task 031)
 `provenance.ts` builds `AiProvenance` (who wrote a text and what it looked at) from the request the game already sends: `conflictProvenance` (layers around the conflict via `zoneValues`, last player decision, groups), `reactionsProvenance`, `contextProvenance`. The director emits `conflictProvenance` just before `conflictOpened`; reactions and feed carry it in their events. Frontend only: the backend schemas do not change.
+
+**Respaldo sin IA (29-11):** en la asamblea, cada vecino habla desde su necesidad principal (o la siguiente, o con otras palabras, si otro ya la ha dicho) y las respuestas a una propuesta explican qué ganan, qué piden o qué pierden; solo la primera cita la propuesta. `localChronicle` cita para cada voz la decisión que más le ha ayudado y la que más le ha costado; también se usa cuando el backend sin clave responde con su crónica genérica. Prueba: `assemblyFallback.test.ts`.

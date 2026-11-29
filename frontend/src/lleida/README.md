@@ -44,3 +44,5 @@ URL options for a demo:
 The dragon and the snails only hide when Ajustos → Reduir moviment is turned on in the game. The OS setting alone does not hide them, the same rule used for traffic.
 
 Test with `npx vitest run src/lleida`.
+
+`adoptCity(state, population, forceAplec)` (29-11) runs when a city is opened, before anything reads `state.lleida`. A city that was already past 500 inhabitants (the jury demo, old saves) does not get the Aplec on load, and its first front page comes 3 days later instead of as a notice. `?aplec` forces the Aplec. In `?demo` there is no random fog (only `?boira`). `LleidaState` now lives in `core/contracts.ts` (`GameState.lleida`).
