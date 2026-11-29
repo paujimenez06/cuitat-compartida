@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lleida 3D · dades reals</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:ital,wght@0,400;0,500;0,600;1,500&display=swap" />
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="labels"></div>
+
+    <aside class="panel">
+      <h1>Lleida 3D</h1>
+      <p>Maqueta amb dades reals: relleu LiDAR, edificis del Cadastre amb les plantes reals i tots els carrers amb el seu nom. La Seu Vella, modelada a mà.</p>
+      <p id="stats"></p>
+      <button id="t-tour" type="button">▶ Recorregut guiat</button>
+      <div class="row play">
+        <a class="btn" href="./?lleida">🎮 Jugar a la Lleida real</a>
+        <a class="btn" href="./?lleida=poble">🏘️ Des del poble</a>
+      </div>
+      <h2>Anar a</h2>
+      <div id="places"></div>
+      <h2>Llum</h2>
+      <div class="row">
+        <button type="button" data-light="day">☀️ Dia</button>
+        <button type="button" data-light="dusk">🌇 Capvespre</button>
+        <button type="button" data-light="night">🌙 Nit</button>
+      </div>
+      <h2>Capes</h2>
+      <div class="row">
+        <button id="t-names" type="button" aria-pressed="true">Noms de carrers</button>
+        <button id="t-labels" type="button" aria-pressed="true">Barris i llocs</button>
+        <button id="t-trees" type="button" aria-pressed="true">Arbres</button>
+        <button id="t-shadows" type="button" aria-pressed="true">Ombres</button>
+      </div>
+      <p>Arrossega per moure't, botó dret (o dos dits) per girar, roda per apropar-te. Espai: recorregut · H: amaga el panell · 1/2/3: llum.</p>
+    </aside>
+    <button id="t-panel" type="button" aria-label="Mostra o amaga el panell">☰</button>
+
+    <div id="caption" role="status"></div>
+    <div class="credits">
+      Dades: © col·laboradors d'OpenStreetMap (ODbL) · Edificis: Dirección General del Catastro · Relleu: MDT05 © Instituto Geográfico Nacional (CC BY 4.0)
+    </div>
+
+    <div id="loading"><div><h1>Lleida 3D</h1><div id="loading-status">Carregant…</div></div></div>
+    <script type="module" src="/src/lleida-real/main.ts"></script>
+  </body>
+</html>

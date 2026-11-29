@@ -1,0 +1,89 @@
+/* Lleida 3D (dades reals): full-screen model, floating panel top-left, caption bottom-centre, labels overlay. */
+:root {
+  --ink: #1f2b2f;
+  --muted: #5e6c70;
+  --panel: rgba(251, 248, 241, 0.92);
+  --line: #d9d1bf;
+  --accent: #b5452f;
+  --accent-ink: #fff;
+  --f-display: "Space Grotesk", system-ui, sans-serif;
+  --f-body: Inter, system-ui, sans-serif;
+  color-scheme: light;
+}
+html, body { height: 100%; margin: 0; }
+body { background: #dce8ee; color: var(--ink); font-family: var(--f-body); overflow: hidden; -webkit-user-select: none; user-select: none; }
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; touch-action: none; }
+
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; font: 600 12px var(--f-body);
+  color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 6px rgba(0, 0, 0, 0.35); }
+.lbl-place.lbl-r1 { font: 700 15px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.lbl-place.lbl-r6 { font: italic 500 11px var(--f-body); opacity: 0.9; }
+.lbl-industrial { font: 700 13px var(--f-display); letter-spacing: 0.05em; color: #f1ece2; text-transform: uppercase; }
+.lbl-poi::before { content: "◆ "; color: #ffd28a; }
+.lbl-park { color: #e4f5d2; font-style: italic; }
+.lbl-monument { font: 700 20px var(--f-display); letter-spacing: 0.06em; color: #fff6e2;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7); }
+.lbl-ref-a, .lbl-ref-n, .lbl-ref-c, .lbl-ref-l { font: 700 12px var(--f-display); padding: 2px 6px; border-radius: 4px; text-shadow: none;
+  border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.lbl-ref-a { background: #1f4fa3; color: #fff; }
+.lbl-ref-n { background: #c4302b; color: #fff; }
+.lbl-ref-c { background: #e58a1f; color: #1d1d1d; }
+.lbl-ref-l { background: #f1c93b; color: #1d1d1d; }
+
+.panel { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 12px);
+  width: min(300px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(31, 43, 47, 0.16); }
+.panel h1 { font: 700 19px var(--f-display); margin: 0; letter-spacing: -0.01em; }
+.panel p { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.panel h2 { font: 600 11px var(--f-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 12px 0 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: 600 12.5px var(--f-body); color: var(--ink); background: rgba(31, 43, 47, 0.05); border: 1px solid transparent;
+  border-radius: 9px; padding: 7px 10px; cursor: pointer; }
+button:hover { background: rgba(31, 43, 47, 0.1); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+#t-tour { width: 100%; margin-top: 10px; padding: 10px; font-size: 14px; background: var(--accent); color: #fff; }
+body.touring #t-tour::after { content: " (aturar)"; font-weight: 400; }
+#places { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+#places button { text-align: left; font-weight: 500; font-size: 12px; padding: 6px 8px; }
+#stats { font-variant-numeric: tabular-nums; }
+#t-panel { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px);
+  background: var(--panel); border: 1px solid var(--line); }
+body.panel-hidden .panel, body.panel-hidden .credits { display: none; }
+body.touring .panel { opacity: 0.15; transition: opacity 0.6s; }
+body.touring .panel:hover { opacity: 1; }
+
+#caption { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); transform: translate(-50%, 12px);
+  background: rgba(20, 24, 26, 0.72); color: #fff; border-radius: 14px; padding: 12px 22px; text-align: center; opacity: 0;
+  transition: opacity 0.7s, transform 0.7s; pointer-events: none; max-width: calc(100vw - 32px); backdrop-filter: blur(6px); }
+#caption.on { opacity: 1; transform: translate(-50%, 0); }
+#caption strong { display: block; font: 700 26px var(--f-display); letter-spacing: -0.01em; }
+#caption span { display: block; font-size: 14px; opacity: 0.85; margin-top: 2px; }
+
+.credits { position: fixed; right: 10px; bottom: 6px; font-size: 10.5px; color: rgba(31, 43, 47, 0.8);
+  background: rgba(251, 248, 241, 0.75); padding: 3px 8px; border-radius: 6px; max-width: calc(100vw - 20px); }
+
+#loading { position: fixed; inset: 0; display: grid; place-items: center; background: #e9e4d8; transition: opacity 0.8s; z-index: 10; }
+#loading.done { opacity: 0; pointer-events: none; }
+#loading div { text-align: center; }
+#loading h1 { font: 700 34px var(--f-display); margin: 0 0 8px; }
+#loading-status { color: var(--muted); font-size: 14px; }
+
+@media (max-width: 640px) {
+  .panel p, #places { display: none; }
+  #caption strong { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #caption, #loading { transition: none; }
+}
+
+/* Links to the game demo on la Lleida real. */
+.panel .play { margin-top: 8px; }
+.panel a.btn {
+  flex: 1; text-align: center; text-decoration: none; font: 600 13px/1.2 "Inter", system-ui, sans-serif;
+  padding: 9px 10px; border-radius: 10px; color: #fff; background: #2f6f5e;
+}
+.panel a.btn:hover { background: #275e50; }
+.panel a.btn:focus-visible { outline: 2px solid #f0c35a; outline-offset: 2px; }
