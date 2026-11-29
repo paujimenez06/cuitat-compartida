@@ -213,6 +213,9 @@ const CHRONICLE_WISH: Record<NeedId, string> = {
 /** Offline chronicle: each voice speaks from the decisions that touched them most (engine records only). */
 export function localChronicle(request: ChronicleRequest): ChronicleResponse {
   const short = (text: string) => (text.length > 90 ? `${text.slice(0, 87).trimEnd()}…` : text).replace(/\.$/, "");
+  // Earlier voices: a later one does not repeat the same decision or wish word for word.
+  const named = new Map<string, string>();
+  const wished = new Set<NeedId>();
   return {
     source: "fallback",
     title: "Balanç del mandat",
@@ -223,10 +226,18 @@ export function localChronicle(request: ChronicleRequest): ChronicleResponse {
       const scored = request.decisions.map((decision) => ({ decision, delta: effect(decision) })).filter((entry) => entry.delta !== 0);
       const best = scored.reduce<typeof scored[number] | null>((top, entry) => (entry.delta > 0 && (!top || entry.delta > top.delta) ? entry : top), null);
       const worst = scored.reduce<typeof scored[number] | null>((low, entry) => (entry.delta < 0 && (!low || entry.delta < low.delta) ? entry : low), null);
-      const need = (Object.keys(person.needs) as NeedId[]).sort((a, b) => person.needs[b] - person.needs[a])[0];
+      const ranked = (Object.keys(person.needs) as NeedId[]).sort((a, b) => person.needs[b] - person.needs[a]);
+      const need = ranked.find((id) => !wished.has(id)) ?? ranked[0];
+      wished.add(need);
       const lines: string[] = [];
-      if (best) lines.push(`El que més m’ha ajudat: «${short(best.decision.summary)}».`);
-      if (worst) lines.push(`El que més m’ha costat: «${short(worst.decision.summary)}».`);
+      const mention = (entry: typeof scored[number], helped: boolean) => {
+        const before = named.get(entry.decision.id);
+        named.set(entry.decision.id, person.name);
+        if (before) return helped ? `Igual que ${before}, el que més valoro és aquesta mateixa decisió.` : `A mi també m’ha costat el mateix que a ${before}.`;
+        return helped ? `El que més m’ha ajudat: «${short(entry.decision.summary)}».` : `El que més m’ha costat: «${short(entry.decision.summary)}».`;
+      };
+      if (best) lines.push(mention(best, true));
+      if (worst) lines.push(mention(worst, false));
       if (!best && !worst) lines.push("Aquest mandat no m’ha tocat gaire de prop.");
       lines.push(person.satisfaction >= 60 ? "Ara m’hi trobo bé," : person.satisfaction < 45 ? "Encara no m’hi trobo bé," : "Anem fent,");
       lines[lines.length - 1] += ` i el que demano és ${CHRONICLE_WISH[need]}.`;

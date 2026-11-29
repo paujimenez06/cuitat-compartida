@@ -17,3 +17,14 @@ describe('offline assembly', () => {
     expect(new Set(replies).size).toBeGreaterThan(1);
   });
 });
+
+describe('offline chronicle', () => {
+  it('three different voices even when one decision helped all of them', async () => {
+    const { localChronicle } = await import('./fallbacks');
+    const pick = ['montse', 'pau', 'jordi'].map(id => people.find(p => p.id === id)!);
+    const decision = { id: 'd1', day: 1, kind: 'resolveConflict', summary: 'Consens a l’assemblea: una hora de silenci',
+      impacts: pick.map(p => ({ target: { kind: 'protagonist', id: p.id }, delta: 10, memory: '' })) };
+    const response = localChronicle({ context: {}, protagonists: pick, decisions: [decision], happinessHistory: [] } as never);
+    expect(new Set(response.voices.map(v => v.text)).size).toBe(3);
+  });
+});
