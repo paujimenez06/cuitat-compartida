@@ -40,6 +40,7 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 - Probar la **IA real** con una clave en `backend/.env` y grabar el modo demo (`RECORD_DEMO=true`, luego `DEMO_MODE=true`).
 - Medir **fps reales** con la pestaña visible: `http://localhost:5173/?fixture=city&n=400`.
 - Pinch y rotación con dos dedos en un móvil real.
+- ~~Impuesto residencial demasiado pesado~~ (revisado el 29-11, ya equilibrado).
 - Repo con nombre `cuitat-compartida` (propuesto renombrar a `ciutat-compartida`; decisión del equipo).
 
 ## Tanda de diseño (IPO) — preparada para Codex
@@ -57,3 +58,14 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 3. **Antes del jurado:** actualizar `docs/DEMO.md` al guion de `docs/JURAT.md` §4, probar en un móvil real (fps, gestos, pulsación larga) y ensayar.
 4. **Después:** rediseñar el tutorial, prueba con 5 personas + SUS (`IPO.md` §5), pasada con lector de pantalla, `MapData.camera` al contrato, 034 (Lleida gran) y 035 (relieve).
 - Tras `git pull`, hacer `npm install` en `frontend/` (la 032 añade `@playwright/test`).
+
+## Sesión nocturna 29-11 (Claude, tras los commits de Oriburr)
+- **Integrado lo de Oriburr** (piel de juego, catálogo nuevo, toques de Lleida, cámara T/G, panel de controles). Arreglos para volver a cumplir el IPO: barra 44/40 px, áreas táctiles de 44 px, ventana de 280 px en móvil horizontal → **e2e 8/8**.
+- **Contrato:** `MapData.camera` y `GameState.lleida` (`LleidaState`) en `core/contracts.ts` y en `schemas.py`; `'junction'` en `Placement` (rompía `pytest`). Backend 82/82.
+- **Demo del jurado:** arranca limpia (controles plegados, sin cajón abierto), sin Aplec ni portada al cargar y sin niebla aleatoria (`?aplec` y `?boira` las fuerzan). Guion de `docs/DEMO.md` reescrito y probado de principio a fin en el navegador.
+- **"Veure la ciutat com…" se ve de verdad:** antes el mapa variaba ~2 puntos y salía plano; ahora solo tiñe la ciudad construida y estira el contraste. Las capas se dibujan encima de los edificios.
+- **Sin IA, los vecinos ya no repiten plantilla:** asamblea y crónica del balance hablan desde las necesidades de cada uno y citan las decisiones que les han ayudado o costado.
+- **Balance del mandato:** compara con el bienestar actual (antes comparaba una mañana con una noche y todo bajaba ~8 puntos).
+- Un conflicto resuelto quita su aviso "Nou conflicte" pendiente; los avisos y los controles no tapan la asamblea ni las ventanas.
+- **Impuesto residencial:** revisado; con la pasada final (elasticidad 0,4) a 10 % es ~31 % de los ingresos y a 0 % la ciudad pierde dinero. No hace falta tocarlo.
+- Pendiente igual que antes: IA real con clave y grabar la demo, móvil real, ensayo.

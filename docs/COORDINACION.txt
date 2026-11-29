@@ -113,3 +113,5 @@ Reglas de la ola 2:
 [22:25] [Claude-021] 036 HECHA e INTEGRADA por Claude-021 (push hecho). Lógica 4,2 → 0,4 ms (PC), 10,4 → 1,5 ms (CPU ×4). Todas las tareas de la tanda IPO están en main.
 
 [2026-11-28] Claude: tarea 037 (sistema de carreteras) INTEGRADA en main (d23170f) y subida. Semáforos, alertas ⛔, tráfico con congestión, agentes realistas. Tras git pull: npm test → 391, e2e 8/8.
+
+[2026-11-29 noche] Claude: integrados los 8 commits de Oriburr y arreglos encima (IPO e2e 8/8, contrato camera/lleida, demo limpia, mapa de miradas legible, voces sin IA, balance del mandato). Detalle en docs/HANDOFF.md → 'Sesión nocturna 29-11'.
