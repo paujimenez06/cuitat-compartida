@@ -42,3 +42,16 @@ describe('offline reactions', () => {
     expect(localReactions().reactions).toEqual([]);
   });
 });
+
+describe('offline feed', () => {
+  it('the neighbour a decision cost speaks about it, once per decision', async () => {
+    const { localFeed } = await import('./fallbacks');
+    const montse = people.find(p => p.id === 'montse')!, pau = people.find(p => p.id === 'pau')!;
+    const decision = { id: 'd9', day: 1, kind: 'build', summary: 'Construcció: Terrassa',
+      impacts: [{ target: { kind: 'protagonist', id: 'montse' }, delta: -2, memory: '' }, { target: { kind: 'protagonist', id: 'pau' }, delta: 1, memory: '' }] };
+    const response = localFeed({ trigger: 'periodic', protagonists: [montse, pau], context: { recentDecisions: [decision] } as never });
+    expect(response.posts.map(p => p.authorId)).toEqual(['pau', 'montse']);
+    expect(response.posts[0].id).toBe('local-d9-up');
+    expect(localFeed().posts).toEqual([]);
+  });
+});

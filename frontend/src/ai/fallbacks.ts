@@ -19,6 +19,9 @@ import type {
   Emotion,
   LayerValues,
   ReactionsRequest,
+  FeedRequest,
+  FeedPost,
+  Protagonist,
 } from "../core/contracts";
 
 export function scriptedConflict(
@@ -219,11 +222,35 @@ export const localReactions = (request?: ReactionsRequest): ReactionsResponse =>
   });
   return { reactions, source: "fallback" };
 };
-export const localFeed = (): FeedResponse => ({
-  posts: [],
-  headline: null,
-  source: "fallback",
-});
+/**
+ * Offline "La Xarxa": the latest decision with effects, told by the neighbour it helped most and the one
+ * it cost most (only what the engine recorded). Ids follow the decision, so the same post is never repeated.
+ */
+export const localFeed = (request?: FeedRequest): FeedResponse => {
+  const empty: FeedResponse = { posts: [], headline: null, source: "fallback" };
+  if (!request) return empty;
+  const people = request.protagonists;
+  const decision = [...request.context.recentDecisions].reverse()
+    .find((entry) => entry.impacts.length || /^Construcció|^Política|assemblea/i.test(entry.summary));
+  if (!decision || !people.length) return empty;
+  const subject = decision.summary.replace(/^Construcció:\s*/, "").replace(/\.$/, "");
+  const effectOn = (person: Protagonist) => decision.impacts.reduce((sum, impact) =>
+    sum + (impact.target.kind === "protagonist" ? (impact.target.id === person.id ? impact.delta : 0)
+      : person.groupIds.includes(impact.target.id as never) ? impact.delta : 0), 0);
+  const ranked = people.map((person) => ({ person, delta: effectOn(person) })).sort((a, b) => b.delta - a.delta);
+  const winner = ranked[0].delta > 0 ? ranked[0] : null;
+  const loser = ranked.at(-1)!.delta < 0 ? ranked.at(-1)! : null;
+  const posts: FeedPost[] = [];
+  const post = (person: Protagonist, text: string, tag: string) =>
+    posts.push({ id: `local-${decision.id}-${tag}`, authorId: person.id, authorName: person.name, text });
+  if (winner) post(winner.person, `«${subject}»: per a mi és una bona notícia. Ho notarem al barri.`, "up");
+  if (loser && loser.person !== winner?.person) post(loser.person, `«${subject}»… Entenc qui ho celebra, però a mi em complica el dia a dia.`, "down");
+  if (!posts.length) {
+    const author = people[decision.id.length % people.length];
+    post(author, `Novetat al barri: «${subject}». A veure com ho vivim els veïns.`, "news");
+  }
+  return { posts, headline: null, source: "fallback" };
+};
 export function localAssembly(
   request: AssemblyTurnRequest,
 ): AssemblyTurnResponse {

@@ -147,7 +147,8 @@ export class AIClient {
           return this.fallback(route, request);
       }
       // Without a key the backend's chronicle is generic; the local one quotes this game's own decisions.
-      if ((route === "chronicle" || route === "walk" || route === "reactions") && (result as Responses["chronicle" | "walk" | "reactions"]).source === "fallback")
+      if ((route === "chronicle" || route === "walk" || route === "reactions" || route === "feed")
+        && (result as Responses["chronicle" | "walk" | "reactions" | "feed"]).source === "fallback")
         return this.fallback(route, request);
       return result;
     } catch {
