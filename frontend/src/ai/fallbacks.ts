@@ -246,13 +246,23 @@ export function localChronicle(request: ChronicleRequest): ChronicleResponse {
     closing: "No hi ha resposta correcta. Conviure és decidir.",
   };
 }
-export const localWalk = (request: WalkRequest): WalkResponse => ({
-  source: "fallback",
-  protagonistId: request.protagonist.id,
-  summary:
-    "Recorregut recollit. Observem la llum, l’activitat i els passos accessibles amb el veïnat.",
-  points: [],
-});
+/** Offline walk summary from the engine's own samples: how much of the way is dark, lit, or blocked. */
+export const localWalk = (request: WalkRequest): WalkResponse => {
+  const route = request.route;
+  const dark = route.filter((sample) => sample.visibility < 45).length;
+  const incidents = route.reduce((sum, sample) => sum + sample.incidents.length, 0);
+  const narrow = route.filter((sample) => sample.layers.accessibility < 40).length;
+  const share = route.length ? Math.round((dark / route.length) * 100) : 0;
+  const parts = [
+    route.length
+      ? dark ? `${request.protagonist.name} ha caminat el seu trajecte: ${share} % del camí és fosc o amb poca gent.`
+        : `${request.protagonist.name} ha caminat el seu trajecte: tot el camí té llum i vida.`
+      : `${request.protagonist.name} ha caminat el seu trajecte.`,
+    incidents ? `Ha trobat ${incidents === 1 ? "una incidència" : `${incidents} incidències`} pel camí.` : "",
+    narrow ? `En ${narrow === 1 ? "un tram" : `${narrow} trams`} la vorera costa de passar.` : "",
+  ];
+  return { source: "fallback", protagonistId: request.protagonist.id, summary: parts.filter(Boolean).join(" "), points: [] };
+};
 
 /** Task 020: options of the rent conflict. Each activates a housing policy (engine-validated, paid per minute). */
 export const RENT_OPTIONS: Conflict["options"] = [
