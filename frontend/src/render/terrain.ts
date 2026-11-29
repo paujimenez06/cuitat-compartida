@@ -188,13 +188,15 @@ export class HeatOverlay {
       new THREE.MeshBasicMaterial({
         map: this.texture,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.6,
         depthWrite: false,
+        // Drawn over buildings too: in a dense centre the ground is hidden and the layer would vanish.
+        depthTest: false,
       }),
     );
     this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.position.y = 0.16;
-    this.mesh.renderOrder = 3;
+    this.mesh.renderOrder = 20;
     this.mesh.visible = false;
   }
   paint(heatmap: Heatmap | null): void {

@@ -31,10 +31,31 @@ export function heatColor(value: number, diverging = false): readonly number[] {
   return [...CIVIDIS[index].map((a, channel) => Math.round(a + (CIVIDIS[index + 1][channel] - a) * t)), 220];
 }
 
+/**
+ * A "Veure la ciutat com…" map is read as better/worse places for that person, not as absolute values:
+ * most cells sit in a narrow band, so the colours are stretched over the 5th–95th percentile of the land
+ * cells inside the mask (the built city).
+ */
+export function contrastStretch(values: readonly number[], map: MapData, heat: MaskedHeatmap): (value: number) => number {
+  const land: number[] = [];
+  values.forEach((value, i) => {
+    if (heat.mask && !(heat.mask[i] > 0)) return;
+    const x = i % heat.width, y = Math.floor(i / heat.width);
+    const tile = map.tiles[Math.floor(y * map.height / heat.height) * map.width + Math.floor(x * map.width / heat.width)];
+    if (tile !== 'water' && Number.isFinite(value)) land.push(value);
+  });
+  if (land.length < 2) return value => value;
+  land.sort((a, b) => a - b);
+  const low = land[Math.floor(land.length * 0.05)], high = land[Math.floor(land.length * 0.95)];
+  if (high - low < 0.2) return value => value;
+  return value => Math.max(0, Math.min(100, (value - low) / (high - low) * 100));
+}
+
 export function heatPixels(heat: MaskedHeatmap, map: MapData): Uint8ClampedArray {
   const pixels = new Uint8ClampedArray(heat.values.length * 4);
+  const scale = heat.perspective && !heat.diverging ? contrastStretch(heat.values, map, heat) : (value: number) => value;
   heat.values.forEach((value, i) => {
-    const color = heatColor(value, heat.diverging);
+    const color = heatColor(scale(value), heat.diverging);
     const x = i % heat.width, y = Math.floor(i / heat.width);
     const tile = map.tiles[Math.floor(y * map.height / heat.height) * map.width + Math.floor(x * map.width / heat.width)];
     const mask = heat.mask ? Math.max(0, Math.min(1, heat.mask[i] ?? 0)) : 1;

@@ -13,6 +13,7 @@ import { commitDecision, compareTargets, forecastBikeLane } from './app/decision
 import { createMandateController } from './app/mandate';
 import { connectConvivencia } from './app/convivencia';
 import { connectLleida } from './lleida';
+import { cityMask } from './app/perspectiveMask';
 import demoSave from './demo/demo-save.json';
 import { DEMO_TERRACE_CELL } from './demo/buildDemoSave';
 import { GROUP_LABELS } from './ui/labels';
@@ -448,7 +449,7 @@ export function startGame(): GameSession {
   const refreshHeat = (): void => {
     if (scopeHeat) view.setHeatmap(scopeHeat);
     else if (autoLayer) view.setHeatmap(null); // No target cell yet: never tint the whole map for a tool.
-    else if (perspective) view.setHeatmap(perspectiveHeatmap(baseMap, engine.state, perspective));
+    else if (perspective) view.setHeatmap({ ...perspectiveHeatmap(baseMap, engine.state, perspective), mask: cityMask(baseMap, engine.state) } as MaskedHeatmap);
     else if (layer === 'landValue' || layer === 'wealth') {
       const grid = layer === 'landValue' ? engine.landValue() : engine.wealthGrid();
       view.setHeatmap({ layer, perspective: null, values: Array.from(grid.values), width: grid.width, height: grid.height });

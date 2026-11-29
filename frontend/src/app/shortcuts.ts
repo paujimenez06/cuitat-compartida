@@ -143,8 +143,10 @@ export function showKeyHelp(target: Window): () => void {
   }
   const small = () => target.innerWidth < 900 || target.innerHeight < 560;
   let state: KeyHelpState = small() ? 'closed' : 'open';
+  // The jury demo (?demo) always starts with the panel folded to its ⌨ tab: a clean screen to present.
+  const demo = new URLSearchParams(target.location?.search ?? '').has('demo');
   try {
-    const saved = target.localStorage?.getItem(KEY_HELP_STORAGE);
+    const saved = demo ? 'folded' : target.localStorage?.getItem(KEY_HELP_STORAGE);
     if (saved === 'open' || saved === 'folded' || saved === 'closed') state = saved;
   } catch { /* storage blocked */ }
   const render = () => {

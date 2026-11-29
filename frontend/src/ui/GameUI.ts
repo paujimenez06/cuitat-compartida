@@ -59,7 +59,8 @@ export class GameUI {
   private readonly city=new CityPanel();
   private readonly ctx:PanelContext;
   private state!:GameState;
-  private category:CatalogCategory|null='roads';
+  /** Opens on Carrers for the first mission; the jury demo (?demo) starts with a clean screen. */
+  private category:CatalogCategory|null=typeof location!=='undefined'&&new URLSearchParams(location.search).has('demo')?null:'roads';
   private toolId:string|null=null;
   private paletteSignature='';
 
