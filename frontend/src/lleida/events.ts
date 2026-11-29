@@ -91,21 +91,37 @@ export function tick(state: GameState, input: TickInput): LleidaSignals {
     }
   }
   // Aplec del Caragol: once, when the city is big enough.
-  if (lleida.aplec === 'pending' && input.population >= RULES.aplecPopulation) {
-    lleida.aplec = 'decision';
-    state.money += RULES.aplecIncome;
-    signals.aplecStarted = true;
-  }
+  if (lleida.aplec === 'pending' && input.population >= RULES.aplecPopulation) signals.aplecStarted = startAplec(state);
   // A new front page every few days (the first one on day 1).
   const day = state.time.day;
   if (day >= 1 && day - lleida.newspaperDay >= RULES.newspaperEveryDays) { lleida.newspaperDay = day; signals.newspaper = true; }
   // Secret ending.
   if (!lleida.ending && state.indicators.coexistence >= RULES.endingCoexistence && input.population >= RULES.endingPopulation) {
-    lleida.ending = true;
-    award(lleida, 'lleida_testima');
+    reachEnding(state);
     signals.ending = true;
   }
   return signals;
+}
+
+/** The Aplec del Caragol starts: the city cashes the visitors' spending and the mayor must decide. False when it is already open. */
+export function startAplec(state: GameState): boolean {
+  const lleida = lleidaState(state);
+  if (lleida.aplec === 'decision') return false;
+  lleida.aplec = 'decision';
+  state.money += RULES.aplecIncome;
+  return true;
+}
+
+/** The "Lleida t'estima" ending is reached (once per game; a presenter may show it again). */
+export function reachEnding(state: GameState): void {
+  const lleida = lleidaState(state);
+  lleida.ending = true;
+  award(lleida, 'lleida_testima');
+}
+
+/** Presentation only: Lo Marraco wakes up early (its rest after the last visit is skipped). */
+export function wakeMarraco(state: GameState): void {
+  lleidaState(state).marracoDay = Math.min(lleidaState(state).marracoDay, state.time.day);
 }
 
 export function startFog(state: GameState, impacts: ApplyImpacts): void {

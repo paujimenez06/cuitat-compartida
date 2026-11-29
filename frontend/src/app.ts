@@ -14,6 +14,7 @@ import { commitDecision, compareTargets, forecastBikeLane } from './app/decision
 import { createMandateController } from './app/mandate';
 import { connectConvivencia } from './app/convivencia';
 import { connectLleida } from './lleida';
+import { connectPresenter } from './presenter';
 import demoSave from './demo/demo-save.json';
 import { DEMO_TERRACE_CELL } from './demo/buildDemoSave';
 import { GROUP_LABELS } from './ui/labels';
@@ -450,6 +451,15 @@ export function startGame(): GameSession {
     changed: () => { dirty = true; updateUI(); },
   });
   listeners.push(bus.on('gameLoaded', () => lleida.reset()));
+  // Presentation mode: ?presenta (panel + keys), ?tutorial (opens the tutorial); always on in the private ?lleida demo.
+  if (mapMode === 'real' || params.has('presenta') || params.has('tutorial')) {
+    const presenter = connectPresenter({
+      engine, overlay, view, lleida: lleida.demo,
+      notify: (text, priority = 'info') => ui.notify(text, { priority }),
+      changed: () => { dirty = true; updateUI(); },
+    }, { open: params.has('presenta'), tutorial: params.has('tutorial') });
+    listeners.push(() => presenter.dispose());
+  }
   const makeMandate = () => createMandateController(engine, (review, close) => {
     cancel();
     const data = { review, chronicle: null, protagonistNames: names(), onContinue: () => { close(); save(true); updateUI(); } };

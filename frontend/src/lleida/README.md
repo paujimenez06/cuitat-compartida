@@ -44,3 +44,5 @@ URL options for a demo:
 The dragon and the snails only hide when Ajustos → Reduir moviment is turned on in the game. The OS setting alone does not hide them, the same rule used for traffic.
 
 Test with `npx vitest run src/lleida`.
+
+**Presentation triggers.** `connectLleida(...).demo` brings each moment on stage at once, whatever the season or the size of the city: `fog`, `marraco`, `aplec`, `ending`, `newspaper` and `season`. They go through the same rules and windows as a normal game; `startAplec`, `reachEnding` and `wakeMarraco` in `events.ts` are shared with `tick`. The presenter panel (`src/presenter`) calls them. See `docs/presentacio/README.md`.

@@ -5,7 +5,8 @@ import { population } from '../engine/milestones';
 import type { EngineConfig } from '../engine/state';
 import { lightColour } from '../sim/roads';
 import {
-  ACHIEVEMENTS, RULES, blowFog, startFog, complaints, decideAplec, fogAmount, lightFog, lleidaState, marracoReason, summonMarraco, tick,
+  ACHIEVEMENTS, RULES, blowFog, startFog, endFog, complaints, decideAplec, fogAmount, lightFog, lleidaState, marracoReason, summonMarraco, tick,
+  startAplec, reachEnding, wakeMarraco,
   type AplecChoice, type GroupImpact,
 } from './events';
 import { cityFacts, frontPage, type FrontPage } from './newspaper';
@@ -66,6 +67,8 @@ export function connectLleida(host: LleidaHost) {
   const gameSeconds = (): number => (engine.state.time.day + engine.state.time.dayProgress) * engine.config.balance.time.daySeconds;
   let lastSeconds = gameSeconds();
   let season: Season | null = null;
+  /** Presenter: a season chosen live, over the calendar and ?season. */
+  let seasonOverride: Season | null = null;
   let lastPage: FrontPage | null = null;
   let unreadPage = false;
   let sound = true;
@@ -120,7 +123,7 @@ export function connectLleida(host: LleidaHost) {
   };
 
   const applySeason = (): void => {
-    const next = forcedSeason() ?? seasonOf(dateOf(engine.state.time.day, engine.config).month);
+    const next = seasonOverride ?? forcedSeason() ?? seasonOf(dateOf(engine.state.time.day, engine.config).month);
     if (next === season) return;
     const first = season === null;
     season = next;
@@ -319,6 +322,40 @@ export function connectLleida(host: LleidaHost) {
     },
     /** A save was loaded or a decision undone: start the clock again from the new state. */
     reset(): void { lastSeconds = gameSeconds(); season = null; applySeason(); updateFog(); refreshBar(); },
+    /**
+     * Presentation triggers (src/presenter): each one brings a Lleida moment on stage at once, whatever the city
+     * size or the calendar. They go through the same rules and windows as in a normal game.
+     */
+    demo: {
+      /** Fog in (or out, if it is already there). */
+      fog(): void {
+        if (lleidaState(engine.state).fog) { endFog(engine.state, impacts); host.notify('🌤️ La boira s’ha aixecat.'); }
+        else { startFog(engine.state, impacts); host.notify('🌫️ Boira extrema! Visibilitat: 0 metres.', 'conflict'); }
+        updateFog(); host.changed();
+      },
+      /** Summons Lo Marraco; returns why it cannot come yet (for example, too few complaints). */
+      marraco(): string | null {
+        wakeMarraco(engine.state);
+        const reason = marracoReason(engine.state);
+        if (reason) { refreshBar(); return reason; }
+        invokeMarraco();
+        return null;
+      },
+      aplec(): void {
+        const lleida = lleidaState(engine.state);
+        if (lleida.aplec === 'done') lleida.aplec = 'pending';
+        if (startAplec(engine.state)) { host.notify('🐌 Comença l’Aplec del Caragol! +500 turistes.', 'reward'); snailRain(); host.changed(); }
+        refreshBar(); openAplec();
+      },
+      ending(): void { reachEnding(engine.state); host.changed(); showEnding(); },
+      newspaper(): void {
+        lastPage = frontPage(cityFacts(engine.state, population(engine.state)), engine.state.time.day);
+        openNewspaper();
+      },
+      /** null goes back to the calendar. */
+      season(next: Season | null): void { seasonOverride = next; applySeason(); },
+      refresh(): void { refreshBar(); },
+    },
     dispose(): void {
       timers.forEach(clearTimeout);
       bar.remove(); side.remove(); fogLayer.remove(); fogCard?.remove();
