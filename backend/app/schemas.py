@@ -21,7 +21,7 @@ ColectivoId = Literal['joves', 'gent_gran', 'families', 'comerciants', 'dones_ni
 LayerId = Literal['noise', 'light', 'activity', 'cleanliness', 'accessibility', 'traffic']
 Side = Literal['n', 's', 'e', 'w']
 Wealth = Literal['baixa', 'mitjana', 'alta']
-Placement = Literal['land', 'sidewalk']
+Placement = Literal['land', 'sidewalk', 'junction']
 NeedId = Literal['quiet', 'safety', 'activity', 'accessibility', 'cleanliness', 'mobility']
 TileType = Literal['grass', 'water', 'road', 'bridge', 'hill', 'park', 'building', 'zone']
 RoadType = Literal['carrer', 'avinguda', 'vianants']
@@ -129,6 +129,10 @@ class Landmark(WireModel):
     cell: Cell
     size: Size
 
+class MapCamera(WireModel):
+    target: tuple[float, float]
+    zoom: float
+
 class MapData(WireModel):
     width: int
     height: int
@@ -136,6 +140,7 @@ class MapData(WireModel):
     initialRoads: list[Road]
     initialBuildings: list[Building]
     landmarks: list[Landmark]
+    camera: MapCamera | None = Optional
 
 class CatalogLayerEffect(WireModel):
     layer: LayerId
@@ -465,6 +470,20 @@ class Displacement(WireModel):
     cell: Cell
     households: int
 
+class LleidaFog(WireModel):
+    remaining: float
+    blows: int
+    lamps: bool
+
+class LleidaState(WireModel):
+    fog: LleidaFog | None
+    fogClock: float
+    marracoDay: float
+    aplec: Literal['pending', 'decision', 'done']
+    newspaperDay: float
+    ending: bool
+    achievements: list[str]
+
 class GameState(WireModel):
     version: Literal[1]
     time: GameTime
@@ -488,6 +507,7 @@ class GameState(WireModel):
     happinessHistory: list[HappinessHistoryEntry]
     taxes: dict[ZoneType, float] | None = Optional
     displacements: list[Displacement] | None = Optional
+    lleida: LleidaState | None = Optional
 
 class BuildPreview(WireModel):
     itemId: str

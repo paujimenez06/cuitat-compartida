@@ -110,6 +110,13 @@ export interface MapData {
   districts: Array<District>;
   /** River centre line, drawn as a smooth curve; water tiles stay the logical truth. */
   riverPath: Array<GridPoint>;
+  /** Task 028: initial camera. `target` in (fractional) cell coordinates; `zoom` is magnification (1 = mid distance). */
+  camera?: MapCamera;
+}
+
+export interface MapCamera {
+  target: [number, number];
+  zoom: number;
 }
 
 export interface CatalogLayerEffect {
@@ -548,6 +555,22 @@ export interface GameState {
   preparations?: Array<string>;
   /** Task 020: households that left because they could not pay the rent (newest last, trimmed to 20). */
   displacements?: Array<{ day: number; cell: Cell; households: number }>;
+  /** Lleida events (src/lleida): fog, Lo Marraco, Aplec, newspaper and ending. Missing on old saves. */
+  lleida?: LleidaState;
+}
+
+export interface LleidaState {
+  /** Current fog: game seconds left, clicks on "Bufar la boira" and whether extra lamps were paid. */
+  fog: { remaining: number; blows: number; lamps: boolean } | null;
+  /** Game seconds since the last fog roll. */
+  fogClock: number;
+  /** First game day when Lo Marraco can be summoned again. */
+  marracoDay: number;
+  aplec: "pending" | "decision" | "done";
+  /** Last game day with a new front page (−1 = none yet). */
+  newspaperDay: number;
+  ending: boolean;
+  achievements: string[];
 }
 
 export interface BuildPreview {

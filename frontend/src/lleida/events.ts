@@ -1,4 +1,4 @@
-import { COLECTIVOS, type GameState, type Impact } from '../core/contracts';
+import { COLECTIVOS, type GameState, type Impact, type LleidaState } from '../core/contracts';
 import type { Season } from './seasons';
 
 /**
@@ -6,21 +6,10 @@ import type { Season } from './seasons';
  * the newspaper calendar and the secret "Lleida t'estima" ending. The state travels inside the saved
  * game as an extra field (`state.lleida`), so saves and undo keep it.
  */
-export interface LleidaState {
-  /** Current fog: game seconds left, clicks on "Bufar la boira" and whether extra lamps were paid. */
-  fog: { remaining: number; blows: number; lamps: boolean } | null;
-  /** Game seconds since the last fog roll. */
-  fogClock: number;
-  /** First game day when Lo Marraco can be summoned again. */
-  marracoDay: number;
-  aplec: 'pending' | 'decision' | 'done';
-  /** Last game day with a new front page (−1 = none yet). */
-  newspaperDay: number;
-  ending: boolean;
-  achievements: string[];
-}
+export type { LleidaState };
 
-export type GameWithLleida = GameState & { lleida?: LleidaState };
+/** Kept for older imports: GameState now carries `lleida` itself. */
+export type GameWithLleida = GameState;
 
 export const RULES = {
   /** Every 2 minutes of game time the fog may come in (more likely in winter, never in summer). */

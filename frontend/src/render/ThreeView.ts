@@ -62,10 +62,7 @@ class Signal<Args extends unknown[]> {
   }
 }
 
-/** Local extension until MapData.camera is added to the shared contract. Zoom is magnification. */
-type CameraMap = MapData & { camera?: { target: [number, number]; zoom: number } };
-
-export function cameraStart(map: CameraMap): { target: GridPoint; zoom: number } {
+export function cameraStart(map: MapData): { target: GridPoint; zoom: number } {
   const configured = map.camera;
   if (configured && configured.target.length === 2 && configured.target.every(Number.isFinite)
       && Number.isFinite(configured.zoom) && configured.zoom > 0)

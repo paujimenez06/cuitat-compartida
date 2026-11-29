@@ -51,3 +51,5 @@ Con autorización de Claude-021 en `COORDINACION.txt` (21:17), `ThreeView.render
 ## Lleida: estat d'esdeveniments dins de GameState
 
 `lleida/events.ts` desa el seu estat (boira, Marraco, Aplec, diari, final) en un camp extra `state.lleida` (tipus local `GameWithLleida`). `serialize` ja el conserva perquè és JSON. Si l'integrador ho vol formalitzar, cal afegir `lleida?: LleidaState` a `GameState` i al seu espill Pydantic.
+
+**Resuelto (integrador, 29-11):** `MapData.camera?: MapCamera` y `GameState.lleida?: LleidaState` ya están en `core/contracts.ts` y en `backend/app/schemas.py`. `render/ThreeView.ts` y `lleida/events.ts` usan los tipos del contrato. También se añade `'junction'` a `Placement` en el espejo Pydantic (faltaba desde la 037 y rompía `test_config`).
