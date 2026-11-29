@@ -60,7 +60,7 @@ Escribirlas como las anteriores (contratos primero, carpetas permitidas, criteri
 - Tras `git pull`, hacer `npm install` en `frontend/` (la 032 añade `@playwright/test`).
 
 ## Sesión nocturna 29-11 (Claude, tras los commits de Oriburr)
-- **Integrado lo de Oriburr** (piel de juego, catálogo nuevo, toques de Lleida, cámara T/G, panel de controles). Arreglos para volver a cumplir el IPO: barra 44/40 px, áreas táctiles de 44 px, ventana de 280 px en móvil horizontal → **e2e 8/8**.
+- **Integrado lo de Oriburr** (piel de juego, catálogo nuevo, toques de Lleida, cámara T/G, panel de controles). Arreglos para volver a cumplir el IPO: barra 44/40 px, áreas táctiles de 44 px, ventana de 280 px en móvil horizontal → **e2e 8/8**, más `e2e/jury-demo.e2e.ts` (la demo del jurado de principio a fin, sin IA) → **9/9**.
 - **Contrato:** `MapData.camera` y `GameState.lleida` (`LleidaState`) en `core/contracts.ts` y en `schemas.py`; `'junction'` en `Placement` (rompía `pytest`). Backend 82/82.
 - **Demo del jurado:** arranca limpia (controles plegados, sin cajón abierto), sin Aplec ni portada al cargar y sin niebla aleatoria (`?aplec` y `?boira` las fuerzan). Guion de `docs/DEMO.md` reescrito y probado de principio a fin en el navegador.
 - **"Veure la ciutat com…" se ve de verdad:** antes el mapa variaba ~2 puntos y salía plano; ahora solo tiñe la ciudad construida y estira el contraste. Las capas se dibujan encima de los edificios.
