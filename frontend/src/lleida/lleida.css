@@ -16,6 +16,7 @@
 .lleida-bar > * { pointer-events: auto; }
 /* Inside the top HUD: a flat group after the clock. */
 .lleida-bar.in-hud { position: static; transform: none; max-width: none; flex-wrap: nowrap; padding: 0 6px; align-self: stretch; }
+.lleida-bar.in-hud .lleida-season, .lleida-bar.in-hud .lleida-btn { white-space: nowrap; }
 .lleida-bar.in-hud .lleida-season,
 .lleida-bar.in-hud .lleida-btn { min-height: 30px; padding: 5px 9px; box-shadow: none; }
 .lleida-side {
@@ -23,7 +24,7 @@
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 30;
+  z-index: 4; /* under the windows, which must stay readable on phones */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -206,8 +207,38 @@ h3.lleida-paper-headline { font: 700 24px/1.15 Georgia, serif; margin: 6px 0; co
 .lleida-ending-stat strong { font: 700 30px/1 'Barlow Condensed', system-ui, sans-serif; color: #5fd08a; }
 .lleida-ending-stat span { font-size: 13px; color: #c9c2ae; }
 
+/* Narrow HUD: icons only (the names stay as aria-label and title). */
+@media (max-width: 1180px) {
+  .lleida-bar.in-hud .lleida-label { display: none; }
+  .lleida-bar.in-hud { padding: 0 3px; gap: 4px; }
+}
+/* Very narrow phones: the season chip goes (the map colours already show it); the newspaper stays. */
+@media (max-width: 720px) {
+  .lleida-bar.in-hud .lleida-season { display: none; }
+}
+/* Short screens (phones in landscape): the event buttons go to the top left, next to the layers button. */
+@media (max-height: 520px) {
+  .lleida-side { top: 56px; left: 64px; transform: none; flex-direction: row; }
+  .lleida-fog-card { top: 54px; }
+  .lleida-fog-body .lleida-big { font-size: 16px; }
+  .lleida-ending-card { padding: 14px; }
+  .lleida-ending-heart { font-size: 30px; }
+  .lleida-ending-card h2 { font-size: 24px; }
+}
+.lleida-side-paper { display: none; }
+/* Portrait phones: the HUD keeps money, happiness, speed and menu; the newspaper goes to the left column. */
+@media (max-width: 480px) {
+  html .game-shell .game-hud .lleida-bar.in-hud { display: none; }
+  .lleida-side .lleida-side-paper { display: inline-block; }
+  html .game-shell .game-hud .cc-meter-label span { display: none; }
+  html .game-shell .game-hud .game-speeds button { min-width: 32px; padding-inline: 3px; }
+  html .game-shell .game-hud .game-happiness { min-width: 0; max-width: 66px; padding-inline: 4px; }
+  html .game-shell .game-hud .game-happiness .cc-chevron { display: none; }
+  html .game-shell .game-hud .game-notices { min-width: 40px; padding-inline: 4px; }
+  html .game-shell .game-tabs .game-tool-button { min-width: 36px; width: 36px; }
+}
 @media (max-width: 900px) {
-  .lleida-bar { top: 50px; gap: 4px; }
+  .lleida-bar { gap: 4px; }
   .lleida-season, .lleida-btn { font-size: 12px; padding: 5px 8px; min-height: 28px; }
   .lleida-marraco { font-size: 12px; padding: 6px 10px; }
   .lleida-dragon { font-size: 110px; }

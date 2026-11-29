@@ -77,7 +77,9 @@ export function connectLleida(host: LleidaHost) {
   // HUD strip: season, newspaper, Aplec, Marraco and the sound-light toggle.
   const bar = el('div', 'lleida-bar');
   const seasonChip = el('span', 'lleida-season');
-  const paperButton = button('📰 Diari', 'lleida-btn', () => openNewspaper());
+  const paperButton = button('📰', 'lleida-btn', () => openNewspaper());
+  paperButton.append(el('span', 'lleida-label', ' Diari'));
+  paperButton.setAttribute('aria-label', 'Diari');
   paperButton.title = 'El Pregó de Ponent: la portada del diari de la ciutat';
   const aplecButton = button('🐌 Aplec', 'lleida-btn lleida-alert', () => openAplec());
   const soundButton = button('🔊', 'lleida-btn lleida-icon', () => { sound = !sound; refreshBar(); });
@@ -87,7 +89,10 @@ export function connectLleida(host: LleidaHost) {
   bar.append(seasonChip, paperButton, soundButton);
   if (hudClock) { bar.classList.add('in-hud'); hudClock.after(bar); } else host.overlay.append(bar);
   const side = el('div', 'lleida-side');
-  side.append(marracoButton, aplecButton);
+  // On narrow portrait screens the HUD has no room: the newspaper moves here.
+  const sidePaper = button('📰', 'lleida-btn lleida-side-paper', () => openNewspaper());
+  sidePaper.setAttribute('aria-label', 'Diari');
+  side.append(marracoButton, aplecButton, sidePaper);
   host.overlay.append(side);
 
   const fogLayer = el('div', 'lleida-fog');
@@ -97,9 +102,11 @@ export function connectLleida(host: LleidaHost) {
 
   const refreshBar = (): void => {
     const current = season ?? 'primavera';
-    seasonChip.textContent = `${SEASONS[current].icon} ${SEASONS[current].name}`;
+    seasonChip.replaceChildren(SEASONS[current].icon, el('span', 'lleida-label', ` ${SEASONS[current].name}`));
+    seasonChip.setAttribute('aria-label', SEASONS[current].name);
     seasonChip.title = `Estació de l'any (segons el calendari del joc)`;
     paperButton.classList.toggle('has-news', unreadPage);
+    sidePaper.classList.toggle('has-news', unreadPage);
     aplecButton.hidden = lleidaState(engine.state).aplec !== 'decision';
     const hasSoundLights = engine.state.items.some(item => item.itemId === 'semafor_sonor');
     soundButton.hidden = !hasSoundLights;

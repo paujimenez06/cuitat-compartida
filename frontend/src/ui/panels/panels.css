@@ -251,6 +251,11 @@
   .game-sheet { width: 40vw; right: 6px; top: 52px; max-height: calc(100dvh - 116px); }
 }
 
+/* Portrait phones: 40 % of 390 px is unreadable, so windows become a full-width sheet over the dock. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .game-shell .game-sheet { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); max-height: 58dvh; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .game-sheet, .game-sheet.is-entering { animation: none; }
   .game-sheet.is-leaving { display: none; }
