@@ -8,6 +8,11 @@ import type { EventBus } from "../core/events";
 import type { Engine } from "../engine";
 import { sampleLayers } from "../engine/layers";
 
+import { applyImpacts } from "../civic/effects";
+import { cellKey, distance, uniqueId } from "../civic/shared";
+import { client as defaultClient, type AIClient } from "./client";
+import { reactionsProvenance } from "./provenance";
+
 /** Home and its surroundings (radius 2), the same area satisfaction reads as "home". */
 function around(home: Cell): Cell[] {
   const cells: Cell[] = [];
@@ -15,10 +20,6 @@ function around(home: Cell): Cell[] {
     if (dx * dx + dy * dy <= 4 && home.x + dx >= 0 && home.y + dy >= 0) cells.push({ x: home.x + dx, y: home.y + dy });
   return cells;
 }
-import { applyImpacts } from "../civic/effects";
-import { cellKey, distance, uniqueId } from "../civic/shared";
-import { client as defaultClient, type AIClient } from "./client";
-import { reactionsProvenance } from "./provenance";
 
 export class ReactionsService {
   private readonly off: Array<() => void>;
