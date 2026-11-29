@@ -45,6 +45,7 @@ import { archetypeFor, heightOf, variantOf } from "./buildings";
 /** Duration of a level-up (scaffolding + growth). */
 const UPGRADE_MS = 2200;
 import { GridInput } from "./input";
+import { RealBackdrop, type RealMap } from "./realBackdrop";
 
 class Signal<Args extends unknown[]> {
   readonly listeners = new Set<(...args: Args) => void>();
@@ -94,7 +95,9 @@ export class ThreeView implements ViewAdapter {
   private sun!: THREE.DirectionalLight;
   private ambient!: THREE.HemisphereLight;
   private heat!: HeatOverlay;
-  private river!: RiverDecoration;
+  private river: RiverDecoration | null = null;
+  /** Real-Lleida demo (`?lleida`): the 3D model of the real city around and under the grid. */
+  private backdrop: RealBackdrop | null = null;
   private overlays!: Overlays;
   private input!: GridInput;
   private observer!: ResizeObserver;
@@ -147,7 +150,9 @@ export class ThreeView implements ViewAdapter {
     this.map = map;
     this.container = container;
     this.scene = new THREE.Scene();
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    const real = (map as RealMap).real;
+    // The real city reaches kilometres away: a logarithmic depth buffer keeps its thin layers apart.
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, logarithmicDepthBuffer: Boolean(real) });
     this.renderer.domElement.setAttribute("aria-label", "Mapa 3D de Lleida");
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -204,8 +209,17 @@ export class ThreeView implements ViewAdapter {
     // Ground owns this edge so its geometry/material are also released on dispose.
     this.ground.userData.edge = edge;
     this.scene.add(edge);
-    this.layers.landmarks.draw(landmarkParts(map));
-    this.river = new RiverDecoration(map, this.scene, this.resources);
+    if (real) {
+      // The real relief, Seu Vella and Segre replace the low-poly landmarks and river; the flat board shows until it loads.
+      this.backdrop = new RealBackdrop(map, real, this.scene, this.renderer.capabilities.getMaxAnisotropy(), (labels) => {
+        this.ground.visible = false;
+        edge.visible = false;
+        for (const label of labels) this.overlays.put(`real:${label.name}`, label.name, label.at, 0.1, "district");
+      });
+    } else {
+      this.layers.landmarks.draw(landmarkParts(map));
+      this.river = new RiverDecoration(map, this.scene, this.resources);
+    }
     this.ambient = new THREE.HemisphereLight(0xffffff, 0x7e8f68, 1.75);
     this.sun = new THREE.DirectionalLight(0xfff0d3, 2.2);
     this.sun.position.set(-25, 45, 20);
@@ -443,7 +457,8 @@ export class ThreeView implements ViewAdapter {
     this.ground.material.emissive.setHex(0xb4c9da);
     this.ground.material.emissiveIntensity = night * 0.16;
     this.resources.setNight(night);
-    this.river.setDayProgress(progress);
+    this.river?.setDayProgress(progress);
+    this.backdrop?.setNight(night);
   }
   /** 0 = clear, 1 = thick fog. Applied with the next day/night update. */
   setFog(amount: number): void {
@@ -731,7 +746,9 @@ export class ThreeView implements ViewAdapter {
     this.overlays.dispose();
     Object.values(this.layers).forEach((layer) => layer.dispose());
     this.heat.dispose();
-    this.river.dispose();
+    this.river?.dispose();
+    this.backdrop?.dispose();
+    this.backdrop = null;
     this.resources.dispose();
     this.zonesMaterial.dispose();
     this.ground.material.map?.dispose();

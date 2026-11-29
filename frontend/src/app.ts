@@ -1,4 +1,5 @@
-import { balance, catalog, map, milestones, policies } from './config';
+import { balance, catalog, map, mapMode, milestones, policies, realWholeCity } from './config';
+import { createRealCity } from './app/realCity';
 import type { BuildPreview, CatalogItem, Cell, GameState, LayerId, MapLayerId, MapMarker, Perspective, ViewAdapter, ZoneType } from './core/contracts';
 import { EventBus } from './core/events';
 import { Engine, festivalStatus, buildingEconomy, homeProblems, layerDifference, primaryLayer, simulateAction, summarizeScope, type BuildForecast, getEconomy, computeTargets, forecastBuild, perspectiveHeatmap, serialize, SAVE_KEY } from './engine';
@@ -46,14 +47,18 @@ export function startGame(): GameSession {
   const demo = new URLSearchParams(location.search).has('demo');
   if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap, fixtureSize)), setItem: () => {} });
   if (demo) engine.loadGame({ getItem: () => JSON.stringify(demoSave), setItem: () => {} });
+  // ?lleida: the team's private demo on la Lleida real, with the whole real city (or the village with ?lleida=poble).
+  if (realWholeCity && !fixture) engine.loadGame({ getItem: () => serialize(createRealCity(baseMap)), setItem: () => {} });
   const initialSave = serialize(engine.state);
-  const storageKey = (key: string) => fixture ? `${key}:fixture-city` : demo ? `${key}:demo` : key;
+  const storageKey = (key: string) => fixture ? `${key}:fixture-city` : demo ? `${key}:demo`
+    : mapMode === 'real' ? `${key}:lleida-real${realWholeCity ? '-ciutat' : ''}` : key;
   const storage = {
     getItem: (key: string) => window.localStorage.getItem(storageKey(key)),
     setItem: (key: string, value: string) => window.localStorage.setItem(storageKey(key), value),
   };
   let loadNotice = fixture ? `Escena de prova: ${fixtureSize} edificis. La partida habitual es conserva.`
-    : demo ? 'Partida de demostració: Lleida, Ciutat petita.' : '';
+    : demo ? 'Partida de demostració: Lleida, Ciutat petita.'
+    : mapMode === 'real' ? (realWholeCity ? 'Demo: la Lleida real, amb tots els carrers i edificis.' : 'Demo: la Lleida real, des del poble.') : '';
   try {
     if (!demo && storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
       ? 'Continuem la partida desada.' : 'No s’ha pogut llegir la partida. Comencem de nou.';
@@ -72,6 +77,15 @@ export function startGame(): GameSession {
   let dirty = true, allDirty = true, roadsDirty = true, itemsDirty = true, buildingsDirty = true, zonesDirty = true;
   let frames = 0, fpsStart = last;
   const listeners: Array<() => void> = [], stops: Cell[] = [];
+  if (mapMode === 'real') {
+    // Private demo only: a way back to the 3D model of the real city (lleida.html, dev server).
+    const link = document.createElement('a');
+    link.href = './lleida.html';
+    link.textContent = '🗺️ Maqueta 3D';
+    link.setAttribute('style', 'position:fixed;left:12px;bottom:12px;z-index:30;padding:7px 11px;border-radius:9px;background:rgba(20,28,38,.82);color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;text-decoration:none');
+    document.body.append(link);
+    listeners.push(() => link.remove());
+  }
   const abort = new AbortController();
   const modal = new MandateReview();
   let ui: GameUI;
