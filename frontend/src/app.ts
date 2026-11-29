@@ -12,6 +12,7 @@ import { createCity, type City } from './app/city';
 import { commitDecision, compareTargets, forecastBikeLane } from './app/decisions';
 import { createMandateController } from './app/mandate';
 import { connectConvivencia } from './app/convivencia';
+import { connectLleida } from './lleida';
 import demoSave from './demo/demo-save.json';
 import { DEMO_TERRACE_CELL } from './demo/buildDemoSave';
 import { GROUP_LABELS } from './ui/labels';
@@ -426,6 +427,15 @@ export function startGame(): GameSession {
     setPanelProvider: (kind, fill) => ui.setPanelProvider(kind, fill),
     changed: () => { dirty = true; },
   });
+  // Seasons, fog, newspaper, Lo Marraco, Aplec del Caragol, sound traffic lights and the secret ending.
+  const lleida = connectLleida({
+    engine, overlay, view, scene: threeView,
+    notify: (text, priority = 'info') => ui.notify(text, { priority }),
+    openSheet: (title, kind, fill) => ui.openCustomSheet(title, kind, fill),
+    closeSheet: () => ui.closePanels(),
+    changed: () => { dirty = true; updateUI(); },
+  });
+  listeners.push(bus.on('gameLoaded', () => lleida.reset()));
   const makeMandate = () => createMandateController(engine, (review, close) => {
     cancel();
     const data = { review, chronicle: null, protagonistNames: names(), onContinue: () => { close(); save(true); updateUI(); } };
@@ -558,7 +568,7 @@ export function startGame(): GameSession {
   // Task 037: traffic light colours follow game time; the view is told only when a phase changes.
   let lightSignature = '';
   const refreshLights = (): void => {
-    const lights = engine.state.items.filter(item => item.itemId === 'semafor');
+    const lights = engine.state.items.filter(item => item.itemId.startsWith('semafor'));
     if (!lights.length) { if (lightSignature) { lightSignature = ''; threeView.setTrafficLights([]); } return; }
     const seconds = (engine.state.time.day + engine.state.time.dayProgress) * engine.config.balance.time.daySeconds;
     const states = lights.map(item => ({ cell: item.cell, ns: lightColour(item.cell, 'ns', seconds), ew: lightColour(item.cell, 'ew', seconds) }));
@@ -568,7 +578,7 @@ export function startGame(): GameSession {
   const animate = (now: number): void => {
     const logicStart = performance.now();
     engine.advance(Math.min(Math.max(0, (now-last)/1000), 0.25)); last = now;
-    view.setDayProgress((engine.state.time.dayProgress+0.3)%1); repaint(); refreshProblems(now); refreshLights();
+    view.setDayProgress((engine.state.time.dayProgress+0.3)%1); repaint(); refreshProblems(now); refreshLights(); lleida.frame();
     uiRefresh.tick(now);
     fpsMeter?.frame(now, { logicMs: performance.now() - logicStart });
     frames++;
@@ -614,6 +624,6 @@ export function startGame(): GameSession {
   if (loadNotice) ui.notify(loadNotice);
   return { engine, bus, view, city, dispose: () => {
     cancelAnimationFrame(frame); fpsMeter?.dispose(); abort.abort(); offDrag?.(); listeners.forEach(off => off());
-    mandate.dispose(); modal.destroy(); convivencia.dispose(); city.dispose(); ui.destroy(); engine.dispose(); view.dispose();
+    mandate.dispose(); modal.destroy(); convivencia.dispose(); lleida.dispose(); city.dispose(); ui.destroy(); engine.dispose(); view.dispose();
   } };
 }

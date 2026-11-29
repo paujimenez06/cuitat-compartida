@@ -1,0 +1,216 @@
+/* Lleida layer: season strip, fog, newspaper, Marraco, Aplec and the ending. Same dark game skin as the windows. */
+
+.lleida-bar {
+  position: absolute;
+  top: 58px;
+  right: 12px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: min(520px, 60vw);
+  gap: 6px;
+  align-items: center;
+  pointer-events: none;
+}
+.lleida-bar > * { pointer-events: auto; }
+/* Inside the top HUD: a flat group after the clock. */
+.lleida-bar.in-hud { position: static; transform: none; max-width: none; flex-wrap: nowrap; padding: 0 6px; align-self: stretch; }
+.lleida-bar.in-hud .lleida-season,
+.lleida-bar.in-hud .lleida-btn { min-height: 30px; padding: 5px 9px; box-shadow: none; }
+.lleida-side {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.lleida-side > * { pointer-events: auto; }
+.lleida-side [hidden] { display: none !important; }
+.lleida-bar [hidden] { display: none !important; }
+
+.lleida-season,
+.lleida-btn {
+  font: 600 14px/1 'Barlow Condensed', system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: #f3efe2;
+  background: linear-gradient(#34454d, #24323a);
+  border: 1px solid #0f171b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 4px rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+  padding: 7px 11px;
+  min-height: 32px;
+}
+.lleida-season { display: inline-flex; align-items: center; text-transform: uppercase; }
+.lleida-btn { cursor: pointer; }
+.lleida-btn:hover:not(:disabled) { background: linear-gradient(#3e525b, #2b3b43); }
+.lleida-btn:disabled { opacity: 0.5; cursor: default; }
+.lleida-btn:focus-visible,
+.lleida-marraco:focus-visible { outline: 2px solid #f0c35a; outline-offset: 2px; }
+.lleida-icon { padding: 7px 9px; }
+.lleida-btn.has-news { border-color: #f0c35a; box-shadow: 0 0 0 2px rgba(240, 195, 90, 0.45); }
+.lleida-alert { background: linear-gradient(#a8632c, #7d4519); }
+.lleida-primary { background: linear-gradient(#3f9a5c, #2b7344); }
+.lleida-ghost { background: transparent; box-shadow: none; border-color: rgba(255, 255, 255, 0.25); }
+
+.lleida-marraco {
+  font: 700 15px/1 'Barlow Condensed', system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: radial-gradient(circle at 50% 30%, #ef5a4a, #b2231a 70%);
+  border: 2px solid #5e0e08;
+  border-radius: 999px;
+  padding: 9px 16px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #5e0e08, 0 6px 14px rgba(0, 0, 0, 0.4);
+  animation: lleida-pulse 1.6s ease-in-out infinite;
+}
+.lleida-marraco:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #5e0e08; }
+.lleida-marraco:disabled { filter: grayscale(0.7); opacity: 0.7; cursor: default; animation: none; }
+@keyframes lleida-pulse { 50% { box-shadow: 0 4px 0 #5e0e08, 0 0 0 6px rgba(239, 90, 74, 0.25); } }
+
+/* ---- Fog ---- */
+.lleida-fog {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 60%, rgba(244, 245, 243, 0.85), rgba(236, 238, 236, 0.98));
+  transition: opacity 0.8s linear;
+}
+.lleida-fog-card {
+  position: absolute;
+  top: 130px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 31;
+  width: min(420px, calc(100vw - 24px));
+  color: #f3efe2;
+  background: #1f2b31;
+  border: 1px solid #0f171b;
+  border-top: 3px solid #e57a3c;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font: 15px/1.35 system-ui, sans-serif;
+}
+.lleida-fog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  font: 700 17px/1 'Barlow Condensed', system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.lleida-tag { background: #5a2a14; color: #ffb27c; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.lleida-fog-body { padding: 0 14px 6px; }
+.lleida-fog-body p { margin: 4px 0; }
+.lleida-big { font: 700 20px/1.2 'Barlow Condensed', system-ui, sans-serif; }
+.lleida-quote { font-style: italic; color: #d8d2c0; }
+.lleida-effect { color: #ff8c7a; font-size: 13px; }
+.lleida-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 14px; }
+.lleida-column { flex-direction: column; align-items: stretch; padding: 8px 0 0; }
+.lleida-fog-card.is-small .lleida-fog-body,
+.lleida-fog-card.is-small .lleida-actions { display: none; }
+
+/* ---- Newspaper (paper look inside the dark window) ---- */
+.lleida-paper {
+  background: #f4eedd;
+  color: #24211c;
+  padding: 14px 16px;
+  border-radius: 3px;
+  font-family: Georgia, 'Times New Roman', serif;
+  box-shadow: inset 0 0 40px rgba(120, 95, 50, 0.18);
+}
+.lleida-paper-mast {
+  text-align: center;
+  font: 700 30px/1 'Times New Roman', Georgia, serif;
+  letter-spacing: 0.02em;
+  border-bottom: 3px double #24211c;
+  padding-bottom: 6px;
+}
+.lleida-paper-date {
+  text-align: center;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid #24211c;
+  padding: 4px 0;
+  margin-bottom: 10px;
+}
+html .game-shell .game-sheet .game-sheet-body h3.lleida-paper-headline,
+h3.lleida-paper-headline { font: 700 24px/1.15 Georgia, serif; margin: 6px 0; color: #24211c; }
+.lleida-paper-sub { font-style: italic; margin: 0 0 10px; }
+.lleida-paper-briefs { margin: 0; padding-left: 0; list-style: none; columns: 2 220px; column-rule: 1px solid #b9ae95; font-size: 14px; }
+.lleida-paper-briefs li { break-inside: avoid; margin-bottom: 6px; }
+.lleida-paper-foot { margin: 10px 0 0; border-top: 1px solid #24211c; padding-top: 6px; font-size: 13px; }
+
+.lleida-stats { margin: 8px 0; padding-left: 18px; }
+.lleida-question { font-weight: 700; margin: 8px 0 0; }
+
+/* ---- Lo Marraco crossing the map ---- */
+.lleida-dragon {
+  position: absolute;
+  top: 38%;
+  left: -220px;
+  z-index: 40;
+  font-size: 180px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 10px rgba(0, 0, 0, 0.35));
+  animation: lleida-dragon 4s ease-in-out forwards;
+}
+@keyframes lleida-dragon {
+  0% { transform: translateX(0) translateY(0) scaleX(-1); }
+  25% { transform: translateX(30vw) translateY(-30px) scaleX(-1); }
+  50% { transform: translateX(60vw) translateY(10px) scaleX(-1); }
+  100% { transform: translateX(calc(100vw + 260px)) translateY(-20px) scaleX(-1); }
+}
+
+/* ---- Snail rain ---- */
+.lleida-snails { position: absolute; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+.lleida-snails span { position: absolute; top: -60px; animation: lleida-snail 3.4s linear forwards; }
+@keyframes lleida-snail { to { transform: translateY(calc(100vh + 120px)) rotate(200deg); } }
+
+/* ---- Lleida t'estima ---- */
+.lleida-ending {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 18, 22, 0.72);
+}
+.lleida-ending-card {
+  width: min(560px, calc(100vw - 32px));
+  text-align: center;
+  color: #f3efe2;
+  background: #1f2b31;
+  border: 1px solid #0f171b;
+  border-top: 3px solid #e2546a;
+  border-radius: 8px;
+  padding: 24px 22px 20px;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
+}
+.lleida-ending-heart { font-size: 46px; }
+.lleida-ending-card h2 { font: 700 34px/1.1 'Barlow Condensed', system-ui, sans-serif; letter-spacing: 0.05em; margin: 6px 0; }
+.lleida-ending-card p { margin: 0 0 16px; }
+.lleida-ending-stats { display: flex; justify-content: space-around; border-top: 1px solid rgba(255, 255, 255, 0.12); padding: 14px 0 18px; }
+.lleida-ending-stat { display: grid; gap: 2px; }
+.lleida-ending-stat strong { font: 700 30px/1 'Barlow Condensed', system-ui, sans-serif; color: #5fd08a; }
+.lleida-ending-stat span { font-size: 13px; color: #c9c2ae; }
+
+@media (max-width: 900px) {
+  .lleida-bar { top: 50px; gap: 4px; }
+  .lleida-season, .lleida-btn { font-size: 12px; padding: 5px 8px; min-height: 28px; }
+  .lleida-marraco { font-size: 12px; padding: 6px 10px; }
+  .lleida-dragon { font-size: 110px; }
+}
+
+html[data-a11y-motion] .lleida-marraco { animation: none; }

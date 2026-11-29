@@ -130,6 +130,8 @@ export class ThreeView implements ViewAdapter {
   private height = 1;
   private readonly skyDay = new THREE.Color(0xcfe3e8);
   private readonly skyNight = new THREE.Color(0x526a86);
+  private readonly fogColor = new THREE.Color(0xeef0ee);
+  private fogAmount = 0;
   private readonly sky = new THREE.Color();
   private readonly offset = new THREE.Vector3();
   private readonly cellTap = new Signal<[Cell]>();
@@ -367,7 +369,7 @@ export class ThreeView implements ViewAdapter {
     this.refreshPromenade();
     this.layers.items.draw(itemParts(this.map, items));
     // Task 037: traffic lights — lamps, and stop lines on the streets around them.
-    const lights = items.filter((item) => item.itemId === "semafor").map((item) => item.cell);
+    const lights = items.filter((item) => item.itemId.startsWith("semafor")).map((item) => item.cell);
     const lightKeys = new Set(lights.map((cell) => `${cell.x},${cell.y}`));
     if ([...lightKeys].sort().join("|") !== [...this.lightCells].sort().join("|")) {
       this.lightCells = lightKeys;
@@ -398,6 +400,8 @@ export class ThreeView implements ViewAdapter {
       "skatepark",
       "event_stage",
       "semafor",
+      "semafor_sonor",
+      "rotonda",
     ]);
     for (const id of BIG_ITEM_IDS) known.add(id);
     for (const item of items)
@@ -419,7 +423,11 @@ export class ThreeView implements ViewAdapter {
     const night = 1 - daylight;
     this.sky.copy(this.skyNight).lerp(this.skyDay, daylight);
     this.scene.background = this.sky;
-    this.scene.fog = new THREE.Fog(this.sky, 100, 210);
+    // Fog (Lleida's winter "boira"): the sky turns milky white and the far plane closes in on the camera.
+    const fog = this.fogAmount;
+    if (fog > 0) this.sky.lerp(this.fogColor, Math.min(1, fog * 1.2));
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    this.scene.fog = new THREE.Fog(this.sky, THREE.MathUtils.lerp(100, distance * 0.15, fog), THREE.MathUtils.lerp(210, distance * 1.25, fog));
     this.ambient.intensity = 1.75;
     this.ambient.color
       .setHex(0xc2d1ec)
@@ -436,6 +444,16 @@ export class ThreeView implements ViewAdapter {
     this.ground.material.emissiveIntensity = night * 0.16;
     this.resources.setNight(night);
     this.river.setDayProgress(progress);
+  }
+  /** 0 = clear, 1 = thick fog. Applied with the next day/night update. */
+  setFog(amount: number): void {
+    this.fogAmount = Math.min(1, Math.max(0, amount));
+  }
+  /** Seasonal palette: a colour remap for every model and a multiplier for the ground texture. */
+  setSeason(tint: ((color: number) => number) | null, ground: number): void {
+    this.resources.setTint(tint);
+    this.ground.material.color.setHex(ground);
+    (this.ground.userData.edge as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial> | undefined)?.material.color.setHex(tint ? tint(0xa1af7e) : 0xa1af7e);
   }
   setHeatmap(heatmap: Heatmap | null): void {
     this.heat.paint(heatmap);

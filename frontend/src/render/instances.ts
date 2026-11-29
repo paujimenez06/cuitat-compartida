@@ -54,6 +54,16 @@ export class Resources {
     ctx.fillRect(0, 0, 64, 64);
     this.materials.glow.map = new THREE.CanvasTexture(canvas);
   }
+  /** Seasonal recolouring of every part colour (foliage in autumn, etc.); null = original colours. */
+  tint: ((color: number) => number) | null = null;
+  private readonly batches = new Set<InstanceBatch>();
+  register(batch: InstanceBatch): void { this.batches.add(batch); }
+  unregister(batch: InstanceBatch): void { this.batches.delete(batch); }
+  /** Change the colour remap and redraw every batch with its last parts. */
+  setTint(tint: ((color: number) => number) | null): void {
+    this.tint = tint;
+    for (const batch of this.batches) batch.redraw();
+  }
   setNight(amount: number): void {
     this.materials.window.emissiveIntensity = amount * 1.7;
     this.materials.glow.opacity = amount * 0.65;
@@ -71,9 +81,15 @@ export class InstanceBatch {
   private readonly meshes = new Map<string, THREE.InstancedMesh>();
   private readonly dummy = new THREE.Object3D();
   private readonly color = new THREE.Color();
-  constructor(private readonly resources: Resources) {}
+  private last: readonly Part[] = [];
+  constructor(private readonly resources: Resources) { resources.register(this); }
+
+  /** Draw again with the last parts (used when the season palette changes). */
+  redraw(): void { this.draw(this.last); }
 
   draw(parts: readonly Part[]): void {
+    this.last = parts;
+    const tint = this.resources.tint;
     const groups = new Map<string, Part[]>();
     for (const part of parts) {
       const key = `${part.shape}:${part.surface ?? "stone"}`;
@@ -111,7 +127,7 @@ export class InstanceBatch {
         this.dummy.rotation.set(part.rx ?? 0, part.ry ?? 0, part.rz ?? 0);
         this.dummy.updateMatrix();
         mesh.setMatrixAt(index, this.dummy.matrix);
-        mesh.setColorAt(index, this.color.setHex(part.color));
+        mesh.setColorAt(index, this.color.setHex(tint ? tint(part.color) : part.color));
       });
       mesh.count = entries.length;
       mesh.instanceMatrix.needsUpdate = true;
@@ -120,6 +136,8 @@ export class InstanceBatch {
   }
 
   dispose(): void {
+    this.resources.unregister(this);
+    this.last = [];
     for (const mesh of this.meshes.values()) {
       mesh.dispose();
       this.group.remove(mesh);
