@@ -28,3 +28,17 @@ describe('offline chronicle', () => {
     expect(new Set(response.voices.map(v => v.text)).size).toBe(3);
   });
 });
+
+describe('offline reactions', () => {
+  it('a neighbour who wants quiet complains when noise rises at home', async () => {
+    const { localReactions } = await import('./fallbacks');
+    const montse = people.find(p => p.id === 'montse')!;
+    const base = { noise: 10, light: 50, activity: 30, cleanliness: 50, accessibility: 50, traffic: 10 };
+    const response = localReactions({ protagonists: [montse], change: 'Terrassa', time: {} as never,
+      layerChanges: [{ cell: montse.home, before: base, after: { ...base, noise: 25 } }] });
+    expect(response.reactions).toHaveLength(1);
+    expect(response.reactions[0].phrase).toMatch(/soroll/);
+    expect(response.reactions[0].memoryModifier).toBe(0);
+    expect(localReactions().reactions).toEqual([]);
+  });
+});

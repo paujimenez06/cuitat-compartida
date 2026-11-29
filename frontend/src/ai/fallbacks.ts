@@ -16,6 +16,9 @@ import type {
   WalkResponse,
   FestivalEvent,
   NeedId,
+  Emotion,
+  LayerValues,
+  ReactionsRequest,
 } from "../core/contracts";
 
 export function scriptedConflict(
@@ -165,10 +168,57 @@ export function localResolve(request: ResolveRequest): ResolveResponse {
     },
   };
 }
-export const localReactions = (): ReactionsResponse => ({
-  reactions: [],
-  source: "fallback",
-});
+/** Which layer each need reads, and whether more of it is better (+1) or worse (−1). */
+const NEED_LAYER: Record<NeedId, [keyof LayerValues, 1 | -1]> = {
+  quiet: ["noise", -1], safety: ["light", 1], activity: ["activity", 1],
+  cleanliness: ["cleanliness", 1], accessibility: ["accessibility", 1], mobility: ["traffic", -1],
+};
+const REACTION_LINES: Record<NeedId, { better: string; worse: string }> = {
+  quiet: { better: "Ara a casa hi ha més calma. Ho noto.", worse: "Des de casa ja se sent més soroll: a veure com anirà a la nit." },
+  safety: { better: "Amb més llum, tornar a casa és més tranquil.", worse: "El meu carrer ha quedat més fosc." },
+  activity: { better: "Hi haurà més vida a prop de casa.", worse: "El barri queda més apagat." },
+  cleanliness: { better: "El carrer es veu més cuidat.", worse: "Em preocupa que el carrer s’embruti." },
+  accessibility: { better: "Ara és més fàcil arribar-hi.", worse: "Ara costa més passar per aquí." },
+  mobility: { better: "Menys cotxes al carrer: s’agraeix.", worse: "Més cotxes pel carrer: més embussos." },
+};
+
+/**
+ * Offline reactions: each neighbour comments on the biggest change at home among what they care about.
+ * The engine already counts the layers in satisfaction, so the memory modifier stays 0 (no double effect).
+ */
+const REACTION_AGAIN: Record<NeedId, { better: string; worse: string }> = {
+  quiet: { better: "Es nota: el carrer està més tranquil.", worse: "Jo també ho noto: a la nit hi haurà més soroll al meu carrer." },
+  safety: { better: "Més llum al meu camí: m’hi sento més còmode.", worse: "A mi també se’m fa més fosc el camí de tornada." },
+  activity: { better: "Més ambient a prop: ja tinc ganes de baixar-hi.", worse: "Hi haurà menys moviment a prop de casa." },
+  cleanliness: { better: "Un racó més cuidat, s’agraeix.", worse: "Caldrà vigilar que no s’ompli de brossa." },
+  accessibility: { better: "Passar per aquí serà més fàcil.", worse: "A mi també em costarà més passar." },
+  mobility: { better: "El carrer respira millor.", worse: "Jo també hi veig més trànsit." },
+};
+
+export const localReactions = (request?: ReactionsRequest): ReactionsResponse => {
+  const said = new Set<string>();
+  const reactions = (request?.protagonists ?? []).flatMap((person) => {
+    const change = request!.layerChanges.find((entry) => entry.cell.x === person.home.x && entry.cell.y === person.home.y);
+    if (!change) return [];
+    let pick: { need: NeedId; score: number } | null = null;
+    for (const need of Object.keys(NEED_LAYER) as NeedId[]) {
+      const [layer, sign] = NEED_LAYER[need];
+      const delta = (change.after[layer] - change.before[layer]) * sign;
+      if (Math.abs(delta) < 1) continue;
+      const score = delta * person.needs[need];
+      if (!pick || Math.abs(score) > Math.abs(pick.score)) pick = { need, score };
+    }
+    if (!pick || Math.abs(pick.score) < 0.8) return [];
+    const better = pick.score > 0;
+    const emotion: Emotion = better ? (person.needs[pick.need] >= 0.7 ? "happy" : "hopeful")
+      : person.needs[pick.need] >= 0.7 && Math.abs(pick.score) >= 5 ? "angry" : "worried";
+    const key = `${pick.need}:${better}`;
+    const phrase = (said.has(key) ? REACTION_AGAIN : REACTION_LINES)[pick.need][better ? "better" : "worse"];
+    said.add(key);
+    return [{ protagonistId: person.id, phrase, emotion, memoryModifier: 0, memory: null }];
+  });
+  return { reactions, source: "fallback" };
+};
 export const localFeed = (): FeedResponse => ({
   posts: [],
   headline: null,
