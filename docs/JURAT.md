@@ -64,7 +64,7 @@ Diapositiva final con el camino: datos abiertos (OSM, ICGC, Catastro y datos abi
 ## 3. Reflexiones para el pitch (1 minuto)
 
 1. **"No hi ha resposta correcta. Conviure és decidir."** No ponemos nota: mostramos a quién afecta cada decisión. Es la idea más potente y hay que decirla al principio y al final.
-2. **La misma plaza, mirada por personas distintas** ("Veure la ciutat com…"): verde para los jóvenes, roja para la gente mayor.
+2. **La misma plaza, mirada por personas distintas** ("Veure la ciutat com…"): el centro, amarillo (mejor) para los jóvenes y azul oscuro (peor) para la gente mayor.
 3. **La IA da voz, no decide.** Vecinos con nombre que reaccionan y negocian, pero los números los pone un motor transparente.
 4. **Escuchar a quien no está en la sala:** la marxa exploratòria y los colectivos invisibles (mujeres de noche, movilidad reducida, recién llegados).
 5. **Civismo como responsabilidad compartida:** las incidencias se pueden *sancionar* o *educar*, y cada opción tiene ganadores y perdedores distintos.
