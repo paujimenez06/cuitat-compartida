@@ -37,7 +37,7 @@ html[data-a11y-contrast] {
 /* ------------------------------------------------------------------ status bar */
 html .game-shell .game-hud {
   top: 0; left: 0; right: 0;
-  height: 48px;
+  height: 44px; /* IPO limit (UI-SPEC §1): 44 px on PC, 40 px on phones; e2e checks it */
   padding: 0 6px 0 0;
   gap: 0;
   border: 0;
@@ -91,7 +91,7 @@ html .game-shell .game-hud .game-speeds button[aria-pressed='true'] {
 }
 html .game-shell .game-hud .game-menu-toggle { font-size: 22px; }
 @media (max-width: 900px) {
-  html .game-shell .game-hud { height: 42px; top: 0; }
+  html .game-shell .game-hud { height: 40px; top: 0; }
   html .game-shell .game-hud > :not([hidden]) { padding: 0 8px; }
   html .game-shell .game-hud .game-stat strong { font-size: 17px; }
 }
@@ -396,7 +396,7 @@ html .game-shell .game-menu-entry { border: 1px solid #000; background: linear-g
   html .game-shell .game-sheet-header h2 { font-size: 16px; }
 }
 @media (max-width: 900px) {
-  html .game-shell .game-sheet-controls button { width: 44px; min-width: 44px; height: 36px; }
+  html .game-shell .game-sheet-controls button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 }
 
 /* ------------------------------------------------------------------ objectives card */

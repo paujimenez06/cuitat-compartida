@@ -9,7 +9,10 @@
   /* The status bar is 40 px tall on phones: its controls keep their look and get an invisible 44 px hit area. */
   .game-hud button, .game-hud [role=button] { position: relative; min-width: 44px; }
   html .game-shell .game-hud :is(.game-speeds button, .game-menu-toggle, .game-notices) { min-width: 44px; }
-  .game-hud button::after, .game-hud [role=button]::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+  .game-hud button::after, .game-hud [role=button]::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -12px; }
+  /* The game skin draws the speed group as 30 px buttons: the hit area reaches the full 44 px. */
+  html .game-shell .game-hud .game-speeds button::after { top: -7px; bottom: -12px; }
+  html .demo-panel button { min-height: 44px; }
 }
 
 /* --- Visible focus on dark and light surfaces (2.4.7, 2.4.11). --- */

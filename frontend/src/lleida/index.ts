@@ -5,7 +5,7 @@ import { population } from '../engine/milestones';
 import type { EngineConfig } from '../engine/state';
 import { lightColour } from '../sim/roads';
 import {
-  ACHIEVEMENTS, RULES, blowFog, startFog, complaints, decideAplec, fogAmount, lightFog, lleidaState, marracoReason, summonMarraco, tick,
+  ACHIEVEMENTS, RULES, adoptCity, blowFog, startFog, complaints, decideAplec, fogAmount, lightFog, lleidaState, marracoReason, summonMarraco, tick,
   type AplecChoice, type GroupImpact,
 } from './events';
 import { cityFacts, frontPage, type FrontPage } from './newspaper';
@@ -60,6 +60,11 @@ const forcedSeason = (): Season | null => {
  */
 export function connectLleida(host: LleidaHost) {
   const { engine } = host;
+  // First, before anything reads state.lleida: a city opened already past 500 skips the Aplec.
+  // ?boira brings the fog in at once (demo); ?aplec lets the Aplec start anyway.
+  const params = new URLSearchParams(location.search);
+  const demo = params.has('demo');
+  adoptCity(engine.state, population(engine.state), params.has('aplec'));
   const impacts = (list: GroupImpact[], cause: string): void => {
     applyImpacts(engine.state, list.map(impact => ({ ...impact, memory: cause })), cause, engine.config.balance);
   };
@@ -284,8 +289,7 @@ export function connectLleida(host: LleidaHost) {
 
   // ---- Main loop -----------------------------------------------------------------------------
   applySeason();
-  // ?boira brings the fog in at once (demo).
-  if (new URLSearchParams(location.search).has('boira')) startFog(engine.state, impacts);
+  if (params.has('boira')) startFog(engine.state, impacts);
   updateFog();
   refreshBar();
   return {
@@ -301,7 +305,7 @@ export function connectLleida(host: LleidaHost) {
       applySeason();
       // Large jumps (loading a save, undo) are not real time passing.
       const signals = elapsed > 0 && elapsed < 30 ? tick(engine.state, {
-        seconds: elapsed, season: season ?? 'primavera', population: population(engine.state), random: Math.random, impacts,
+        seconds: elapsed, season: season ?? 'primavera', population: population(engine.state), random: Math.random, impacts, randomFog: !demo,
       }) : {};
       if (signals.fogStarted) host.notify('🌫️ Boira extrema! Visibilitat: 0 metres.', 'conflict');
       if (signals.fogEnded) host.notify('🌤️ La boira s’ha aixecat.');
@@ -318,7 +322,7 @@ export function connectLleida(host: LleidaHost) {
       refreshBar();
     },
     /** A save was loaded or a decision undone: start the clock again from the new state. */
-    reset(): void { lastSeconds = gameSeconds(); season = null; applySeason(); updateFog(); refreshBar(); },
+    reset(): void { adoptCity(engine.state, population(engine.state)); lastSeconds = gameSeconds(); season = null; applySeason(); updateFog(); refreshBar(); },
     dispose(): void {
       timers.forEach(clearTimeout);
       bar.remove(); side.remove(); fogLayer.remove(); fogCard?.remove();

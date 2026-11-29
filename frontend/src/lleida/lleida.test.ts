@@ -107,3 +107,20 @@ describe("Lleida t'estima", () => {
     expect(tick(state, input(state, { population: RULES.endingPopulation })).ending).toBeUndefined();
   });
 });
+
+describe('adoptCity', () => {
+  it('skips the Aplec for a city opened already past 500, unless forced', async () => {
+    const { adoptCity, lleidaState } = await import('./events');
+    const big = { time: { day: 1 } } as unknown as import('../core/contracts').GameState;
+    adoptCity(big, 800);
+    expect(lleidaState(big).aplec).toBe('done');
+    const forced = { time: { day: 1 } } as unknown as import('../core/contracts').GameState;
+    adoptCity(forced, 800, true);
+    expect(lleidaState(forced).aplec).toBe('pending');
+    const small = { time: { day: 1 } } as unknown as import('../core/contracts').GameState;
+    adoptCity(small, 120);
+    expect(lleidaState(small).aplec).toBe('pending');
+    adoptCity(small, 900); // already known: growing past 500 later still starts it
+    expect(lleidaState(small).aplec).toBe('pending');
+  });
+});

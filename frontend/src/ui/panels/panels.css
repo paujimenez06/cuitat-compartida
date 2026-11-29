@@ -239,7 +239,7 @@
 }
 
 @media (max-height: 430px) {
-  .game-sheet { top: 52px; right: 6px; width: min(300px, 40vw); max-height: calc(100dvh - 116px); }
+  .game-sheet { top: 52px; right: 6px; width: min(280px, 36vw); max-height: calc(100dvh - 128px); } /* map ≥ 60 % (IPO §5) */
   .game-sheet-icon { width: 30px; height: 30px; font-size: 15px; }
   .game-sheet-header { padding: 7px 10px 5px; }
   .game-sheet-header h2 { font-size: 16px; }

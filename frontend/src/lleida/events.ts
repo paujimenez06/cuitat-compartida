@@ -38,6 +38,21 @@ export function lleidaState(state: GameState): LleidaState {
   return game.lleida;
 }
 
+/**
+ * Call once when a city is opened. A city that was already past the Aplec size before the Lleida
+ * events existed (the jury demo, old saves) does not get the Aplec popping up on load: it is an
+ * event of growing past 500 inhabitants while playing. `?aplec` forces it for a demo.
+ */
+export function adoptCity(state: GameState, population: number, forceAplec = false): void {
+  const fresh = !(state as GameWithLleida).lleida;
+  const lleida = lleidaState(state);
+  if (forceAplec) { if (lleida.aplec !== 'decision') lleida.aplec = 'pending'; return; }
+  if (fresh && population >= RULES.aplecPopulation) lleida.aplec = 'done';
+  // An opened city already past day 1 gets its first front page a few days later, not as a toast on load
+  // (the 📰 button still shows today's page).
+  if (fresh && state.time.day >= 1) lleida.newspaperDay = state.time.day;
+}
+
 /** A group effect; the memory text is the cause given to ApplyImpacts. */
 export type GroupImpact = Omit<Impact, 'memory'>;
 
@@ -62,6 +77,8 @@ export interface TickInput {
   population: number;
   random: () => number;
   impacts: ApplyImpacts;
+  /** False in the jury demo: fog only comes with ?boira, so it never interrupts the script. */
+  randomFog?: boolean;
 }
 
 export function tick(state: GameState, input: TickInput): LleidaSignals {
@@ -76,7 +93,7 @@ export function tick(state: GameState, input: TickInput): LleidaSignals {
     lleida.fogClock += input.seconds;
     if (lleida.fogClock >= RULES.fogCheckSeconds) {
       lleida.fogClock = 0;
-      if (input.random() < RULES.fogChance[input.season]) { startFog(state, input.impacts); signals.fogStarted = true; }
+      if (input.randomFog !== false && input.random() < RULES.fogChance[input.season]) { startFog(state, input.impacts); signals.fogStarted = true; }
     }
   }
   // Aplec del Caragol: once, when the city is big enough.
