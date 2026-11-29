@@ -1,5 +1,25 @@
 # Presentació: eines de l'equip
 
+## Online (Firebase Hosting)
+
+**https://ciutat-compartida-lleida.web.app**
+
+| Enllaç | Què obre |
+|---|---|
+| [/demo](https://ciutat-compartida-lleida.web.app/demo) | Demo de tota Lleida amb el tutorial i el panell del presentador (`/?presenta&tutorial`). |
+| [/lleida](https://ciutat-compartida-lleida.web.app/lleida) | La Lleida real sencera per jugar (`/?lleida`). |
+| [/maqueta](https://ciutat-compartida-lleida.web.app/maqueta) | La maqueta 3D completa de Lleida (`/lleida.html`), amb recorregut guiat. |
+| [/nova](https://ciutat-compartida-lleida.web.app/nova) | Partida nova de zero al mapa clàssic (`/?nova`, ignora la partida desada). |
+| [/](https://ciutat-compartida-lleida.web.app/) | El joc normal (continua la partida desada, si n'hi ha). |
+
+La IA en directe no està publicada: el backend Python no és a Firebase. Les reaccions, el director i les assemblees fan servir les respostes locals de respaldo, igual que sense connexió.
+
+**Per tornar a publicar** (cal tenir la sessió de Firebase iniciada amb el compte del projecte `ciutat-compartida-lleida`), des de `frontend/`: `npm run deploy`.
+
+Qualsevol persona que tingui l'enllaç hi pot entrar. Al joc no hi ha cap enllaç cap a la demo.
+
+## En local
+
 Tot això només s'activa per URL. El joc normal no canvia i sempre comença al mapa clàssic.
 
 | URL (`npm run dev` a `frontend/`) | Què obre |

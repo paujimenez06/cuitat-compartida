@@ -48,6 +48,8 @@ export function startGame(): GameSession {
   const demo = new URLSearchParams(location.search).has('demo');
   // ?presenta / ?tutorial: like the jury demo, every presentation starts from the same city and never loads a save.
   const presenting = params.has('presenta') || params.has('tutorial');
+  // ?nova: a brand-new game from the starting village; the next autosave replaces the old one.
+  const fresh = params.has('nova');
   if (fixture) engine.loadGame({ getItem: () => serialize(createCityFixture(baseMap, fixtureSize)), setItem: () => {} });
   if (demo) engine.loadGame({ getItem: () => JSON.stringify(demoSave), setItem: () => {} });
   // ?lleida: the team's private demo on la Lleida real, with the whole real city (or the village with ?lleida=poble).
@@ -63,7 +65,7 @@ export function startGame(): GameSession {
     : demo ? 'Partida de demostració: Lleida, Ciutat petita.'
     : mapMode === 'real' ? (realWholeCity ? 'Demo: la Lleida real, amb tots els carrers i edificis.' : 'Demo: la Lleida real, des del poble.') : '';
   try {
-    if (!demo && !presenting && storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
+    if (!demo && !presenting && !fresh && storage.getItem(SAVE_KEY) !== null) loadNotice = engine.loadGame(storage)
       ? 'Continuem la partida desada.' : 'No s’ha pogut llegir la partida. Comencem de nou.';
   } catch {
     engine.loadGame({ getItem: () => initialSave, setItem: () => {} });
