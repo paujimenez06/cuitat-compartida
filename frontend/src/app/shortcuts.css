@@ -73,3 +73,6 @@ body:has(.mandate-overlay) .key-help { display: none; }
   .key-help kbd { min-width: 15px; padding: 1px 3px; font-size: 9px; }
   .key-help span { font-size: 10px; }
 }
+
+/* An open window takes the right column down to the dock: the controls step aside until it closes. */
+body:has(.game-sheet:not([hidden]):not(.is-leaving):not(.is-minimized)) .key-help { display: none; }

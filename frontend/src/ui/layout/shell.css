@@ -141,3 +141,6 @@
 
 /* Task 021: screen regions are layout-neutral wrappers; components keep their own positioning. */
 .game-region { display: contents; }
+
+/* Full-screen moments (assembly, mandate review): notices wait in 🔔 instead of covering the title. */
+body:has(.asm-overlay:not([hidden]), .mandate-overlay:not([hidden])) :is(.game-region-toasts, .key-help) { display: none; }

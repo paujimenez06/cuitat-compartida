@@ -73,17 +73,74 @@ export function localStance(person: Protagonist, proposal: string): AssemblyStan
   return "negocia";
 }
 
-const LOCAL_LINES: Record<AssemblyStance, (proposal: string) => string> = {
-  accepta: (p) => `Hi estic d’acord: «${p}» respon al que necessito i crec que ho podem provar.`,
-  negocia: (p) => `«${p}» em sembla un punt de partida, però caldria ajustar-ho perquè no perdi ningú.`,
-  rebutja: (p) => `Ho entenc, però «${p}» em deixa fora. Així no ho puc acceptar.`,
+const GAIN: Record<NeedId, string> = {
+  quiet: "podré descansar", safety: "tornaré a casa amb més tranquil·litat", activity: "el barri continuarà viu",
+  accessibility: "hi podré arribar sense problemes", cleanliness: "la plaça estarà més cuidada", mobility: "ens hi podrem moure millor",
+};
+const ASK: Record<NeedId, string> = {
+  quiet: "cal que de nit s’hi pugui dormir", safety: "falta pensar en com tornem a casa de nit",
+  activity: "no podem deixar la plaça sense vida", accessibility: "cal que hi pugui arribar tothom",
+  cleanliness: "qui s’encarregarà de deixar-ho net?", mobility: "com hi arribarem sense embussos?",
+};
+const LOSS: Record<NeedId, string> = {
+  quiet: "em continua deixant sense descans", safety: "no resol la inseguretat de tornar de nit",
+  activity: "deixa el barri sense vida", accessibility: "torna a deixar fora qui té problemes per moure’s",
+  cleanliness: "no evita que tot quedi brut", mobility: "complica encara més moure’s pel barri",
 };
 
-function localPosition(person: Protagonist, conflict: Conflict): AssemblyMessage {
+/** The need this proposal touches that matters most to the person (or what they care about most). */
+function concern(person: Protagonist, proposal: string): NeedId {
+  const touched = topNeeds(person).filter(need => NEED_KEYWORDS[need].test(proposal));
+  if (RESTRICTIVE.test(proposal) && person.needs.activity >= 0.6) return "activity";
+  return touched[0] ?? topNeeds(person)[0];
+}
+
+const LOCAL_LINES: Record<AssemblyStance, (proposal: string, need: NeedId) => string> = {
+  accepta: (p, need) => `Hi estic d’acord: amb «${p}» ${GAIN[need]}. Ho podem provar.`,
+  negocia: (p, need) => `«${p}» és un punt de partida, però ${ASK[need]}`.replace(/([^?])$/, "$1."),
+  rebutja: (p, need) => `Ho entenc, però «${p}» ${LOSS[need]}. Així no ho puc acceptar.`,
+};
+
+/** What each neighbour asks for first, said in their own words (offline fallback, GDD 11.3). */
+const NEED_LINES: Record<NeedId, string> = {
+  quiet: "necessito poder descansar: si el soroll s’allarga a la nit, l’endemà no estic per res",
+  safety: "per a mi és clau tornar a casa amb tranquil·litat: carrers amb llum i amb gent",
+  activity: "el barri necessita vida: llocs on trobar-nos, comerços oberts i coses a fer",
+  accessibility: "si arribar-hi costa, amb voreres estretes o sense rampes, acabo quedant-me a casa",
+  cleanliness: "vull un espai net i cuidat, que no sembli de ningú",
+  mobility: "m’importa poder moure’m bé i arribar-hi sense embussos",
+};
+
+/** Same need, other words: when two neighbours share it, the second one does not repeat the first. */
+const NEED_LINES_AGAIN: Record<NeedId, string> = {
+  quiet: "jo també ho visc: les nits de soroll es noten molt l’endemà",
+  safety: "jo també: si de nit no hi ha llum ni gent, prefereixo no sortir",
+  activity: "jo també hi vull ambient: si la plaça es buida, el barri perd la gràcia",
+  accessibility: "jo també: cada esglaó i cada cotxe a la vorera és un obstacle",
+  cleanliness: "jo també: quan un lloc està brut, la gent ja no el respecta",
+  mobility: "jo també: si costa arribar-hi, no hi anem",
+};
+
+function topNeeds(person: Protagonist): NeedId[] {
+  return (Object.keys(person.needs) as NeedId[]).sort((a, b) => person.needs[b] - person.needs[a]);
+}
+
+function localPosition(person: Protagonist, conflict: Conflict, others: Protagonist[], said: Set<NeedId> = new Set()): AssemblyMessage {
   const first = person.personality.split(/(?<=\.)\s/)[0] ?? person.personality;
+  // Their main need, or the next one if an earlier neighbour already said it (no repeated lines).
+  const ranked = topNeeds(person);
+  const need = ranked.find(id => !said.has(id) && person.needs[id] >= person.needs[ranked[0]] - 0.25) ?? ranked[0];
+  const words = said.has(need) ? NEED_LINES_AGAIN[need] : NEED_LINES[need];
+  said.add(need);
+  const mood = person.satisfaction < 45 ? "Ara mateix no estic bé al barri." : person.satisfaction >= 65 ? "Fins ara m’hi trobo bé, però això em toca." : "";
+  // A neighbour they know and who sees it differently: the fallback still sounds like a conversation.
+  const other = others.find(o => o.id !== person.id && person.relationships[o.id] && topNeeds(o)[0] !== need);
+  const line = other
+    ? `Entenc el que defensa ${other.name}, però amb «${conflict.title}» ${words}.`
+    : `Amb «${conflict.title}», ${words}.`;
   return {
     protagonistId: person.id,
-    text: `${first} Sobre «${conflict.title}», vull que es tingui en compte com ho visc jo.`,
+    text: [first, mood, line].filter(Boolean).join(" "),
     stance: null,
   };
 }
@@ -93,7 +150,10 @@ export function localTurn(request: AssemblyTurnRequest): AssemblyTurnResponse {
   if (request.round === 0 || !request.proposal) {
     return {
       source: "fallback",
-      messages: request.protagonists.map((person) => localPosition(person, request.conflict)),
+      messages: (() => {
+        const said = new Set<NeedId>();
+        return request.protagonists.map((person) => localPosition(person, request.conflict, request.protagonists, said));
+      })(),
       proposals: request.conflict.options
         .filter((option) => option.action === "measure")
         .slice(0, 3)
@@ -105,7 +165,7 @@ export function localTurn(request: AssemblyTurnRequest): AssemblyTurnResponse {
   const proposal = request.proposal;
   const messages = request.protagonists.map((person) => {
     const stance = localStance(person, proposal);
-    return { protagonistId: person.id, text: LOCAL_LINES[stance](proposal), stance };
+    return { protagonistId: person.id, text: LOCAL_LINES[stance](proposal, concern(person, proposal)), stance };
   });
   return { source: "fallback", messages, proposals: [], outcome: null, resolution: null };
 }
