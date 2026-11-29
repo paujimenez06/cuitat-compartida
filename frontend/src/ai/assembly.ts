@@ -96,9 +96,9 @@ function concern(person: Protagonist, proposal: string): NeedId {
 }
 
 const LOCAL_LINES: Record<AssemblyStance, (proposal: string, need: NeedId) => string> = {
-  accepta: (p, need) => `Hi estic d’acord: amb «${p}» ${GAIN[need]}. Ho podem provar.`,
-  negocia: (p, need) => `«${p}» és un punt de partida, però ${ASK[need]}`.replace(/([^?])$/, "$1."),
-  rebutja: (p, need) => `Ho entenc, però «${p}» ${LOSS[need]}. Així no ho puc acceptar.`,
+  accepta: (p, need) => `Hi estic d’acord: amb ${p} ${GAIN[need]}. Ho podem provar.`,
+  negocia: (p, need) => `${p} és un punt de partida, però ${ASK[need]}`.replace(/([^?])$/, "$1."),
+  rebutja: (p, need) => `Ho entenc, però ${p} ${LOSS[need]}. Així no ho puc acceptar.`,
 };
 
 /** What each neighbour asks for first, said in their own words (offline fallback, GDD 11.3). */
@@ -163,9 +163,19 @@ export function localTurn(request: AssemblyTurnRequest): AssemblyTurnResponse {
     };
   }
   const proposal = request.proposal;
-  const messages = request.protagonists.map((person) => {
+  // Only the first voice quotes the proposal; the rest refer to it, and a repeated reason starts with "Jo també".
+  const heard = new Set<string>();
+  const messages = request.protagonists.map((person, index) => {
     const stance = localStance(person, proposal);
-    return { protagonistId: person.id, text: LOCAL_LINES[stance](proposal, concern(person, proposal)), stance };
+    const need = concern(person, proposal);
+    const quoted = index === 0 ? `«${proposal}»` : "aquesta proposta";
+    let text = LOCAL_LINES[stance](quoted, need);
+    if (index > 0) text = text.replace(/^«?aquesta proposta»?/, "Aquesta proposta");
+    if (heard.has(`${stance}:${need}`)) text = stance === "accepta" ? `Jo també hi estic d’acord: ${GAIN[need]}.`
+      : stance === "rebutja" ? `Jo tampoc ho puc acceptar: aquesta proposta ${LOSS[need]}.`
+      : `Jo també ho deixaria obert: ${ASK[need]}`.replace(/([^?])$/, "$1.");
+    heard.add(`${stance}:${need}`);
+    return { protagonistId: person.id, text, stance };
   });
   return { source: "fallback", messages, proposals: [], outcome: null, resolution: null };
 }

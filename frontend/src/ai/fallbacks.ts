@@ -15,6 +15,7 @@ import type {
   WalkRequest,
   WalkResponse,
   FestivalEvent,
+  NeedId,
 } from "../core/contracts";
 
 export function scriptedConflict(
@@ -203,14 +204,34 @@ export function localAssembly(
       : null,
   };
 }
+const CHRONICLE_WISH: Record<NeedId, string> = {
+  quiet: "que les nits siguin per descansar", safety: "tornar a casa de nit amb tranquil·litat",
+  activity: "un barri amb vida i llocs on trobar-nos", accessibility: "que tothom pugui arribar a tot arreu",
+  cleanliness: "uns carrers nets i cuidats", mobility: "moure’m pel barri sense embussos",
+};
+
+/** Offline chronicle: each voice speaks from the decisions that touched them most (engine records only). */
 export function localChronicle(request: ChronicleRequest): ChronicleResponse {
+  const short = (text: string) => (text.length > 90 ? `${text.slice(0, 87).trimEnd()}…` : text).replace(/\.$/, "");
   return {
     source: "fallback",
     title: "Balanç del mandat",
-    voices: request.protagonists.slice(0, 3).map((person) => ({
-      protagonistId: person.id,
-      text: "Hem compartit canvis i necessitats diferents. Continuem parlant de com vivim la ciutat.",
-    })),
+    voices: request.protagonists.slice(0, 3).map((person) => {
+      const effect = (decision: ChronicleRequest["decisions"][number]) => decision.impacts.reduce((sum, impact) =>
+        sum + (impact.target.kind === "protagonist" ? (impact.target.id === person.id ? impact.delta : 0)
+          : person.groupIds.includes(impact.target.id as never) ? impact.delta : 0), 0);
+      const scored = request.decisions.map((decision) => ({ decision, delta: effect(decision) })).filter((entry) => entry.delta !== 0);
+      const best = scored.reduce<typeof scored[number] | null>((top, entry) => (entry.delta > 0 && (!top || entry.delta > top.delta) ? entry : top), null);
+      const worst = scored.reduce<typeof scored[number] | null>((low, entry) => (entry.delta < 0 && (!low || entry.delta < low.delta) ? entry : low), null);
+      const need = (Object.keys(person.needs) as NeedId[]).sort((a, b) => person.needs[b] - person.needs[a])[0];
+      const lines: string[] = [];
+      if (best) lines.push(`El que més m’ha ajudat: «${short(best.decision.summary)}».`);
+      if (worst) lines.push(`El que més m’ha costat: «${short(worst.decision.summary)}».`);
+      if (!best && !worst) lines.push("Aquest mandat no m’ha tocat gaire de prop.");
+      lines.push(person.satisfaction >= 60 ? "Ara m’hi trobo bé," : person.satisfaction < 45 ? "Encara no m’hi trobo bé," : "Anem fent,");
+      lines[lines.length - 1] += ` i el que demano és ${CHRONICLE_WISH[need]}.`;
+      return { protagonistId: person.id, text: lines.join(" ") };
+    }),
     closing: "No hi ha resposta correcta. Conviure és decidir.",
   };
 }
