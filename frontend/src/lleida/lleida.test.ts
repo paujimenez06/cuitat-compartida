@@ -94,7 +94,7 @@ describe('newspaper', () => {
     const state = setup();
     state.items = [0, 1, 2, 3, 4, 5, 6].map(i => ({ uid: `p${i}`, itemId: 'small_park', cell: { x: i, y: 0 } })) as GameState['items'];
     const page = frontPage(cityFacts(state, 120), 3);
-    expect(page.headline).toBe("L'alcalde construeix 7 parcs, però segueix sense haver-hi cap centre mèdic");
+    expect(page.headline).toBe("L'alcaldia construeix 7 parcs, però segueix sense haver-hi cap centre mèdic");
     expect(page.briefs.length).toBeGreaterThan(1);
   });
 });

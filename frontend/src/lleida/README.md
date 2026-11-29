@@ -6,7 +6,7 @@ This folder holds the local touches that make the city feel like Lleida. The rul
 |---|---|
 | `seasons.ts` | Works out the season from the calendar month (spring is March–May, and so on). `seasonTint(season)` recolours the foliage of every model: drier in summer, orange and brown in autumn, grey in winter. `GROUND_TINT` tints the ground texture. |
 | `events.ts` | Holds the state (`state.lleida`, saved with the game) and the rules for each event, listed below the table. |
-| `newspaper.ts` | Builds the front page of *El Pregó de Ponent* from the city's numbers. The headline is the most striking contrast, for example «L'alcalde construeix 7 parcs, però segueix sense haver-hi cap centre mèdic». |
+| `newspaper.ts` | Builds the front page of *El Pregó de Ponent* from the city's numbers. The headline is the most striking contrast, for example «L'alcaldia construeix 7 parcs, però segueix sense haver-hi cap centre mèdic». |
 | `sound.ts` | Makes the "tic-tic" of the sound traffic light with Web Audio, so no audio files are needed. |
 | `index.ts` | `connectLleida(host)` adds the HUD buttons (season chip, 📰 Diari, 🔊 sound), the big red 🐉 button, the fog alert, the newspaper and Aplec windows, the dragon, the snail rain and the ending screen. |
 | `lleida.css` | Styles, matching the dark game skin. |

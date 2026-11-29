@@ -47,7 +47,7 @@ export function frontPage(facts: CityFacts, day: number): FrontPage {
   const benches = n(facts, ['bench', 'backrest_bench']);
   const candidates: Array<[number, string, string]> = [];
   if (parks >= 3 && medical === 0)
-    candidates.push([90, `L'alcalde construeix ${plural(parks, 'parc', 'parcs')}, però segueix sense haver-hi cap centre mèdic`,
+    candidates.push([90, `L'alcaldia construeix ${plural(parks, 'parc', 'parcs')}, però segueix sense haver-hi cap centre mèdic`,
       'Els veïns celebren el verd, però la gent gran pregunta on s’ha d’anar quan es troba malament.']);
   if (facts.protests > 0)
     candidates.push([85, `${plural(facts.protests, 'protesta', 'protestes')} al carrer: el veïnat vol ser escoltat`,
