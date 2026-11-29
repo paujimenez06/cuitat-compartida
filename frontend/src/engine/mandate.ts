@@ -13,7 +13,9 @@ export function buildMandateReview(state: GameState, fromDay: number, toDay: num
   const ordered = [...state.happinessHistory].sort((a, b) => a.day - b.day);
   const at = (day: number) => ordered.filter(entry => entry.day <= day).at(-1)?.happiness.byGroup
     ?? ordered.find(entry => entry.day >= day)?.happiness.byGroup ?? state.happiness.byGroup;
-  const start = { ...at(fromDay) }, end = { ...at(toDay) };
+  // History is one snapshot per day, taken when the day starts (at night). Today's end is the current
+  // value instead, so a review opened in the morning does not compare a morning with a night.
+  const start = { ...at(fromDay) }, end = { ...(toDay === state.time.day ? state.happiness.byGroup : at(toDay)) };
   const candidates = state.decisions.filter(decision => decision.day >= fromDay && decision.day <= toDay).map((decision, index) => ({
     decision, index, magnitude: decision.impacts.reduce((sum, impact) => sum + Math.abs(impact.delta), 0),
   })).filter(entry => entry.magnitude > 0 || /buy|build|construction|road|policy|zone|bus/i.test(entry.decision.kind));
@@ -30,5 +32,8 @@ export function buildMandateReview(state: GameState, fromDay: number, toDay: num
       losers: Object.fromEntries(Object.entries(deltas).filter(([, value]) => value < 0)) };
   });
   return { fromDay, toDay, start, end, difference: buildScores(id => end[id] - start[id]), decisions,
-    indicators: { ...state.indicators }, history: structuredClone(ordered.filter(entry => entry.day >= fromDay && entry.day <= toDay)) };
+    indicators: { ...state.indicators }, history: structuredClone([
+      ...ordered.filter(entry => entry.day >= fromDay && entry.day <= toDay && !(toDay === state.time.day && entry.day === toDay)),
+      ...(toDay === state.time.day ? [{ day: toDay, happiness: state.happiness }] : []),
+    ]) };
 }
